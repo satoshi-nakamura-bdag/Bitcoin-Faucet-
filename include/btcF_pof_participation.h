@@ -41,8 +41,9 @@ btcF_pof_participation_registry *btcF_pof_participation_registry_create(void);
 void btcF_pof_participation_registry_destroy(
     btcF_pof_participation_registry *registry);
 
-/* Records an event only after callback verification. Duplicate event IDs are
- * rejected within the same chain and epoch. The registry is in-memory and
+/* Records an event only after callback verification. Duplicate event IDs and
+ * duplicate (subject, nonce) pairs are rejected within the same chain and epoch.
+ * The registry is in-memory and
  * single-threaded; production nodes must rebuild it from validated chain state.
  */
 bool btcF_pof_participation_verify_and_record(
