@@ -15,7 +15,6 @@ bool btcF_wallet_create_file(
     const char *path,
     const char *passphrase,
     size_t passphrase_size,
-    uint8_t wif_version,
     uint8_t address_version,
     char *address,
     size_t address_size);
