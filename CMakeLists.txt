@@ -19,6 +19,7 @@ add_library(btcF_core
     src/wallet_keys.c
     src/p2p.c
     src/eligibility.c
+    src/proposer.c
 )
 target_include_directories(btcF_core PUBLIC include)
 target_link_libraries(btcF_core PUBLIC OpenSSL::Crypto)
@@ -119,3 +120,10 @@ if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
     target_compile_options(btcF_eligibility_tests PRIVATE -Wall -Wextra -Wpedantic -Werror)
 endif()
 add_test(NAME eligibility_replay_invariants COMMAND btcF_eligibility_tests)
+ 
+add_executable(btcF_proposer_tests tests/test_proposer.c)
+target_link_libraries(btcF_proposer_tests PRIVATE btcF_core)
+if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
+    target_compile_options(btcF_proposer_tests PRIVATE -Wall -Wextra -Wpedantic -Werror)
+endif()
+add_test(NAME proposer_selection_invariants COMMAND btcF_proposer_tests)
