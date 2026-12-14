@@ -1,0 +1,23 @@
+cmake_minimum_required(VERSION 3.20)
+project(bitcoin_faucet VERSION 0.1.0 LANGUAGES C)
+
+set(CMAKE_C_STANDARD 11)
+set(CMAKE_C_STANDARD_REQUIRED ON)
+set(CMAKE_C_EXTENSIONS OFF)
+
+add_library(btcF_core
+    src/supply.c
+)
+target_include_directories(btcF_core PUBLIC include)
+
+if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
+    target_compile_options(btcF_core PRIVATE -Wall -Wextra -Wpedantic -Werror)
+endif()
+
+enable_testing()
+add_executable(btcF_supply_tests tests/test_supply.c)
+target_link_libraries(btcF_supply_tests PRIVATE btcF_core)
+if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
+    target_compile_options(btcF_supply_tests PRIVATE -Wall -Wextra -Wpedantic -Werror)
+endif()
+add_test(NAME supply_invariants COMMAND btcF_supply_tests)
