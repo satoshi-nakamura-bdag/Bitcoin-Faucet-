@@ -13,7 +13,7 @@ or a right to create blocks.
 
 ## Consensus boundaries
 
-- The target block interval remains 10 minutes (approximately 144 blocks/day).
+- The target block interval is 5 minutes (an average target of 288 blocks/day).
 - Paid devices do not increase the network block rate or create extra blocks.
 - Paid devices do not grant validator status, proposer authority, voting power,
   finality control, or permission to mint.
@@ -30,10 +30,12 @@ The C scaffold exposes a deterministic multiplier in basis points:
 - 15,000 BPS = 1.50x illustrative multiplier.
 - 20,000 BPS = 2.00x hard ceiling in the current prototype.
 
-The 2.00x ceiling is a provisional safety limit for engineering and is not yet
-a final economic promise. Device catalogue tiers, prices, entitlement duration,
-per-account limits, renewal rules, refund handling, and final multipliers must
-be published and ratified before any sale or consensus activation.
+The 2.00x ceiling is a provisional engineering limit and is not yet a final
+economic promise. Higher catalogue tiers, including any proposed 5x, 10x, or
+20x weights, are not approved or implemented. Device catalogue tiers, prices,
+entitlement duration, per-account limits, renewal rules, refund handling, and
+final multipliers must be published and ratified before any sale or consensus
+activation.
 
 The multiplier affects only the participant's weight in a future deterministic
 reward-share calculation. It does not increase the total reward budget. The
