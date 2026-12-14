@@ -12,7 +12,7 @@ extern "C" {
 #define BTCF_BFT_HASH_SIZE 32u
 #define BTCF_BFT_PUBLIC_KEY_SIZE 32u
 #define BTCF_BFT_SIGNATURE_SIZE 64u
-#define BTCF_BFT_VOTE_V1_SIZE 184u
+#define BTCF_BFT_VOTE_V1_SIZE 209u
 #define BTCF_BFT_MAX_VALIDATORS 4096u
 
 typedef enum {
