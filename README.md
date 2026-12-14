@@ -10,6 +10,7 @@ Bitcoin Faucet is an independent blockchain project exploring **Proof of Faucet 
 - [Whitepaper draft 0.1](docs/WHITEPAPER.md)
 - [Monetary design](docs/ECONOMICS.md)
 - [Proof of Faucet engineering status](docs/CONSENSUS_STATUS.md)
+- [Transaction encoding and parser](docs/TRANSACTION_ENCODING_V1.md)
 - [Virtual PoF participation units (VFH/VFD)](docs/VIRTUAL_POF_UNITS_V1.md)
 - [PoF participation registry and recovery snapshot](docs/POF_PARTICIPATION_REGISTRY_V1.md)
 - [Paid participation devices](docs/PAID_DEVICES.md)
