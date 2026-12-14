@@ -21,6 +21,37 @@ int main(void) {
     assert(memcmp(id1,id2,32u)==0);
     assert(!btcF_transaction_serialize(&tx,bytes,1u));
     {
+        btcF_tx_input decoded_inputs[1];
+        btcF_tx_output decoded_outputs[1];
+        uint8_t decoded_scripts[16];
+        btcF_transaction decoded;
+        assert(btcF_transaction_deserialize(
+            bytes, btcF_transaction_serialized_size(&tx),
+            decoded_inputs, 1u, decoded_outputs, 1u,
+            decoded_scripts, sizeof(decoded_scripts), &decoded));
+        assert(decoded.version == tx.version && decoded.input_count == 1u &&
+               decoded.output_count == 1u && decoded.lock_time == tx.lock_time);
+        assert(decoded_inputs[0].unlocking_data_size == 2u);
+        assert(memcmp(decoded_inputs[0].unlocking_data, unlock, 2u) == 0);
+        assert(decoded_outputs[0].amount == out.amount);
+        assert(decoded_outputs[0].locking_data_size == 1u &&
+               decoded_outputs[0].locking_data[0] == lock[0]);
+        assert(!btcF_transaction_deserialize(
+            bytes, btcF_transaction_serialized_size(&tx) - 1u,
+            decoded_inputs, 1u, decoded_outputs, 1u,
+            decoded_scripts, sizeof(decoded_scripts), &decoded));
+        {
+            uint8_t noncanonical[128];
+            memcpy(noncanonical, bytes, 63u);
+            noncanonical[4] = 0xfdu;
+            noncanonical[5] = 1u;
+            noncanonical[6] = 0u;
+            assert(!btcF_transaction_deserialize(
+                noncanonical, 65u, decoded_inputs, 1u, decoded_outputs, 1u,
+                decoded_scripts, sizeof(decoded_scripts), &decoded));
+        }
+    }
+    {
         btcF_tx_input dup[2]={in,in}; btcF_transaction bad={1u,dup,2u,&out,1u,0u};
         assert(!btcF_transaction_is_well_formed(&bad));
     }
