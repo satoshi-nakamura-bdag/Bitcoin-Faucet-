@@ -92,6 +92,21 @@ bool btcF_wallet_keystore_decrypt(
     size_t passphrase_size,
     uint8_t private_key[BTCF_SECP256K1_PRIVATE_KEY_SIZE]);
 
+/* Save/load an encrypted version-1 keystore file. Save uses owner-only
+ * permissions and same-directory atomic replacement on POSIX platforms.
+ */
+bool btcF_wallet_keystore_save_file(
+    const uint8_t private_key[BTCF_SECP256K1_PRIVATE_KEY_SIZE],
+    const char *passphrase,
+    size_t passphrase_size,
+    const char *path);
+
+bool btcF_wallet_keystore_load_file(
+    const char *path,
+    const char *passphrase,
+    size_t passphrase_size,
+    uint8_t private_key[BTCF_SECP256K1_PRIVATE_KEY_SIZE]);
+
 /* Clear caller-owned secret memory with OpenSSL's non-optimizable cleanse. */
 void btcF_wallet_secure_clear(void *memory, size_t memory_size);
 
