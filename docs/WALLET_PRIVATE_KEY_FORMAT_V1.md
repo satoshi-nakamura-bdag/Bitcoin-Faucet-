@@ -76,6 +76,10 @@ WIF alone does not define BTCF addresses, transaction scripts, or transaction si
 
 The existing Ed25519 crypto module is a separate prototype and is not compatible with this WIF profile. Do not mix Ed25519 public keys with WIF-derived secp256k1 keys.
 
+## 7. Address encoding prototype
+
+The wallet-key module includes a parameterized Base58Check P2PKH-style address encoder/decoder for compressed secp256k1 public keys. It uses HASH160 (SHA-256 followed by RIPEMD-160), a caller-supplied one-byte network version, and a four-byte double-SHA-256 checksum. A known public-key/address vector is included in tests. BTCF Mainnet and Testnet address version bytes remain UNSET; this prototype does not establish a final BTCF locking-script or transaction authorization standard. Do not publish addresses generated with an arbitrary test version as BTCF Mainnet addresses.
+
 ## 7. Post-quantum migration
 
 WIF is a classical secp256k1 key encoding and does not provide post-quantum security. BTCF's post-quantum roadmap requires a versioned, algorithm-agile key and address format, potentially with a carefully specified hybrid transition. Do not claim that WIF or secp256k1 is quantum-resistant.
