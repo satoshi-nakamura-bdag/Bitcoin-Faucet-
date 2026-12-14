@@ -32,6 +32,7 @@ int main(void)
     assert(btcF_block_header_hash(&header, hash_a));
     assert(btcF_block_header_hash(&header, hash_b));
     assert(memcmp(hash_a, hash_b, sizeof(hash_a)) == 0);
+    {\n        static const uint8_t expected_hash[BTCF_BLOCK_HASH_SIZE] = {\n            0xa4u, 0xd5u, 0x71u, 0x25u, 0xb9u, 0x8fu, 0x51u, 0x2cu,\n            0x95u, 0x81u, 0x75u, 0xf9u, 0xf3u, 0x0cu, 0x56u, 0x42u,\n            0x7eu, 0x46u, 0x86u, 0xa6u, 0x61u, 0x9bu, 0xd2u, 0xb7u,\n            0x14u, 0x67u, 0xcd, 0x99u, 0x4cu, 0x4du, 0xb5u, 0x2bu\n        };\n        assert(memcmp(hash_a, expected_hash, sizeof(hash_a)) == 0);\n    }
 
     header.timestamp += 1u;
     assert(btcF_block_header_hash(&header, hash_b));
