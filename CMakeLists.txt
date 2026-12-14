@@ -17,6 +17,7 @@ add_library(btcF_core
     src/transaction.c
     src/utxo.c
     src/wallet_keys.c
+    src/wallet.c
     src/p2p.c
     src/eligibility.c
     src/proposer.c
@@ -143,3 +144,10 @@ if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
     target_compile_options(btcF_pof_participation_tests PRIVATE -Wall -Wextra -Wpedantic -Werror)
 endif()
 add_test(NAME pof_participation_replay_invariants COMMAND btcF_pof_participation_tests)
+
+add_executable(btcF_wallet_tests tests/test_wallet.c)
+target_link_libraries(btcF_wallet_tests PRIVATE btcF_core)
+if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
+    target_compile_options(btcF_wallet_tests PRIVATE -Wall -Wextra -Wpedantic -Werror)
+endif()
+add_test(NAME wallet_file_workflow COMMAND btcF_wallet_tests)
