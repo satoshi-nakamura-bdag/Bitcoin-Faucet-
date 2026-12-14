@@ -8,6 +8,7 @@ set(CMAKE_C_EXTENSIONS OFF)
 add_library(btcF_core
     src/supply.c
     src/device.c
+    src/amount.c
 )
 target_include_directories(btcF_core PUBLIC include)
 
@@ -30,3 +31,10 @@ if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
     target_compile_options(btcF_device_tests PRIVATE -Wall -Wextra -Wpedantic -Werror)
 endif()
 add_test(NAME device_weight_invariants COMMAND btcF_device_tests)
+
+add_executable(btcF_amount_tests tests/test_amount.c)
+target_link_libraries(btcF_amount_tests PRIVATE btcF_core)
+if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
+    target_compile_options(btcF_amount_tests PRIVATE -Wall -Wextra -Wpedantic -Werror)
+endif()
+add_test(NAME amount_invariants COMMAND btcF_amount_tests)
