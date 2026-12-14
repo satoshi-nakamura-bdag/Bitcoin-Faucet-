@@ -12,13 +12,24 @@ int main(void)
     const char wrong_passphrase[] = "incorrect horse battery";
     const char known_wif[] =
         "KwDiBf89QgGbjEhKnhXJuH7LrciVrZi3qYjgd9M7rFU73sVHnoWn";
-    char path[128], address[BTCF_ADDRESS_BUFFER_SIZE];
+    char path[128], create_path[128], address[BTCF_ADDRESS_BUFFER_SIZE];
     char restored_address[BTCF_ADDRESS_BUFFER_SIZE];
     char exported_wif[BTCF_WIF_BUFFER_SIZE];
 
     (void)snprintf(path, sizeof(path), "/tmp/btcf-wallet-manager-%ld.dat",
                    (long)getpid());
     (void)unlink(path);
+    (void)snprintf(create_path, sizeof(create_path), "/tmp/btcf-wallet-new-%ld.dat", (long)getpid());
+    (void)unlink(create_path);
+
+    assert(btcF_wallet_create_file(
+        create_path, passphrase, sizeof(passphrase) - 1u, 0x00u,
+        address, sizeof(address)));
+    assert(btcF_wallet_get_address_file(
+        create_path, passphrase, sizeof(passphrase) - 1u, 0x00u,
+        restored_address, sizeof(restored_address)));
+    assert(strcmp(address, restored_address) == 0);
+    assert(unlink(create_path) == 0);
 
     assert(btcF_wallet_import_wif_file(
         known_wif, 0x80u, path, passphrase, sizeof(passphrase) - 1u,
