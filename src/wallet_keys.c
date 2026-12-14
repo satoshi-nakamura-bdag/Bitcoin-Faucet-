@@ -9,7 +9,7 @@
 #include <openssl/obj_mac.h>
 #include <openssl/rand.h>
 
-#include <string.h>
+#include <string.h>\n#include <errno.h>\n#include <fcntl.h>\n#include <stdio.h>\n#include <sys/stat.h>\n#include <unistd.h>
 
 static const char BASE58_ALPHABET[] =
     "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
@@ -535,4 +535,96 @@ void btcF_wallet_secure_clear(void *memory, size_t memory_size)
 {
     if (memory != NULL && memory_size != 0u)
         OPENSSL_cleanse(memory, memory_size);
+}
+
+static bool wallet_write_all(int fd, const uint8_t *data, size_t size)
+{
+    size_t offset = 0u;
+    while (offset < size) {
+        ssize_t written = write(fd, data + offset, size - offset);
+        if (written < 0 && errno == EINTR) continue;
+        if (written <= 0) return false;
+        offset += (size_t)written;
+    }
+    return true;
+}
+
+bool btcF_wallet_keystore_save_file(
+    const uint8_t private_key[32], const char *passphrase,
+    size_t passphrase_size, const char *path)
+{
+    uint8_t encrypted[BTCF_WALLET_KEYSTORE_SIZE];
+    char *temporary_path = NULL;
+    size_t path_size;
+    int fd = -1;
+    bool ok = false;
+
+    if (private_key == NULL || passphrase == NULL ||
+        passphrase_size < BTCF_WALLET_PASSPHRASE_MIN_SIZE ||
+        path == NULL || path[0] == '\\0') return false;
+    if (!btcF_wallet_keystore_encrypt(private_key, passphrase,
+                                      passphrase_size, encrypted)) goto done;
+    path_size = strlen(path);
+    if (path_size > SIZE_MAX - 12u) goto done;
+    temporary_path = (char *)malloc(path_size + 12u);
+    if (temporary_path == NULL) goto done;
+    (void)snprintf(temporary_path, path_size + 12u, "%s.tmp.XXXXXX", path);
+    fd = mkstemp(temporary_path);
+    if (fd < 0) goto done;
+    if (fchmod(fd, S_IRUSR | S_IWUSR) != 0 ||
+        !wallet_write_all(fd, encrypted, sizeof(encrypted)) || fsync(fd) != 0)
+        goto done;
+    if (close(fd) != 0) { fd = -1; goto done; }
+    fd = -1;
+    if (rename(temporary_path, path) != 0) goto done;
+    ok = true;
+done:
+    if (fd >= 0) (void)close(fd);
+    if (!ok && temporary_path != NULL) (void)unlink(temporary_path);
+    OPENSSL_cleanse(encrypted, sizeof(encrypted));
+    free(temporary_path);
+    return ok;
+}
+
+bool btcF_wallet_keystore_load_file(
+    const char *path, const char *passphrase, size_t passphrase_size,
+    uint8_t private_key[32])
+{
+    uint8_t encrypted[BTCF_WALLET_KEYSTORE_SIZE];
+    struct stat info;
+    size_t offset = 0u;
+    int fd = -1;
+    bool ok = false;
+
+    if (private_key == NULL) return false;
+    OPENSSL_cleanse(private_key, 32u);
+    if (path == NULL || path[0] == '\\0' || passphrase == NULL ||
+        passphrase_size < BTCF_WALLET_PASSPHRASE_MIN_SIZE) return false;
+    fd = open(path, O_RDONLY
+#ifdef O_NOFOLLOW
+              | O_NOFOLLOW
+#endif
+    );
+    if (fd < 0 || fstat(fd, &info) != 0 || !S_ISREG(info.st_mode) ||
+        info.st_size != (off_t)BTCF_WALLET_KEYSTORE_SIZE) goto done;
+    while (offset < sizeof(encrypted)) {
+        ssize_t received = read(fd, encrypted + offset, sizeof(encrypted) - offset);
+        if (received < 0 && errno == EINTR) continue;
+        if (received <= 0) goto done;
+        offset += (size_t)received;
+    }
+    {
+        uint8_t extra;
+        ssize_t received;
+        do { received = read(fd, &extra, 1u); }
+        while (received < 0 && errno == EINTR);
+        if (received != 0) goto done;
+    }
+    ok = btcF_wallet_keystore_decrypt(encrypted, passphrase,
+                                      passphrase_size, private_key);
+done:
+    if (fd >= 0) (void)close(fd);
+    if (!ok) OPENSSL_cleanse(private_key, 32u);
+    OPENSSL_cleanse(encrypted, sizeof(encrypted));
+    return ok;
 }
