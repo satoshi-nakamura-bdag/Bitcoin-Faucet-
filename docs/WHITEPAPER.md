@@ -128,11 +128,11 @@ The eventual PoF specification must provide:
 - Rules for rejected, expired, duplicated, disputed, or unclaimed rewards.
 - Clear block-proposal, fork-choice, and finality rules.
 
-### 5.3 Consensus architecture remains open
+### 5.3 Approved consensus architecture
 
-PoF's role in eligibility and reward distribution is a project direction, but the complete consensus architecture has not been approved. In particular, this draft does not select a validator system, BFT protocol, proof-of-work fallback, or block-proposer algorithm.
+The project owner has approved an architecture based on verifiable participant eligibility, verifiable random selection of a block proposer from the eligible set, and BFT checkpoint finality. Paid participation must not guarantee block production or rewards and must not purchase proposer authority or BFT voting power.
 
-A final design must explain how nodes agree on one valid chain, how conflicting blocks are handled, what finality means, and what security assumptions protect the network. These decisions require a dedicated protocol specification and explicit project approval.
+The architecture is recorded in [POF_CONSENSUS_V1.md](POF_CONSENSUS_V1.md). Cryptographic primitives, validator admission rules, quorum details, randomness generation, and other normative protocol parameters remain unresolved.
 
 ### 5.4 Mobile participation
 
@@ -291,11 +291,24 @@ The central research and engineering task remains the definition of a secure, de
 | 288 average blocks/day | **DERIVED target** |
 | 50 BTCF initial reward reference | **DECIDED as reference; semantics unresolved** |
 | Four-month halving | **DECIDED as intended interval; exact epoch rule unresolved** |
-| PoF as participation/reward concept | **DECIDED as project direction; protocol unresolved** |
+| PoF architecture: verifiable eligibility, random proposer selection, BFT finality | **APPROVED ARCHITECTURE; parameters unresolved** |
 | PoF architecture: verifiable eligibility, random proposer selection, BFT finality | **APPROVED ARCHITECTURE; parameters unresolved** |
 | Free participation | **DECIDED as product principle** |
 | Paid participation | **PROPOSED direction; exact tiers and effects unresolved** |
 | BTC and USDT payment options | **INTENDED; operational details unresolved** |
-| Decentralized digital economy as project mission | **DECIDED; implementation planned** |\n| BTCF AI Marketplace | **DECIDED project direction; not implemented** |\n| Off-chain AI execution with verifiable payment/settlement | **DESIGN DIRECTION; detailed protocol unresolved** |\n| Post-quantum cryptographic agility | **DECIDED as design objective; not implemented** |
+| Decentralized digital economy as project mission | **DECIDED; implementation planned** |
+| BTCF AI Marketplace | **DECIDED project direction; not implemented** |
+| Off-chain AI execution with verifiable payment/settlement | **DESIGN DIRECTION; detailed protocol unresolved** |
+| Post-quantum cryptographic agility | **DECIDED as design objective; not implemented** |
 | Wallet and mobile application | **PLANNED; not production-ready** |
-\n\n## 14. Virtual PoF participation units: VFH and VFD\n\nThe project introduces dedicated virtual participation units for PoF: **VFH** (Virtual Faucet Hash), **VFH/s** (Virtual Faucet Hashrate), **VFD** (Virtual Faucet Difficulty), and **VShare** (an accepted virtual participation share). These are protocol accounting units, not physical hashes or conventional proof-of-work.\n\nVFH-derived participation records are intended to inform both (a) the relative eligibility/weighting used by verifiable block-proposer selection and (b) the assessment of verified network-node participation and service contribution. VFD regulates the qualification threshold for participation events under rules that every validating node must independently verify. The future client may display mining-pool-style statistics, but displayed figures must be derived from canonical network state.\n\nThis design does not give each account its own block, change the network block interval, guarantee a reward time, or allow clients to mint participation units. A selected proposer still creates only a candidate block, which must pass independent validation and BFT finality. VFH alone does not grant BFT validator membership or voting power; validator admission and voting remain governed by separate BFT rules.\n\nThe VFH scale, VFH/s calculation, VFD formula and retargeting, VShare proof, eligible-set weighting, node metrics, caps, epoch boundaries, and paid-entitlement effects remain **UNSET**. No numeric dashboard example is a protocol parameter. The normative design status and required security properties are documented in [VIRTUAL_POF_UNITS_V1.md](VIRTUAL_POF_UNITS_V1.md).\n
+
+
+## 14. Virtual PoF participation units: VFH and VFD
+
+The project introduces dedicated virtual participation units for PoF: **VFH** (Virtual Faucet Hash), **VFH/s** (Virtual Faucet Hashrate), **VFD** (Virtual Faucet Difficulty), and **VShare** (an accepted virtual participation share). These are protocol accounting units, not physical hashes or conventional proof-of-work.
+
+VFH-derived participation records are intended to inform both (a) the relative eligibility/weighting used by verifiable block-proposer selection and (b) the assessment of verified network-node participation and service contribution. VFD regulates the qualification threshold for participation events under rules that every validating node must independently verify. The future client may display mining-pool-style statistics, but displayed figures must be derived from canonical network state.
+
+This design does not give each account its own block, change the network block interval, guarantee a reward time, or allow clients to mint participation units. A selected proposer still creates only a candidate block, which must pass independent validation and BFT finality. VFH alone does not grant BFT validator membership or voting power; validator admission and voting remain governed by separate BFT rules.
+
+The VFH scale, VFH/s calculation, VFD formula and retargeting, VShare proof, eligible-set weighting, node metrics, caps, epoch boundaries, and paid-entitlement effects remain **UNSET**. No numeric dashboard example is a protocol parameter. The normative design status and required security properties are documented in [VIRTUAL_POF_UNITS_V1.md](VIRTUAL_POF_UNITS_V1.md).
