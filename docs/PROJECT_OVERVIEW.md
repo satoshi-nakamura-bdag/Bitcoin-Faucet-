@@ -129,3 +129,48 @@ The following matters require explicit specification and project approval:
 - Post-quantum algorithms, hybrid format, and activation process.
 
 No unresolved item in this list should be treated as an implemented or approved protocol rule.
+
+
+## 12. Decentralized digital economy and AI Marketplace
+
+Bitcoin Faucet's long-term mission is to develop a decentralized digital economy in which BTCF is the network's native payment and service-fee asset. The Faucet is a distribution and user-acquisition mechanism; it is not the ultimate purpose of the project. BTCF utility is intended to arise from real payments, services, applications, and network activity—not from a promised market price or guaranteed appreciation.
+
+A core economic application is the **BTCF AI Marketplace**, a planned marketplace connecting users and businesses with independent AI service providers.
+
+### 12.1 Marketplace service categories
+
+The marketplace is intended to support:
+- **AI models:** access to language, image, audio, translation, and other inference models.
+- **AI agents:** task-oriented agents that execute user-authorized workflows.
+- **AI APIs and inference:** metered access to model endpoints and application interfaces.
+- **Compute resources:** GPU and CPU capacity for inference and other approved workloads.
+- **AI applications:** tools and applications offered by developers.
+- **Training and customization:** fine-tuning, adaptation, evaluation, and model deployment services.
+- **Data services:** lawful datasets, data preparation, annotation, and related services, subject to licensing, privacy, and provenance requirements.
+
+### 12.2 On-chain and off-chain boundary
+
+AI workloads are computationally intensive and are expected to execute off-chain on provider infrastructure. The BTCF blockchain is not intended to execute large AI models as part of consensus. Instead, the network and supporting marketplace protocols may record or verify:
+- Service listings and provider identities or references.
+- Order terms, prices, budgets, and task commitments.
+- Payment authorization, escrow where supported, and settlement.
+- Usage receipts and provider-signed delivery evidence.
+- Dispute outcomes or references to an agreed dispute process.
+
+A cryptographic commitment or provider receipt does not, by itself, prove that an AI result is correct or useful. The marketplace must define service-specific verification, reproducibility where practical, evaluation, dispute, and refund procedures. Trusted hardware or third-party attestations, if ever used, must be optional design choices with explicit trust assumptions—not universal proof.
+
+### 12.3 Provider trust and agent safety
+
+Providers are expected to have verifiable accounts or identities, service histories, and reputation signals. Ratings must be protected against fake reviews, Sybil manipulation, retaliation, and collusion. Reputation is an aid to decision-making, not a substitute for technical verification.
+
+AI agents must operate with explicit, bounded permissions. A user-authorized agent wallet must enforce spending limits, approved counterparties or service scopes where applicable, expiration, revocation, and auditable transaction records. Agents must not receive unrestricted control of a user's wallet or recovery material.
+
+### 12.4 Marketplace economics
+
+Users may pay for listed services in BTCF. Providers may receive BTCF after the agreed delivery and verification conditions are met. The marketplace may charge clearly disclosed service or settlement fees only under published rules. Pricing units, escrow design, dispute resolution, refunds, fee allocation, provider onboarding, and any platform revenue model remain to be specified.
+
+The marketplace is a planned utility layer, not a guarantee of demand, income, liquidity, or BTCF market value. No marketplace feature should create BTCF outside the blockchain's issuance rules.
+
+### 12.5 Scope and status
+
+The AI Marketplace is an approved project direction and part of the intended economic vision. It is not yet implemented or live. Its detailed architecture, service verification standards, identity and privacy model, payment flows, security controls, and operating model require a separate specification, implementation, testing, and review.
