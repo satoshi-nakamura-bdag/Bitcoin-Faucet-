@@ -341,6 +341,74 @@ done:
 #define BTCF_KEYSTORE_CIPHER_OFFSET 33u
 #define BTCF_KEYSTORE_TAG_OFFSET 65u
 
+static bool hash160(const uint8_t *data, size_t data_size, uint8_t output[20])
+{
+    uint8_t sha[32];
+    unsigned int sha_size = 0u, hash_size = 0u;
+    EVP_MD_CTX *ctx = EVP_MD_CTX_new();
+    bool ok = false;
+    if (ctx != NULL &&
+        EVP_DigestInit_ex(ctx, EVP_sha256(), NULL) == 1 &&
+        EVP_DigestUpdate(ctx, data, data_size) == 1 &&
+        EVP_DigestFinal_ex(ctx, sha, &sha_size) == 1 && sha_size == 32u &&
+        EVP_DigestInit_ex(ctx, EVP_ripemd160(), NULL) == 1 &&
+        EVP_DigestUpdate(ctx, sha, sha_size) == 1 &&
+        EVP_DigestFinal_ex(ctx, output, &hash_size) == 1 && hash_size == 20u)
+        ok = true;
+    if (!ok) OPENSSL_cleanse(output, 20u);
+    OPENSSL_cleanse(sha, sizeof(sha));
+    EVP_MD_CTX_free(ctx);
+    return ok;
+}
+
+bool btcF_address_from_public_key(const uint8_t public_key[33],
+                                  uint8_t network_version,
+                                  char *address, size_t address_size)
+{
+    EC_GROUP *group = NULL;
+    EC_POINT *point = NULL;
+    uint8_t payload[25], checksum[32];
+    bool ok = false;
+    if (public_key == NULL || address == NULL) return false;
+    group = EC_GROUP_new_by_curve_name(NID_secp256k1);
+    point = group == NULL ? NULL : EC_POINT_new(group);
+    if (point == NULL ||
+        EC_POINT_oct2point(group, point, public_key, 33u, NULL) != 1 ||
+        EC_POINT_is_on_curve(group, point, NULL) != 1) goto done;
+    payload[0] = network_version;
+    if (!hash160(public_key, 33u, payload + 1u) ||
+        !double_sha256(payload, 21u, checksum)) goto done;
+    memcpy(payload + 21u, checksum, 4u);
+    ok = base58_encode(payload, sizeof(payload), address, address_size);
+done:
+    if (!ok && address_size != 0u) address[0] = '\0';
+    OPENSSL_cleanse(payload, sizeof(payload));
+    OPENSSL_cleanse(checksum, sizeof(checksum));
+    EC_POINT_free(point);
+    EC_GROUP_free(group);
+    return ok;
+}
+
+bool btcF_address_decode(const char *address, uint8_t expected_network_version,
+                         uint8_t public_key_hash[20])
+{
+    uint8_t decoded[64], checksum[32];
+    size_t decoded_size = 0u;
+    bool ok = false;
+    if (address == NULL || public_key_hash == NULL) return false;
+    if (!base58_decode(address, decoded, sizeof(decoded), &decoded_size) ||
+        decoded_size != 25u || decoded[0] != expected_network_version ||
+        !double_sha256(decoded, 21u, checksum) ||
+        CRYPTO_memcmp(decoded + 21u, checksum, 4u) != 0) goto done;
+    memcpy(public_key_hash, decoded + 1u, 20u);
+    ok = true;
+done:
+    if (!ok) OPENSSL_cleanse(public_key_hash, 20u);
+    OPENSSL_cleanse(decoded, sizeof(decoded));
+    OPENSSL_cleanse(checksum, sizeof(checksum));
+    return ok;
+}
+
 bool btcF_wallet_keystore_encrypt(const uint8_t private_key[32],
                                   const char *passphrase,
                                   size_t passphrase_size,
