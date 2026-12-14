@@ -14,6 +14,7 @@ add_library(btcF_core
     src/block.c
     src/merkle.c
     src/crypto.c
+    src/transaction.c
 )
 target_include_directories(btcF_core PUBLIC include)
 target_link_libraries(btcF_core PUBLIC OpenSSL::Crypto)
@@ -65,3 +66,10 @@ if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
     target_compile_options(btcF_crypto_tests PRIVATE -Wall -Wextra -Wpedantic -Werror)
 endif()
 add_test(NAME ed25519_crypto_invariants COMMAND btcF_crypto_tests)
+
+add_executable(btcF_transaction_tests tests/test_transaction.c)
+target_link_libraries(btcF_transaction_tests PRIVATE btcF_core)
+if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
+    target_compile_options(btcF_transaction_tests PRIVATE -Wall -Wextra -Wpedantic -Werror)
+endif()
+add_test(NAME transaction_serialization_invariants COMMAND btcF_transaction_tests)
