@@ -162,6 +162,7 @@ bool btcF_secp256k1_public_key(const uint8_t private_key[32], uint8_t public_key
     bool ok = false;
     if (private_key == NULL || public_key == NULL ||
         !valid_private_scalar(private_key, &scalar)) return false;
+    BN_set_flags(scalar, BN_FLG_CONSTTIME);
     group = EC_GROUP_new_by_curve_name(NID_secp256k1);
     point = group == NULL ? NULL : EC_POINT_new(group);
     if (point != NULL &&
@@ -240,6 +241,7 @@ bool btcF_secp256k1_sign_digest(const uint8_t private_key[32],
     if (private_key == NULL || digest == NULL || signature == NULL ||
         signature_size == NULL || *signature_size < BTCF_SECP256K1_DER_SIGNATURE_MAX_SIZE ||
         !valid_private_scalar(private_key, &scalar)) return false;
+    BN_set_flags(scalar, BN_FLG_CONSTTIME);
     key = EC_KEY_new_by_curve_name(NID_secp256k1);
     order = BN_new();
     half_order = BN_new();
