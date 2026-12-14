@@ -125,7 +125,7 @@ The following matters require explicit specification and project approval:
 - Reward-share calculation, rounding, unclaimed rewards, and account limits.
 - Whether and how paid weights may affect reward shares.
 - Payment networks, custody, confirmations, refunds, and entitlement issuance.
-- Wallet architecture, address format, and transaction signature scheme.
+- BTCF WIF network version bytes, address format, and transaction signature scheme. The wallet direction is documented in `docs/WALLET_PRIVATE_KEY_FORMAT_V1.md`; standard WIF requires secp256k1 and is not compatible with the current Ed25519 prototype.
 - Post-quantum algorithms, hybrid format, and activation process.
 
 No unresolved item in this list should be treated as an implemented or approved protocol rule.
