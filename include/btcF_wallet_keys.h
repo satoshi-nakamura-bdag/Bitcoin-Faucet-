@@ -54,6 +54,25 @@ bool btcF_wif_decode(
     uint8_t expected_network_version,
     uint8_t private_key[BTCF_SECP256K1_PRIVATE_KEY_SIZE]);
 
+#define BTCF_WALLET_KEYSTORE_SIZE 81u
+#define BTCF_WALLET_PASSPHRASE_MIN_SIZE 12u
+
+/* Encrypt a valid 32-byte secp256k1 private key using scrypt + AES-256-GCM.
+ * Output is a versioned binary keystore blob; caller must persist it securely.
+ */
+bool btcF_wallet_keystore_encrypt(
+    const uint8_t private_key[BTCF_SECP256K1_PRIVATE_KEY_SIZE],
+    const char *passphrase,
+    size_t passphrase_size,
+    uint8_t output[BTCF_WALLET_KEYSTORE_SIZE]);
+
+/* Decrypt and validate a version-1 keystore blob into caller-owned memory. */
+bool btcF_wallet_keystore_decrypt(
+    const uint8_t keystore[BTCF_WALLET_KEYSTORE_SIZE],
+    const char *passphrase,
+    size_t passphrase_size,
+    uint8_t private_key[BTCF_SECP256K1_PRIVATE_KEY_SIZE]);
+
 /* Clear caller-owned secret memory with OpenSSL's non-optimizable cleanse. */
 void btcF_wallet_secure_clear(void *memory, size_t memory_size);
 
