@@ -36,6 +36,15 @@ bool btcF_utxo_ledger_add(
     uint32_t output_index,
     uint64_t amount);
 
+/* Add an output with opaque locking data for the authorization callback. */
+bool btcF_utxo_ledger_add_output(
+    btcF_utxo_ledger *ledger,
+    const uint8_t txid[BTCF_UTXO_HASH_SIZE],
+    uint32_t output_index,
+    uint64_t amount,
+    const uint8_t *locking_data,
+    size_t locking_data_size);
+
 bool btcF_utxo_ledger_get(
     const btcF_utxo_ledger *ledger,
     const uint8_t txid[BTCF_UTXO_HASH_SIZE],
