@@ -110,6 +110,7 @@ bool btcF_utxo_ledger_apply_transaction(
     uint64_t input_total = 0u, output_total = 0u;
     uint8_t txid[32];
     size_t i, required;
+    uint8_t **script_copies = NULL;
     uint64_t local_fee;
 
     if (ledger == NULL || tx == NULL || authorize_input == NULL ||
@@ -140,9 +141,28 @@ bool btcF_utxo_ledger_apply_transaction(
 
     if (tx->output_count > SIZE_MAX - ledger->count) return false;
     required = ledger->count + tx->output_count;
-    if (!reserve_entries(ledger, required)) return false;
+    script_copies = (uint8_t **)calloc(tx->output_count, sizeof(*script_copies));
+    if (script_copies == NULL) return false;
+    for (i = 0u; i < tx->output_count; ++i) {
+        if (tx->outputs[i].locking_data_size != 0u) {
+            script_copies[i] = (uint8_t *)malloc(tx->outputs[i].locking_data_size);
+            if (script_copies[i] == NULL) {
+                size_t j;
+                for (j = 0u; j < tx->output_count; ++j) free(script_copies[j]);
+                free(script_copies);
+                return false;
+            }
+            memcpy(script_copies[i], tx->outputs[i].locking_data,
+                   tx->outputs[i].locking_data_size);
+        }
+    }
+    if (!reserve_entries(ledger, required)) {
+        for (i = 0u; i < tx->output_count; ++i) free(script_copies[i]);
+        free(script_copies);
+        return false;
+    }
 
-    /* All checks and allocations have completed; mutations below cannot fail. */
+    /* All validation and allocations have completed; mutations below cannot fail. */
     for (i = 0u; i < tx->input_count; ++i) {
         size_t index = find_entry(ledger, tx->inputs[i].previous_txid,
                                   tx->inputs[i].previous_output_index);
@@ -156,19 +176,11 @@ bool btcF_utxo_ledger_apply_transaction(
         memcpy(entry->txid, txid, 32u);
         entry->output_index = (uint32_t)i;
         entry->amount = tx->outputs[i].amount;
-        if (tx->outputs[i].locking_data_size != 0u) {
-            entry->locking_data = (uint8_t *)malloc(tx->outputs[i].locking_data_size);
-            /* Allocation is preflighted below in future storage refactor; this
-             * in-memory primitive rejects non-empty scripts for now. */
-            if (entry->locking_data == NULL) {
-                --ledger->count;
-                return false;
-            }
-            memcpy(entry->locking_data, tx->outputs[i].locking_data,
-                   tx->outputs[i].locking_data_size);
-            entry->locking_data_size = tx->outputs[i].locking_data_size;
-        }
+        entry->locking_data = script_copies[i];
+        entry->locking_data_size = tx->outputs[i].locking_data_size;
+        script_copies[i] = NULL;
     }
+    free(script_copies);
     *fee = local_fee;
     return true;
 }
