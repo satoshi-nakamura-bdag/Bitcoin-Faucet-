@@ -18,6 +18,7 @@ add_library(btcF_core
     src/utxo.c
     src/wallet_keys.c
     src/p2p.c
+    src/eligibility.c
 )
 target_include_directories(btcF_core PUBLIC include)
 target_link_libraries(btcF_core PUBLIC OpenSSL::Crypto)
@@ -111,3 +112,10 @@ if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
     target_compile_options(btcF_p2p_tests PRIVATE -Wall -Wextra -Wpedantic -Werror)
 endif()
 add_test(NAME p2p_frame_invariants COMMAND btcF_p2p_tests)
+
+add_executable(btcF_eligibility_tests tests/test_eligibility.c)
+target_link_libraries(btcF_eligibility_tests PRIVATE btcF_core)
+if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
+    target_compile_options(btcF_eligibility_tests PRIVATE -Wall -Wextra -Wpedantic -Werror)
+endif()
+add_test(NAME eligibility_replay_invariants COMMAND btcF_eligibility_tests)
