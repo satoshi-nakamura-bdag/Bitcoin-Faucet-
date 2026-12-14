@@ -1,0 +1,27 @@
+# Proof of Faucet: Engineering Status
+
+Proof of Faucet (PoF) is the proposed block-production and reward-validation model for Bitcoin Faucet. It is not conventional CPU/GPU proof-of-work mining.
+
+## Required protocol properties
+
+- Every block must be validated deterministically by independent nodes.
+- A mobile client may submit a claim or eligibility proof, but it must not mint coins or decide consensus.
+- Claim identifiers must be replay-protected and bound to the relevant chain, account, and validity window.
+- Sybil resistance must not rely on a single easily spoofed device identifier.
+- The protocol must define who proposes blocks, how competing proposals are resolved, and how nodes reach finality.
+- Reward accounting must be deterministic and bounded by the 21,000,000 BTCF maximum.
+- Network time, client clocks, and centralized API responses must not independently authorize issuance.
+
+## Not yet specified
+
+The following are open protocol blockers, not implemented features:
+
+- Validator or block-proposer selection.
+- Sybil-resistance assumptions and adversarial threat model.
+- Finality and fork-choice rules.
+- Claim proof format, privacy model, and verification rules.
+- Epoch and halving semantics.
+- Network synchronization and state recovery.
+- Economic incentives and validator penalties.
+
+A centralized faucet service alone is not a decentralized consensus mechanism. These issues must be resolved before testnet claims can be treated as protocol-valid, and before any Mainnet readiness claim.
