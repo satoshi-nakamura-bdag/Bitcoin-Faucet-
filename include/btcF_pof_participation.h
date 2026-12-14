@@ -30,7 +30,7 @@ typedef struct {
     size_t proof_size;
 } btcF_pof_participation_event;
 
-/* The callback must validate the event against the active protocol rules.
+/* The callback must validate the event against active protocol rules.
  * No VFH scale, VFD formula, share weighting, or proof format is selected here.
  */
 typedef bool (*btcF_pof_participation_verifier)(
@@ -41,10 +41,8 @@ btcF_pof_participation_registry *btcF_pof_participation_registry_create(void);
 void btcF_pof_participation_registry_destroy(
     btcF_pof_participation_registry *registry);
 
-/* Records an event only after callback verification. Duplicate event IDs and
- * duplicate (subject, nonce) pairs are rejected within the same chain and epoch.
- * The registry is in-memory and
- * single-threaded; production nodes must rebuild it from validated chain state.
+/* Rejects duplicate event IDs and duplicate (subject, nonce) pairs within
+ * the same chain and epoch. Registry operations are single-threaded.
  */
 bool btcF_pof_participation_verify_and_record(
     btcF_pof_participation_registry *registry,
@@ -54,6 +52,17 @@ bool btcF_pof_participation_verify_and_record(
 
 size_t btcF_pof_participation_registry_count(
     const btcF_pof_participation_registry *registry);
+
+/* Deterministic, checksummed snapshot. POSIX save uses a same-directory
+ * temporary file, owner-only permissions, fsync, and atomic rename.
+ */
+bool btcF_pof_participation_registry_save(
+    const btcF_pof_participation_registry *registry,
+    const char *path);
+
+/* Loads and validates the complete snapshot; returns NULL on any error. */
+btcF_pof_participation_registry *btcF_pof_participation_registry_load(
+    const char *path);
 
 #ifdef __cplusplus
 }
