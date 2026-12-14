@@ -582,8 +582,12 @@ bool btcF_wallet_keystore_save_file(
         goto done;
     if (close(fd) != 0) { fd = -1; goto done; }
     fd = -1;
-    if (rename(temporary_path, path) != 0) goto done;
+    /* link() creates the destination atomically without replacing an
+     * existing wallet file. This prevents accidental key-file clobbering.
+     */
+    if (link(temporary_path, path) != 0) goto done;
     ok = true;
+    (void)unlink(temporary_path);
 done:
     if (fd >= 0) (void)close(fd);
     if (!ok && temporary_path != NULL) (void)unlink(temporary_path);
