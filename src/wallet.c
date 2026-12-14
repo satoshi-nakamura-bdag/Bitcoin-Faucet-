@@ -18,19 +18,18 @@ static bool derive_wallet_address(
 
 bool btcF_wallet_create_file(
     const char *path, const char *passphrase, size_t passphrase_size,
-    uint8_t wif_version, uint8_t address_version,
+    uint8_t address_version,
     char *address, size_t address_size)
 {
     uint8_t private_key[BTCF_SECP256K1_PRIVATE_KEY_SIZE];
     bool ok = false;
-    (void)wif_version; /* Stored WIF version is selected at export time. */
     if (address == NULL || address_size == 0u) return false;
     address[0] = '\0';
     if (!btcF_secp256k1_generate_private_key(private_key)) goto done;
-    if (!btcF_wallet_keystore_save_file(private_key, passphrase,
-                                        passphrase_size, path)) goto done;
     if (!derive_wallet_address(private_key, address_version,
-                               address, address_size)) {
+                               address, address_size)) goto done;
+    if (!btcF_wallet_keystore_save_file(private_key, passphrase,
+                                        passphrase_size, path)) {
         address[0] = '\0';
         goto done;
     }
@@ -50,10 +49,10 @@ bool btcF_wallet_import_wif_file(
     if (address == NULL || address_size == 0u) return false;
     address[0] = '\0';
     if (!btcF_wif_decode(wif, expected_wif_version, private_key)) goto done;
-    if (!btcF_wallet_keystore_save_file(private_key, passphrase,
-                                        passphrase_size, path)) goto done;
     if (!derive_wallet_address(private_key, address_version,
-                               address, address_size)) {
+                               address, address_size)) goto done;
+    if (!btcF_wallet_keystore_save_file(private_key, passphrase,
+                                        passphrase_size, path)) {
         address[0] = '\0';
         goto done;
     }
