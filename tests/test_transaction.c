@@ -1,4 +1,5 @@
 #include "btcF_transaction.h"
+#include "btcF_supply.h"
 #include <assert.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -29,7 +30,10 @@ int main(void) {
         assert(!btcF_transaction_is_well_formed(&bad));
     }
     {
-        btcF_tx_output outs[2]={out,out}; btcF_transaction bad={1u,&in,1u,outs,2u,0u};
+        btcF_tx_output outs[2]={out,out};
+        outs[0].amount=BTCF_MAX_SUPPLY_UNITS;
+        outs[1].amount=BTCF_MAX_SUPPLY_UNITS;
+        btcF_transaction bad={1u,&in,1u,outs,2u,0u};
         assert(!btcF_transaction_is_well_formed(&bad));
     }
     assert(!btcF_transaction_is_well_formed(NULL));
