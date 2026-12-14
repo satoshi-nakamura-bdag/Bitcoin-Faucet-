@@ -10,7 +10,9 @@
 
 typedef struct {
     uint8_t chain_id[BTCF_POF_PARTICIPATION_ID_SIZE];
+    uint8_t subject_id[BTCF_POF_PARTICIPATION_ID_SIZE];
     uint8_t event_id[BTCF_POF_PARTICIPATION_ID_SIZE];
+    uint8_t nonce[BTCF_POF_PARTICIPATION_ID_SIZE];
     uint64_t epoch;
 } participation_record;
 
@@ -44,11 +46,17 @@ static bool event_is_valid(const btcF_pof_participation_event *event)
 static bool record_matches(const participation_record *record,
                            const btcF_pof_participation_event *event)
 {
-    return record->epoch == event->epoch &&
-           CRYPTO_memcmp(record->chain_id, event->chain_id,
-                         BTCF_POF_PARTICIPATION_ID_SIZE) == 0 &&
-           CRYPTO_memcmp(record->event_id, event->event_id,
-                         BTCF_POF_PARTICIPATION_ID_SIZE) == 0;
+    bool same_scope = record->epoch == event->epoch &&
+                      CRYPTO_memcmp(record->chain_id, event->chain_id,
+                                    BTCF_POF_PARTICIPATION_ID_SIZE) == 0;
+    bool same_event = CRYPTO_memcmp(record->event_id, event->event_id,
+                                    BTCF_POF_PARTICIPATION_ID_SIZE) == 0;
+    bool same_subject_nonce =
+        CRYPTO_memcmp(record->subject_id, event->subject_id,
+                      BTCF_POF_PARTICIPATION_ID_SIZE) == 0 &&
+        CRYPTO_memcmp(record->nonce, event->nonce,
+                      BTCF_POF_PARTICIPATION_ID_SIZE) == 0;
+    return same_scope && (same_event || same_subject_nonce);
 }
 
 btcF_pof_participation_registry *btcF_pof_participation_registry_create(void)
@@ -107,7 +115,11 @@ bool btcF_pof_participation_verify_and_record(
 
     memcpy(registry->records[registry->count].chain_id, event->chain_id,
            BTCF_POF_PARTICIPATION_ID_SIZE);
+    memcpy(registry->records[registry->count].subject_id, event->subject_id,
+           BTCF_POF_PARTICIPATION_ID_SIZE);
     memcpy(registry->records[registry->count].event_id, event->event_id,
+           BTCF_POF_PARTICIPATION_ID_SIZE);
+    memcpy(registry->records[registry->count].nonce, event->nonce,
            BTCF_POF_PARTICIPATION_ID_SIZE);
     registry->records[registry->count].epoch = event->epoch;
     ++registry->count;
