@@ -1,0 +1,52 @@
+# Bitcoin Faucet (BTCF)
+
+Bitcoin Faucet is an independent blockchain project exploring **Proof of Faucet (PoF)**: a verifiable, eligibility-based reward distribution model intended to make network participation accessible through mobile devices.
+
+> Bitcoin Faucet is an independent project. It is not Bitcoin (BTC), is not affiliated with Bitcoin Core or Bitcoin Knots, and does not claim endorsement by their developers.
+
+## Project goals
+
+- Build an independent blockchain with BTCF as its native asset.
+- Design PoF block production and reward validation without conventional CPU/GPU proof-of-work mining.
+- Provide a mobile application for participation, device eligibility, and reward tracking. The application is a client, not an authority that can mint coins.
+- Enforce a hard maximum supply of **21,000,000 BTCF** through deterministic consensus rules.
+- Design for post-quantum cryptographic agility, including a carefully reviewed hybrid transition.
+- Make issuance, allocation, validation, and anti-abuse rules transparent and testable.
+
+## Initial economic parameters
+
+| Parameter | Initial specification |
+| --- | ---: |
+| Maximum supply | 21,000,000 BTCF |
+| Developer allocation | 1,100,000 BTCF |
+| Early-market reserve | 1,000,000 BTCF |
+| Faucet distribution budget | 18,900,000 BTCF |
+| Target block interval | 10 minutes |
+| Initial reward reference | 50 BTCF |
+| Planned halving interval | 4 months |
+
+The allocations are included within the 21 million cap. The 50 BTCF figure is a design reference, **not** a rule allowing every device to receive 50 BTCF per block. Claim eligibility, reward calculation, epoch boundaries, rounding, and the complete emission schedule must be specified and enforced by consensus before a network launch.
+
+## Repository status
+
+This repository is at an early engineering stage. The current code is a foundational C project scaffold and supply-allocation invariant, not a production blockchain or a Mainnet release. Consensus, networking, wallet, mobile clients, cryptographic integration, and adversarial testing remain to be implemented and reviewed.
+
+## Build and test
+
+Requirements: CMake 3.20+ and a C11 compiler.
+
+```sh
+cmake -S . -B build
+cmake --build build --parallel
+ctest --test-dir build --output-on-failure
+```
+
+## Security
+
+Post-quantum security is a design objective, not a claim that this repository or any released network is already quantum-resistant. Cryptographic algorithms and implementations must be selected, integrated, tested, and independently reviewed before production use.
+
+Do not use this software to hold funds or expose private keys. Never share a recovery phrase or private key.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
