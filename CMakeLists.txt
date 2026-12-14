@@ -20,6 +20,7 @@ add_library(btcF_core
     src/p2p.c
     src/eligibility.c
     src/proposer.c
+    src/bft.c
 )
 target_include_directories(btcF_core PUBLIC include)
 target_link_libraries(btcF_core PUBLIC OpenSSL::Crypto)
@@ -127,3 +128,10 @@ if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
     target_compile_options(btcF_proposer_tests PRIVATE -Wall -Wextra -Wpedantic -Werror)
 endif()
 add_test(NAME proposer_selection_invariants COMMAND btcF_proposer_tests)
+
+add_executable(btcF_bft_tests tests/test_bft.c)
+target_link_libraries(btcF_bft_tests PRIVATE btcF_core)
+if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
+    target_compile_options(btcF_bft_tests PRIVATE -Wall -Wextra -Wpedantic -Werror)
+endif()
+add_test(NAME bft_vote_certificate_invariants COMMAND btcF_bft_tests)
