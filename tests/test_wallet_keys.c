@@ -15,8 +15,17 @@ int main(void)
         "KwDiBf89QgGbjEhKnhXJuH7LrciVrZi3qYjgd9M7rFU73sVHnoWn";
     uint8_t imported[32], public_key[33], generated[32];
     char encoded[BTCF_WIF_BUFFER_SIZE];
+    uint8_t digest[32], signature[BTCF_SECP256K1_DER_SIGNATURE_MAX_SIZE];
+    size_t signature_size = sizeof(signature);
+    memset(digest, 0x5a, sizeof(digest));
     assert(btcF_secp256k1_public_key(one, public_key));
     assert(public_key[0] == 0x02u);
+    assert(btcF_secp256k1_sign_digest(one, digest, signature, &signature_size));
+    assert(signature_size > 0u && signature_size <= sizeof(signature));
+    assert(btcF_secp256k1_verify_digest(public_key, digest, signature, signature_size));
+    digest[0] ^= 1u;
+    assert(!btcF_secp256k1_verify_digest(public_key, digest, signature, signature_size));
+    digest[0] ^= 1u;
     assert(btcF_wif_encode(one, 0x80u, encoded, sizeof(encoded)));
     assert(strcmp(encoded, known_wif) == 0);
     assert(btcF_wif_decode(known_wif, 0x80u, imported));
