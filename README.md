@@ -14,6 +14,8 @@ Bitcoin Faucet is an independent blockchain project exploring **Proof of Faucet 
 - [Post-quantum security roadmap](docs/POST_QUANTUM_ROADMAP.md)
 - [Future faucet application specification](docs/FAUCET_APP_SPEC.md)
 - [AI Marketplace specification](docs/AI_MARKETPLACE_SPEC.md)
+- [Wallet WIF and key-management specification](docs/WALLET_PRIVATE_KEY_FORMAT_V1.md)
+- [UTXO ledger engineering status](docs/UTXO_LEDGER_V1.md)
 
 ## Project goals
 
@@ -43,7 +45,7 @@ The allocations are included within the 21 million cap. The 50 BTCF figure is a 
 
 ## Repository status
 
-This repository is at an early engineering stage. The current code is a foundational C project scaffold and supply-allocation invariant, not a production blockchain or a Mainnet release. Consensus, networking, wallet, mobile clients, cryptographic integration, and adversarial testing remain to be implemented and reviewed.
+This repository remains an early engineering project, not a production blockchain or Mainnet release. The C scaffold currently includes supply and amount invariants, block-header and Merkle primitives, transaction serialization and identifiers, an in-memory UTXO ledger with callback-gated atomic transaction application, Ed25519 prototype primitives, and secp256k1 wallet primitives for WIF, compressed public keys, DER low-S digest signatures, Base58Check address encoding, and an scrypt/AES-256-GCM keystore container. These wallet components are building blocks, not a complete audited wallet: BTCF network prefixes, transaction sighash and script rules, persistent wallet files, and platform secure-storage integration remain unfinished. PoF consensus, persistent chainstate, P2P networking, synchronization, mempool, block validation, reorganization handling, mobile clients, and adversarial security review remain to be implemented.
 
 ## Build and test
 
