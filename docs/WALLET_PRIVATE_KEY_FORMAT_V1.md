@@ -20,7 +20,7 @@ Standard WIF encodes a 32-byte secp256k1 private scalar. The conventional compre
 
 The uncompressed form omits the trailing 0x01 marker, but BTCF wallet implementations should target compressed public keys only unless a later protocol decision explicitly requires otherwise.
 
-WIF is not compatible with Ed25519 seeds. The current BTCF cryptographic scaffold exposes Ed25519 operations; it must not be reused to parse or derive standard WIF keys. A dedicated secp256k1 implementation using a reviewed cryptographic library is required before WIF import/export or transaction signing can be called implemented.
+WIF is not compatible with Ed25519 seeds. The current BTCF cryptographic scaffold exposes Ed25519 operations; it must not be reused to parse or derive standard WIF keys. The repository now contains a secp256k1 implementation using OpenSSL for compressed public-key derivation and WIF encoding/decoding with caller-supplied network version bytes. This is a tested low-level primitive, not a complete wallet or a production custody claim.
 
 ## 3. Network version bytes
 
@@ -50,7 +50,7 @@ The C wallet-key module now includes secp256k1 digest signing and verification u
 
 ## 5. Import and export validation
 
-A WIF decoder must:
+The existing decoder validates Base58 characters, checksum, caller-supplied expected network version, compressed-key marker, exact payload length, and secp256k1 scalar range. A complete wallet integration must also derive and validate the compressed public key before accepting the imported key. A WIF decoder must:
 - Decode Base58 while rejecting invalid characters and non-canonical encodings.
 - Verify the four-byte double-SHA-256 checksum in constant time where applicable.
 - Verify the BTCF network version.
@@ -86,4 +86,4 @@ WIF is a classical secp256k1 key encoding and does not provide post-quantum secu
 
 ## 8. Implementation status
 
-This document records the required wallet direction. It does not claim that WIF generation, import/export, secp256k1 signing, address derivation, encrypted wallet storage, or a usable BTCF wallet has been implemented. Mainnet version bytes and transaction-signature rules remain unresolved.
+Implemented in the C scaffold: secp256k1 private-key generation, compressed public-key derivation, WIF encode/decode with caller-supplied version, DER low-S digest signing/verification, parameterized Base58Check P2PKH-style address encode/decode, and an scrypt/AES-256-GCM encrypted-keystore primitive. Tests cover these primitives. Not implemented: a complete wallet manager/UI, safe atomic wallet-file lifecycle, platform-backed key protection, BTCF network version bytes, finalized address/locking-script rules, transaction sighash/script verification, transaction construction/broadcast, backup/restore workflow, or independent audit. The developer receiving address remains intentionally unset until the wallet is ready. No generated private key or WIF is to be sent to the project maintainer or stored in the repository.
