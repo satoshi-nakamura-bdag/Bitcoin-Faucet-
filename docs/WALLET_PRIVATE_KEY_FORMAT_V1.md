@@ -61,6 +61,10 @@ A WIF decoder must:
 
 An exporter must produce the canonical compressed WIF for the selected BTCF network version.
 
+## 6. Encrypted keystore primitive
+
+The C wallet-key module includes a version-1 encrypted keystore container using scrypt (N=32768, r=8, p=1) to derive an AES-256 key and AES-256-GCM for authenticated encryption. The binary container stores a magic value, format version, random salt, random nonce, 32-byte ciphertext, and 16-byte authentication tag. The implementation rejects incorrect passphrases or modified ciphertext and clears derived key buffers. The current API is a cryptographic primitive, not a complete wallet file manager: atomic file writes, Android Keystore integration, biometric/user-presence policy, password-change workflow, backups, and secure deletion are not yet implemented. Users must not treat an unreviewed application wrapper as production-ready custody software.
+
 ## 6. Address and signature dependencies
 
 WIF alone does not define BTCF addresses, transaction scripts, or transaction signatures. The following must be specified together before a production wallet is implemented:
