@@ -61,20 +61,43 @@ void btcF_utxo_ledger_destroy(btcF_utxo_ledger *ledger)
     free(ledger);
 }
 
+bool btcF_utxo_ledger_add_output(btcF_utxo_ledger *ledger,
+                                 const uint8_t txid[32], uint32_t output_index,
+                                 uint64_t amount, const uint8_t *locking_data,
+                                 size_t locking_data_size)
+{
+    uint8_t *copy = NULL;
+    btcF_utxo_entry *entry;
+    if (ledger == NULL || txid == NULL || amount == 0u ||
+        amount > BTCF_MAX_SUPPLY_UNITS ||
+        (locking_data == NULL && locking_data_size != 0u) ||
+        find_entry(ledger, txid, output_index) != SIZE_MAX ||
+        ledger->count == SIZE_MAX) return false;
+    if (locking_data_size != 0u) {
+        copy = (uint8_t *)malloc(locking_data_size);
+        if (copy == NULL) return false;
+        memcpy(copy, locking_data, locking_data_size);
+    }
+    if (!reserve_entries(ledger, ledger->count + 1u)) {
+        free(copy);
+        return false;
+    }
+    entry = &ledger->entries[ledger->count++];
+    memset(entry, 0, sizeof(*entry));
+    memcpy(entry->txid, txid, 32u);
+    entry->output_index = output_index;
+    entry->amount = amount;
+    entry->locking_data = copy;
+    entry->locking_data_size = locking_data_size;
+    return true;
+}
+
 bool btcF_utxo_ledger_add(btcF_utxo_ledger *ledger,
                           const uint8_t txid[32], uint32_t output_index,
                           uint64_t amount)
 {
-    if (ledger == NULL || txid == NULL || amount == 0u ||
-        amount > BTCF_MAX_SUPPLY_UNITS ||
-        find_entry(ledger, txid, output_index) != SIZE_MAX ||
-        !reserve_entries(ledger, ledger->count + 1u)) return false;
-    memset(&ledger->entries[ledger->count], 0, sizeof(ledger->entries[ledger->count]));
-    memcpy(ledger->entries[ledger->count].txid, txid, 32u);
-    ledger->entries[ledger->count].output_index = output_index;
-    ledger->entries[ledger->count].amount = amount;
-    ++ledger->count;
-    return true;
+    return btcF_utxo_ledger_add_output(ledger, txid, output_index, amount,
+                                       NULL, 0u);
 }
 
 bool btcF_utxo_ledger_get(const btcF_utxo_ledger *ledger,
