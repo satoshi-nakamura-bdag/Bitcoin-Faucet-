@@ -1,8 +1,16 @@
+#define _POSIX_C_SOURCE 200809L
 #include "btcF_utxo.h"
 #include "btcF_supply.h"
 
+#include <errno.h>
+#include <fcntl.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/stat.h>
+#include <unistd.h>
+#include <openssl/crypto.h>
+#include <openssl/evp.h>
 
 typedef struct btcF_utxo_entry {
     uint8_t txid[BTCF_UTXO_HASH_SIZE];
@@ -213,11 +221,6 @@ size_t btcF_utxo_ledger_count(const btcF_utxo_ledger *ledger)
     return ledger == NULL ? 0u : ledger->count;
 }
 
-#define _POSIX_C_SOURCE 200809L
-#include <errno.h>
-#include <fcntl.h>
-#include <sys/stat.h>
-#include <unistd.h>
 
 #define BTCF_UTXO_SNAPSHOT_HEADER_SIZE 16u
 #define BTCF_UTXO_SNAPSHOT_CHECKSUM_SIZE 32u
@@ -383,7 +386,7 @@ done:
 btcF_utxo_ledger *btcF_utxo_ledger_load_snapshot(const char *path)
 {
     FILE *file = NULL;
-    long file_length;
+    long file_length = 0L;
     uint8_t *buffer = NULL;
     uint8_t checksum[32];
     btcF_utxo_ledger *ledger = NULL;
