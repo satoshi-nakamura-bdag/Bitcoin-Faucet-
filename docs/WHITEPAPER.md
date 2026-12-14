@@ -1,0 +1,253 @@
+# Bitcoin Faucet (BTCF)
+## A Participation-Based Blockchain and Proof of Faucet
+
+**Whitepaper status:** Draft 0.1 — foundational concept, not a final protocol specification  
+**Project:** Bitcoin Faucet  
+**Native asset:** BTCF  
+**Proposed participation model:** Proof of Faucet (PoF)
+
+---
+
+## Abstract
+
+Bitcoin Faucet (BTCF) is an independent blockchain project exploring a participation-based approach to network rewards. Its proposed Proof of Faucet (PoF) model aims to make participation accessible through ordinary devices without relying on conventional CPU/GPU proof-of-work mining. The project defines a hard maximum supply of 21 million BTCF and intends to make reward accounting deterministic, independently verifiable, and resistant to duplicate claims and abuse.
+
+This document establishes the project's purpose, asset parameters, design principles, and known open questions. It does not claim that PoF consensus, a production blockchain, a wallet, or post-quantum protection has already been implemented. Critical consensus details remain under specification and must be resolved before a testnet or Mainnet launch.
+
+## 1. Introduction
+
+Many blockchain reward systems depend on specialized mining hardware, delegated capital, or centralized distribution services. Bitcoin Faucet explores another direction: a network in which eligible participation can be recognized and rewarded according to transparent protocol rules.
+
+The name "Faucet" describes the intended distribution experience; it does not mean that a website operator or mobile application has unilateral authority to create currency. BTCF issuance must be constrained by the blockchain's own deterministic rules. A participant's phone may interact with the network, but it cannot decide that a reward is valid simply by asserting that work was performed.
+
+BTCF is an independent network and native asset. It is not Bitcoin, a Bitcoin fork, or a token on another blockchain. The project is not affiliated with Bitcoin Core or Bitcoin Knots.
+
+## 2. Objectives and non-objectives
+
+### 2.1 Objectives
+
+1. Create an independent Layer 1 blockchain with BTCF as its native asset.
+2. Specify PoF as a verifiable participation and reward-distribution mechanism.
+3. Enable accessible participation through mobile clients without conventional CPU/GPU mining.
+4. Keep total issuance within a hard 21 million BTCF maximum.
+5. Make claims, reward calculations, and monetary state independently verifiable by nodes.
+6. Preserve a free participation path.
+7. Explore optional paid participation entitlements without selling block production, consensus authority, or guaranteed returns.
+8. Design cryptographic agility and a safe post-quantum migration path.
+
+### 2.2 Non-objectives
+
+- Rebranding or modifying Bitcoin itself.
+- Issuing BTCF as an ERC-20, BEP-20, or other third-party chain token.
+- Claiming that a mobile application can mine blocks or mint coins on its own.
+- Promising fixed income, guaranteed rewards, or investment returns.
+- Claiming quantum resistance before implementation and independent review.
+
+## 3. System overview
+
+The intended system has several cooperating components:
+
+- **Blockchain nodes:** independently validate blocks, transactions, claims, and monetary state according to the eventual protocol specification.
+- **PoF participation layer:** defines eligibility evidence and the rules by which valid participation can influence reward distribution. Its exact mechanism remains to be specified.
+- **Native BTCF asset:** the unit used for transfers and protocol-defined rewards.
+- **Wallet software:** creates and protects user keys, signs transactions and ownership challenges, and displays balances and transaction status.
+- **Mobile participation client:** submits claims or proofs and displays network-derived reward information. It is not a minting authority.
+- **Optional entitlement service:** may verify payment for a paid participation entitlement, but must not be able to mint BTCF or unilaterally rewrite consensus state.
+
+The boundary between off-chain services and consensus-critical validation must be specified precisely. A centralized service may assist with phone verification, payment observation, or user experience, but a service response alone cannot authorize BTCF issuance.
+
+## 4. Native asset and monetary policy
+
+### 4.1 Units and maximum supply
+
+BTCF has eight decimal places.
+
+- 1 BTCF = 100,000,000 base units.
+- Maximum supply = 21,000,000 BTCF.
+- Maximum base units = 2,100,000,000,000,000.
+
+Consensus monetary arithmetic must use integer base units. Floating-point values must not be used to validate transactions, calculate issuance, or update balances.
+
+### 4.2 Allocation
+
+| Allocation | Amount | Share of maximum |
+| --- | ---: | ---: |
+| Faucet distribution budget | 18,900,000 BTCF | 90.000000% |
+| Developer allocation | 1,100,000 BTCF | 5.238095% |
+| Early-market reserve | 1,000,000 BTCF | 4.761905% |
+| **Total** | **21,000,000 BTCF** | **100%** |
+
+These are allocations within the maximum supply, not additional supply. The allocation table does not by itself define when coins become spendable, how they are minted, or which transactions release them. Those rules must be defined in the monetary specification.
+
+The developer receiving address is intentionally left unspecified until wallet construction is ready. No project tool or contributor should request or handle the developer's private key or recovery phrase.
+
+### 4.3 Block timing and reward schedule concept
+
+The current design parameters are:
+- Target block interval: 5 minutes.
+- Target average: 288 blocks per 24-hour day.
+- Initial reward reference: 50 BTCF.
+- Planned halving interval: four months.
+
+A target interval is an average, not a guarantee that exactly 288 blocks will be produced every day.
+
+The meaning of the 50 BTCF value is not yet settled. It must not be interpreted as 50 BTCF for every device, every account, or every claim. The protocol must define whether it is a per-block reward budget, a claim ceiling, an epoch parameter, or another quantity.
+
+### 4.4 Issuance arithmetic issue
+
+A material economic issue must be resolved before the issuance schedule can be finalized.
+
+Under a simplified illustration in which each epoch lasts exactly 120 days, the chain produces an average of 288 blocks per day, and the per-block reward begins at 50 BTCF and halves once per epoch:
+
+- Blocks per illustrative epoch: 120 × 288 = 34,560.
+- Initial-epoch rewards: 34,560 × 50 = 1,728,000 BTCF.
+- The infinite geometric sum across successive halvings: 1,728,000 × 2 = 3,456,000 BTCF.
+
+This is substantially below the 18,900,000 BTCF faucet allocation. Therefore, the current block-reward concept does not distribute the full faucet allocation under these assumptions. The difference is not permission to mint additional coins. The project must explicitly decide whether the allocation is a maximum budget that may remain partly unissued, or whether a different, fully specified distribution mechanism is intended.
+
+The exact calendar meaning of "four months," reward activation, integer rounding, the smallest payable unit, and the final issuance boundary must also be specified. The 21 million maximum remains a cap, not a promise that all 21 million BTCF will enter circulation.
+
+## 5. Proof of Faucet
+
+### 5.1 Concept
+
+Proof of Faucet is the proposed participation and reward-distribution model. It is intended to recognize eligible participation without conventional CPU/GPU proof-of-work mining.
+
+PoF must be a protocol rule set, not merely an application feature or a centralized faucet website. Independent nodes must be able to verify whether a claim is valid and whether its resulting reward is permitted.
+
+### 5.2 Required properties
+
+The eventual PoF specification must provide:
+- A precise definition of an eligible participant and valid participation evidence.
+- A deterministic validation procedure that independent nodes can execute.
+- Replay protection and unique claim identifiers.
+- Binding of claims to the correct chain, account, and validity period.
+- A threat model covering Sybil identities, automation, collusion, spoofed devices, and compromised clients.
+- Privacy rules for personal and device-related evidence.
+- Deterministic reward calculation, integer rounding, and cumulative issuance checks.
+- Rules for rejected, expired, duplicated, disputed, or unclaimed rewards.
+- Clear block-proposal, fork-choice, and finality rules.
+
+### 5.3 Consensus architecture remains open
+
+PoF's role in eligibility and reward distribution is a project direction, but the complete consensus architecture has not been approved. In particular, this draft does not select a validator system, BFT protocol, proof-of-work fallback, or block-proposer algorithm.
+
+A final design must explain how nodes agree on one valid chain, how conflicting blocks are handled, what finality means, and what security assumptions protect the network. These decisions require a dedicated protocol specification and explicit project approval.
+
+### 5.4 Mobile participation
+
+A mobile client may collect user input, maintain a session, prepare a claim, and submit protocol-defined evidence. It must not:
+- Mint BTCF locally.
+- Determine its own reward as authoritative.
+- Use a local clock as the sole proof of eligibility.
+- Treat a successful API response as final settlement.
+- Store server-side signing secrets or user wallet private keys.
+
+Network nodes must validate the claim and record any reward under consensus rules.
+
+## 6. Free and paid participation
+
+The project intends to preserve a free participation route. It also explores optional paid virtual-device entitlements, with BTC and USDT identified as intended payment methods.
+
+A paid entitlement may eventually increase a participant's bounded relative weight in a reward-share formula. This concept remains subject to final specification and approval. No final tier schedule, price list, multiplier, entitlement duration, payment network, or reward formula is established by this draft.
+
+Paid participation must not:
+- Create additional blocks or change the target block interval.
+- Guarantee a reward, block, return, or profit.
+- Grant the purchaser validator status, proposer authority, voting power, finality control, or minting rights.
+- Bypass the same claim verification and anti-abuse controls that apply to free participants.
+
+A purchase is an entitlement to participate under published rules, not a purchase of BTCF or a guaranteed financial outcome. Payment processing must be separated from consensus issuance. Production payments must not be accepted until custody, confirmations, refunds, payment monitoring, entitlement records, and security controls are specified and reviewed.
+
+## 7. Wallet and transaction model
+
+A native BTCF wallet is required before the network can be considered usable. The wallet must generate and protect user-controlled keys, derive or manage BTCF addresses, sign transactions, and verify transaction status.
+
+The mobile application may associate a BTCF address by asking the wallet to sign a fresh challenge. The user must never provide a private key or recovery phrase to the app, a web service, or project contributors.
+
+The following are not yet specified: address encoding, transaction serialization, signature algorithms, fee policy, account or UTXO model, key derivation, backup format, and transaction confirmation/finality semantics. They must be defined before wallet implementation is treated as production-ready.
+
+## 8. Faucet application and reward settlement
+
+The future application is expected to provide:
+1. Participant registration and phone verification.
+2. BTCF address association through a wallet-signed challenge.
+3. Submission of participation claims.
+4. Reward history with Pending, Available, and Paid states.
+5. Manual or automatic withdrawal, once safe settlement rules exist.
+6. Transaction identifiers and network confirmation status.
+
+Phone verification is not equivalent to one-human-one-account identity. Additional Sybil controls and privacy protections are necessary.
+
+The reward ledger must be based on protocol-verifiable records. A backend database or mobile client must not be able to fabricate rewards. Duplicate payout prevention, retry behavior, minimum payout, fees, signer architecture, and confirmation thresholds remain open. Mainnet payouts must remain disabled until the full system is implemented, tested, and independently reviewed.
+
+## 9. Security and post-quantum roadmap
+
+Post-quantum cryptographic agility is a design objective. The project will evaluate standardized post-quantum signature and key-establishment mechanisms, including whether and how hybrid classical-plus-post-quantum formats can be introduced.
+
+The design must address:
+- Versioned key, address, and signature formats.
+- Transaction authorization and any future validator or block-signing signatures.
+- Secure transport and key establishment.
+- Hybrid transition and downgrade resistance.
+- Key rotation, recovery, and migration of existing balances.
+- Mobile performance, implementation maturity, and independent cryptographic review.
+
+No algorithm is declared active by this draft. BTCF must not be advertised as quantum-resistant until relevant components are implemented, tested, reviewed, and activated through an explicit protocol upgrade.
+
+## 10. Development and launch phases
+
+The project follows a specification-first sequence:
+
+1. **Project definition and whitepaper:** establish identity, scope, fixed decisions, and unresolved questions.
+2. **Normative protocol specification:** define PoF, blocks, transactions, monetary state, fork choice, finality, networking, and threat model.
+3. **Cryptographic and wallet specification:** select encodings, key management, transaction authorization, and PQ migration strategy.
+4. **Core implementation:** implement consensus-critical rules with deterministic test vectors and adversarial tests.
+5. **Private testnet:** test synchronization, forks, claims, reward accounting, restarts, and network attacks.
+6. **Public testnet:** invite external operators and publish test procedures and known limitations.
+7. **Independent review:** audit consensus, cryptography, wallet, networking, and payout components.
+8. **Mainnet readiness:** publish genesis parameters, reproducible builds, release procedures, monitoring, and incident response before launch.
+
+A roadmap milestone is not evidence that the corresponding feature is already implemented.
+
+## 11. Risks and open research
+
+Key risks include:
+- Sybil attacks and automated claim farming.
+- Centralization of identity, eligibility, or payment services.
+- Collusion and manipulation of participation evidence.
+- Unclear or excessive paid-weight effects.
+- Reward rounding, duplicate claims, and state-recovery errors.
+- Consensus instability or inadequate finality assumptions.
+- Wallet key compromise and unsafe payout custody.
+- Cryptographic migration risks and immature implementations.
+
+The protocol specification must state which attacks are in scope, the assumptions required for security, and what happens when an assumption fails. Marketing language must not imply that these risks have already been solved.
+
+## 12. Conclusion
+
+Bitcoin Faucet proposes an independent blockchain centered on accessible participation and bounded reward distribution through Proof of Faucet. Its fixed maximum supply, mobile-first direction, free participation principle, optional paid-entitlement concept, and post-quantum design objective establish the project's intended identity.
+
+The central research and engineering task remains the definition of a secure, decentralized, deterministic PoF protocol. Until that work is complete and implemented, BTCF is a project under development—not an operational blockchain, a live faucet, or a Mainnet currency.
+
+---
+
+## Appendix A — Status of key decisions
+
+| Topic | Status |
+| --- | --- |
+| Project name and ticker | **DECIDED:** Bitcoin Faucet / BTCF |
+| Independent native blockchain | **DECIDED** |
+| Maximum supply and precision | **DECIDED:** 21 million; 8 decimals |
+| Allocation split | **DECIDED:** 18.9M / 1.1M / 1.0M |
+| Five-minute target block interval | **DECIDED as target** |
+| 288 average blocks/day | **DERIVED target** |
+| 50 BTCF initial reward reference | **DECIDED as reference; semantics unresolved** |
+| Four-month halving | **DECIDED as intended interval; exact epoch rule unresolved** |
+| PoF as participation/reward concept | **DECIDED as project direction; protocol unresolved** |
+| Validator/BFT architecture | **NOT APPROVED / UNRESOLVED** |
+| Free participation | **DECIDED as product principle** |
+| Paid participation | **PROPOSED direction; exact tiers and effects unresolved** |
+| BTC and USDT payment options | **INTENDED; operational details unresolved** |
+| Post-quantum cryptographic agility | **DECIDED as design objective; not implemented** |
+| Wallet and mobile application | **PLANNED; not production-ready** |
