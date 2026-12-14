@@ -1,0 +1,36 @@
+#include "btcF_wallet_keys.h"
+
+#include <assert.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <string.h>
+
+int main(void)
+{
+    static const uint8_t one[32] = {
+        0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+        0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1
+    };
+    static const char known_wif[] =
+        "KwDiBf89QgGbjEhKnhXJuH7LrciVrZi3qYjgd9M7rFU73sVHnoWn";
+    uint8_t imported[32], public_key[33], generated[32];
+    char encoded[BTCF_WIF_BUFFER_SIZE];
+    assert(btcF_secp256k1_public_key(one, public_key));
+    assert(public_key[0] == 0x02u);
+    assert(btcF_wif_encode(one, 0x80u, encoded, sizeof(encoded)));
+    assert(strcmp(encoded, known_wif) == 0);
+    assert(btcF_wif_decode(known_wif, 0x80u, imported));
+    assert(memcmp(imported, one, 32u) == 0);
+    assert(!btcF_wif_decode(known_wif, 0xefu, imported));
+    assert(!btcF_wif_decode("not-a-wif", 0x80u, imported));
+    assert(!btcF_wif_encode(one, 0x80u, encoded, 2u));
+    assert(!btcF_secp256k1_public_key((const uint8_t[32]){0}, public_key));
+    assert(btcF_secp256k1_generate_private_key(generated));
+    assert(btcF_secp256k1_public_key(generated, public_key));
+    assert(btcF_wif_encode(generated, 0x80u, encoded, sizeof(encoded)));
+    assert(btcF_wif_decode(encoded, 0x80u, imported));
+    assert(memcmp(imported, generated, 32u) == 0);
+    btcF_wallet_secure_clear(generated, sizeof(generated));
+    puts("BTCF secp256k1 and WIF tests passed.");
+    return 0;
+}
