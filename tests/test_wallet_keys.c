@@ -6,6 +6,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <unistd.h>
+#include <sys/stat.h>
 
 int main(void)
 {
@@ -69,6 +70,11 @@ int main(void)
     (void)unlink(wallet_path);
     assert(btcF_wallet_keystore_save_file(generated, passphrase,
                                           sizeof(passphrase) - 1u, wallet_path));
+    {
+        struct stat wallet_info;
+        assert(stat(wallet_path, &wallet_info) == 0);
+        assert((wallet_info.st_mode & (S_IRWXG | S_IRWXO)) == 0);
+    }
     assert(btcF_wallet_keystore_load_file(wallet_path, passphrase,
                                           sizeof(passphrase) - 1u, decrypted));
     assert(memcmp(decrypted, generated, 32u) == 0);
