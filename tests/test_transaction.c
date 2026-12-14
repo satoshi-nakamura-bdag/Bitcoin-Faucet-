@@ -10,11 +10,12 @@ int main(void) {
     btcF_transaction tx={1u,&in,1u,&out,1u,0u};
     memset(prev,0x11,sizeof(prev)); memcpy(in.previous_txid,prev,sizeof(prev));
     assert(btcF_transaction_is_well_formed(&tx));
-    assert(btcF_transaction_serialized_size(&tx)==62u);
+    assert(btcF_transaction_serialized_size(&tx)==63u);
     assert(btcF_transaction_serialize(&tx,bytes,sizeof(bytes)));
     assert(bytes[0]==1u && bytes[4]==1u);
     assert(memcmp(bytes+5u,prev,32u)==0);
-    assert(bytes[41]==7u && bytes[45]==2u && bytes[46]==1u && bytes[47]==2u);
+    assert(bytes[37]==7u && bytes[41]==2u && bytes[42]==1u && bytes[43]==2u);
+    assert(bytes[44]==0xfeu && bytes[45]==0xffu && bytes[48]==1u);
     assert(btcF_transaction_id(&tx,id1) && btcF_transaction_id(&tx,id2));
     assert(memcmp(id1,id2,32u)==0);
     assert(!btcF_transaction_serialize(&tx,bytes,1u));
