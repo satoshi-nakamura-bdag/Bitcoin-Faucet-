@@ -22,7 +22,7 @@ int main(void)
                                 &proof));
     assert(!btcF_proposer_verify(chain, 3u, 10u, &candidates[0][0], 4u,
                                  &proof));
-    candidates[3][31] = 0u;
+    candidates[1][31] = 22u;
     assert(!btcF_proposer_verify(chain, 3u, 9u, &candidates[0][0], 4u,
                                  &proof));
     puts("BTCF proposer selection tests passed.");
