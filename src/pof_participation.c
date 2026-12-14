@@ -346,7 +346,8 @@ btcF_pof_participation_registry *btcF_pof_participation_registry_load(
         }
         event_keys[i] = *record;
     }
-    qsort(event_keys, (size_t)count, sizeof(*event_keys), compare_event_keys);
+    if (count > 1u)
+        qsort(event_keys, (size_t)count, sizeof(*event_keys), compare_event_keys);
     for (i = 1u; i < (size_t)count; ++i) {
         if (same_scope(&event_keys[i - 1u], &event_keys[i]) &&
             CRYPTO_memcmp(event_keys[i - 1u].event_id,
