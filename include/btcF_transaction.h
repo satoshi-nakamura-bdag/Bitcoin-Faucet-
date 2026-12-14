@@ -35,6 +35,22 @@ bool btcF_transaction_is_well_formed(const btcF_transaction *transaction);
 size_t btcF_transaction_serialized_size(const btcF_transaction *transaction);
 bool btcF_transaction_serialize(const btcF_transaction *transaction, uint8_t *output, size_t output_size);
 bool btcF_transaction_id(const btcF_transaction *transaction, uint8_t output_txid[BTCF_TX_HASH_SIZE]);
+
+/* Decode canonical transaction bytes into caller-owned arrays and script
+ * storage. Returned script pointers refer into script_storage. No allocation
+ * is performed; capacities must cover the encoded input/output counts and
+ * aggregate script bytes.
+ */
+bool btcF_transaction_deserialize(
+    const uint8_t *data,
+    size_t data_size,
+    btcF_tx_input *inputs,
+    size_t input_capacity,
+    btcF_tx_output *outputs,
+    size_t output_capacity,
+    uint8_t *script_storage,
+    size_t script_storage_size,
+    btcF_transaction *transaction);
 #ifdef __cplusplus
 }
 #endif
