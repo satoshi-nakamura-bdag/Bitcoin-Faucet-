@@ -174,4 +174,12 @@ The marketplace is a planned utility layer, not a guarantee of demand, income, l
 ### 12.5 Scope and status
 
 The AI Marketplace is an approved project direction and part of the intended economic vision. It is not yet implemented or live. Its detailed architecture, service verification standards, identity and privacy model, payment flows, security controls, and operating model require a separate specification, implementation, testing, and review.
-\n\n## 13. Virtual PoF participation units\n\nThe approved design introduces VFH (Virtual Faucet Hash), VFH/s (Virtual Faucet Hashrate), VFD (Virtual Faucet Difficulty), and VShare (accepted virtual participation share). These are virtual protocol accounting units, not physical hashes or CPU/GPU proof-of-work.\n\nVerified VFH-derived participation is intended to inform block-proposer eligibility/weighting and assessment of network-node participation. VFD defines the qualification threshold for participation events. Nodes must independently validate all consensus-relevant records. A client dashboard may present pool-style statistics, but cannot authoritatively create or modify them.\n\nVFH does not independently confer BFT voting power or validator membership. It does not create per-account blocks, change network block cadence, or guarantee a reward or block time. Formulas, scales, thresholds, node metrics, retargeting, caps, and paid-weight effects remain unset. See `VIRTUAL_POF_UNITS_V1.md`.\n
+
+
+## 13. Virtual PoF participation units
+
+The approved design introduces VFH (Virtual Faucet Hash), VFH/s (Virtual Faucet Hashrate), VFD (Virtual Faucet Difficulty), and VShare (accepted virtual participation share). These are virtual protocol accounting units, not physical hashes or CPU/GPU proof-of-work.
+
+Verified VFH-derived participation is intended to inform block-proposer eligibility/weighting and assessment of network-node participation. VFD defines the qualification threshold for participation events. Nodes must independently validate all consensus-relevant records. A client dashboard may present pool-style statistics, but cannot authoritatively create or modify them.
+
+VFH does not independently confer BFT voting power or validator membership. It does not create per-account blocks, change network block cadence, or guarantee a reward or block time. Formulas, scales, thresholds, node metrics, retargeting, caps, and paid-weight effects remain unset. See `VIRTUAL_POF_UNITS_V1.md`.
