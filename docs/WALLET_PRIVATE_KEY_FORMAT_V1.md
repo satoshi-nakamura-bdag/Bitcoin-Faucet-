@@ -1,0 +1,77 @@
+# BTCF Wallet Private Key Format V1
+
+**Status:** Approved wallet direction; network parameters and signing rules remain unresolved.
+
+## 1. User-facing key model
+
+The BTCF wallet uses a raw private key export in Bitcoin-style Wallet Import Format (WIF). A mnemonic or seed phrase is not required and must not be presented as the primary backup method.
+
+WIF is an export/import encoding for a private key. It is not encryption. Anyone who obtains an unencrypted WIF can control the funds associated with that key.
+
+## 2. Cryptographic compatibility
+
+Standard WIF encodes a 32-byte secp256k1 private scalar. The conventional compressed-key form contains:
+
+1. One network/version byte.
+2. The 32-byte secp256k1 private scalar.
+3. A trailing 0x01 marker indicating compressed public-key serialization.
+4. A four-byte checksum: the first four bytes of SHA-256(SHA-256(payload)).
+5. Base58 encoding of the payload and checksum.
+
+The uncompressed form omits the trailing 0x01 marker, but BTCF wallet implementations should target compressed public keys only unless a later protocol decision explicitly requires otherwise.
+
+WIF is not compatible with Ed25519 seeds. The current BTCF cryptographic scaffold exposes Ed25519 operations; it must not be reused to parse or derive standard WIF keys. A dedicated secp256k1 implementation using a reviewed cryptographic library is required before WIF import/export or transaction signing can be called implemented.
+
+## 3. Network version bytes
+
+Bitcoin commonly uses 0x80 for mainnet WIF and 0xEF for test-network WIF. BTCF is an independent network, so its version-byte policy must be explicitly selected and tested before wallet interoperability is finalized.
+
+**BTCF Mainnet WIF version: UNSET.**  
+**BTCF Testnet WIF version: UNSET.**
+
+Implementations must reject unknown version bytes and must never silently interpret a key for another network as a BTCF key.
+
+## 4. Key generation and custody requirements
+
+- Generate private scalars with a cryptographically secure random-number generator supplied by the platform cryptographic library.
+- Validate that the scalar is in the valid secp256k1 range before use.
+- Generate and derive keys locally on the user's device.
+- Never transmit private keys or WIF strings to a server, telemetry endpoint, repository, support channel, or ChatGPT.
+- Never log WIF values.
+- Clear temporary secret buffers with a secure cleansing function after use.
+- Encrypt locally stored wallet material. The encryption/KDF and Android hardware-backed storage integration require a separate reviewed design; do not invent a weak custom scheme.
+- Require explicit user confirmation before displaying or exporting plaintext WIF.
+- Warn users that screenshots, clipboard history, backups, malware, and anyone viewing the WIF may expose the funds.
+- Do not request, collect, or store a developer's private key. The developer receiving address remains unspecified until the wallet is ready.
+
+## 5. Import and export validation
+
+A WIF decoder must:
+- Decode Base58 while rejecting invalid characters and non-canonical encodings.
+- Verify the four-byte double-SHA-256 checksum in constant time where applicable.
+- Verify the BTCF network version.
+- Require the compressed-key marker for the initial wallet profile.
+- Require exactly 32 secret bytes and validate the secp256k1 scalar range.
+- Derive the public key locally and verify that it is a valid compressed secp256k1 point.
+- Reject malformed, wrong-network, out-of-range, or unsupported encodings without partial wallet creation.
+
+An exporter must produce the canonical compressed WIF for the selected BTCF network version.
+
+## 6. Address and signature dependencies
+
+WIF alone does not define BTCF addresses, transaction scripts, or transaction signatures. The following must be specified together before a production wallet is implemented:
+- secp256k1 public-key derivation and compressed-key encoding;
+- BTCF address format and network prefixes;
+- transaction authorization/script rules and signature hash domain;
+- signature algorithm and canonical encoding;
+- wallet encryption, backup, recovery, and secure deletion behavior.
+
+The existing Ed25519 crypto module is a separate prototype and is not compatible with this WIF profile. Do not mix Ed25519 public keys with WIF-derived secp256k1 keys.
+
+## 7. Post-quantum migration
+
+WIF is a classical secp256k1 key encoding and does not provide post-quantum security. BTCF's post-quantum roadmap requires a versioned, algorithm-agile key and address format, potentially with a carefully specified hybrid transition. Do not claim that WIF or secp256k1 is quantum-resistant.
+
+## 8. Implementation status
+
+This document records the required wallet direction. It does not claim that WIF generation, import/export, secp256k1 signing, address derivation, encrypted wallet storage, or a usable BTCF wallet has been implemented. Mainnet version bytes and transaction-signature rules remain unresolved.
