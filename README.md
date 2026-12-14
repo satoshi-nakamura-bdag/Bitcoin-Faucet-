@@ -13,10 +13,13 @@ Bitcoin Faucet is an independent blockchain project exploring **Proof of Faucet 
 - [Paid participation devices](docs/PAID_DEVICES.md)
 - [Post-quantum security roadmap](docs/POST_QUANTUM_ROADMAP.md)
 - [Future faucet application specification](docs/FAUCET_APP_SPEC.md)
+- [AI Marketplace specification](docs/AI_MARKETPLACE_SPEC.md)
 
 ## Project goals
 
 - Build an independent blockchain with BTCF as its native asset.
+- Power a decentralized AI Marketplace where BTCF is used to purchase AI models, agents, inference, compute, applications, training, and data services.
+- Support verifiable off-chain AI service delivery with on-chain commitments, payment, and settlement.
 - Design PoF block production and reward validation without conventional CPU/GPU proof-of-work mining.
 - Provide a mobile application for participation, device eligibility, and reward tracking. The application is a client, not an authority that can mint coins.
 - Enforce a hard maximum supply of **21,000,000 BTCF** through deterministic consensus rules.
