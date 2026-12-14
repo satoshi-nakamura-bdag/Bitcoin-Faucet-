@@ -25,7 +25,8 @@ int main(void)
     char encoded[BTCF_WIF_BUFFER_SIZE];
     uint8_t digest[32], signature[BTCF_SECP256K1_DER_SIGNATURE_MAX_SIZE];
     size_t signature_size = sizeof(signature);
-    uint8_t keystore[BTCF_WALLET_KEYSTORE_SIZE], decrypted[32];\n    char wallet_path[128];
+    uint8_t keystore[BTCF_WALLET_KEYSTORE_SIZE], decrypted[32];
+    char wallet_path[128];
     const char passphrase[] = "correct horse battery";
     const char wrong_passphrase[] = "incorrect horse battery";
     memset(digest, 0x5a, sizeof(digest));
