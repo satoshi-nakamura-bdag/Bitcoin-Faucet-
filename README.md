@@ -21,11 +21,12 @@ Bitcoin Faucet is an independent blockchain project exploring **Proof of Faucet 
 | Developer allocation | 1,100,000 BTCF |
 | Early-market reserve | 1,000,000 BTCF |
 | Faucet distribution budget | 18,900,000 BTCF |
-| Target block interval | 10 minutes |
+| Target block interval | 5 minutes |
+| Average target blocks per day | 288 |
 | Initial reward reference | 50 BTCF |
 | Planned halving interval | 4 months |
 
-The allocations are included within the 21 million cap. The 50 BTCF figure is a design reference, **not** a rule allowing every device to receive 50 BTCF per block. Claim eligibility, reward calculation, epoch boundaries, rounding, and the complete emission schedule must be specified and enforced by consensus before a network launch.
+The allocations are included within the 21 million cap. The 50 BTCF figure is a design reference, **not** a rule allowing every device to receive 50 BTCF per block. The five-minute interval implies a target average of 288 blocks per 24-hour day; actual production can vary. Claim eligibility, reward calculation, epoch boundaries, rounding, and the complete emission schedule must be specified and enforced by consensus before a network launch.
 
 ## Repository status
 
