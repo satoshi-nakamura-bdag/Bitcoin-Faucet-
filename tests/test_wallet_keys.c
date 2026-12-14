@@ -1,9 +1,11 @@
+#define _POSIX_C_SOURCE 200809L
 #include "btcF_wallet_keys.h"
 
 #include <assert.h>
 #include <stdint.h>
 #include <stdio.h>
-#include <string.h>\n#include <unistd.h>
+#include <string.h>
+#include <unistd.h>
 
 int main(void)
 {
