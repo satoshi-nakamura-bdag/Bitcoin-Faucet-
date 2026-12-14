@@ -1,0 +1,43 @@
+#ifndef BTCF_P2P_H
+#define BTCF_P2P_H
+
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+#define BTCF_P2P_MAGIC_SIZE 4u
+#define BTCF_P2P_COMMAND_SIZE 12u
+#define BTCF_P2P_HEADER_SIZE 24u
+#define BTCF_P2P_MAX_PAYLOAD_SIZE (4u * 1024u * 1024u)
+#define BTCF_P2P_COMMAND_BUFFER_SIZE 13u
+
+/* Encode/decode one complete V1 frame. Network magic is supplied by the
+ * caller because BTCF Mainnet and Testnet magic values are not yet selected.
+ * Decoded payload points into the caller-owned frame buffer.
+ */
+bool btcF_p2p_frame_encode(
+    const uint8_t network_magic[BTCF_P2P_MAGIC_SIZE],
+    const char *command,
+    const uint8_t *payload,
+    size_t payload_size,
+    uint8_t *output,
+    size_t output_size,
+    size_t *written_size);
+
+bool btcF_p2p_frame_decode(
+    const uint8_t network_magic[BTCF_P2P_MAGIC_SIZE],
+    const uint8_t *frame,
+    size_t frame_size,
+    char command[BTCF_P2P_COMMAND_BUFFER_SIZE],
+    const uint8_t **payload,
+    size_t *payload_size);
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif
