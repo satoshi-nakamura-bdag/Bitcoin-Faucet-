@@ -67,7 +67,6 @@ bool btcF_bft_certificate_verify(
         vote_count > validator_count || required_votes == 0u ||
         required_votes > validator_count) return false;
     for (i = 0u; i < validator_count; ++i) {
-        if (validators[i].validator_id == NULL) return false;
         for (j = 0u; j < i; ++j) {
             if (CRYPTO_memcmp(validators[i].validator_id, validators[j].validator_id, 32u) == 0 ||
                 CRYPTO_memcmp(validators[i].public_key, validators[j].public_key, 32u) == 0)
