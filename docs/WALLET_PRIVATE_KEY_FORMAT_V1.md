@@ -44,6 +44,10 @@ Implementations must reject unknown version bytes and must never silently interp
 - Warn users that screenshots, clipboard history, backups, malware, and anyone viewing the WIF may expose the funds.
 - Do not request, collect, or store a developer's private key. The developer receiving address remains unspecified until the wallet is ready.
 
+## 5. Key signing primitive
+
+The C wallet-key module now includes secp256k1 digest signing and verification using OpenSSL. Signatures are encoded as DER and normalized to low-S; verification rejects non-canonical DER and high-S signatures. These are generic 32-byte digest primitives only. They do not define a BTCF transaction sighash, script interpreter, address format, or complete transaction authorization protocol. Do not treat them as a production transaction-signing implementation until those protocol rules are specified and tested.
+
 ## 5. Import and export validation
 
 A WIF decoder must:
