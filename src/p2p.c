@@ -4,6 +4,8 @@
 #include <openssl/evp.h>
 
 #include <string.h>
+#include <errno.h>
+#include <sys/socket.h>
 
 static bool valid_command(const char *command, size_t *length)
 {
@@ -129,4 +131,70 @@ bool btcF_p2p_frame_decode(const uint8_t network_magic[4],
     *payload_size = length;
     OPENSSL_cleanse(checksum, sizeof(checksum));
     return true;
+}
+
+static bool socket_write_all(int fd, const uint8_t *data, size_t size)
+{
+    size_t offset = 0u;
+    while (offset < size) {
+#ifdef MSG_NOSIGNAL
+        ssize_t sent = send(fd, data + offset, size - offset, MSG_NOSIGNAL);
+#else
+        ssize_t sent = send(fd, data + offset, size - offset, 0);
+#endif
+        if (sent < 0 && errno == EINTR) continue;
+        if (sent <= 0) return false;
+        offset += (size_t)sent;
+    }
+    return true;
+}
+
+static bool socket_read_all(int fd, uint8_t *data, size_t size)
+{
+    size_t offset = 0u;
+    while (offset < size) {
+        ssize_t received = recv(fd, data + offset, size - offset, 0);
+        if (received < 0 && errno == EINTR) continue;
+        if (received <= 0) return false;
+        offset += (size_t)received;
+    }
+    return true;
+}
+
+bool btcF_p2p_send_frame_fd(
+    int socket_fd, const uint8_t network_magic[4], const char *command,
+    const uint8_t *payload, size_t payload_size,
+    uint8_t *frame_buffer, size_t frame_buffer_size)
+{
+    size_t frame_size = 0u;
+    if (socket_fd < 0 || frame_buffer == NULL ||
+        !btcF_p2p_frame_encode(network_magic, command, payload, payload_size,
+                              frame_buffer, frame_buffer_size, &frame_size))
+        return false;
+    return socket_write_all(socket_fd, frame_buffer, frame_size);
+}
+
+bool btcF_p2p_receive_frame_fd(
+    int socket_fd, const uint8_t network_magic[4],
+    uint8_t *frame_buffer, size_t frame_buffer_size,
+    char command[BTCF_P2P_COMMAND_BUFFER_SIZE],
+    const uint8_t **payload, size_t *payload_size)
+{
+    uint32_t length;
+    size_t frame_size;
+    if (socket_fd < 0 || network_magic == NULL || frame_buffer == NULL ||
+        command == NULL || payload == NULL || payload_size == NULL ||
+        frame_buffer_size < BTCF_P2P_HEADER_SIZE) return false;
+    if (!socket_read_all(socket_fd, frame_buffer, BTCF_P2P_HEADER_SIZE))
+        return false;
+    if (CRYPTO_memcmp(frame_buffer, network_magic, 4u) != 0) return false;
+    length = read_u32_le(frame_buffer + 16u);
+    if (length > BTCF_P2P_MAX_PAYLOAD_SIZE ||
+        (size_t)length > frame_buffer_size - BTCF_P2P_HEADER_SIZE)
+        return false;
+    frame_size = BTCF_P2P_HEADER_SIZE + (size_t)length;
+    if (!socket_read_all(socket_fd, frame_buffer + BTCF_P2P_HEADER_SIZE,
+                         (size_t)length)) return false;
+    return btcF_p2p_frame_decode(network_magic, frame_buffer, frame_size,
+                                 command, payload, payload_size);
 }
