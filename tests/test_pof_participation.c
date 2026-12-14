@@ -43,14 +43,21 @@ int main(void)
         registry, &event, verify_test_event, &verifier_calls));
     assert(verifier_calls == 1u);
 
-    /* A distinct event ID can be recorded in the same epoch. */
+    /* A new event ID cannot replay the same subject nonce. */
     memset(event.event_id, 0x55, sizeof(event.event_id));
+    assert(!btcF_pof_participation_verify_and_record(
+        registry, &event, verify_test_event, &verifier_calls));
+    assert(verifier_calls == 1u);
+
+    /* A fresh nonce permits a distinct event in the same epoch. */
+    memset(event.nonce, 0x77, sizeof(event.nonce));
     assert(btcF_pof_participation_verify_and_record(
         registry, &event, verify_test_event, &verifier_calls));
     assert(btcF_pof_participation_registry_count(registry) == 2u);
 
     /* Invalid evidence is not recorded. */
     memset(event.event_id, 0x66, sizeof(event.event_id));
+    memset(event.nonce, 0x88, sizeof(event.nonce));
     proof[0] = 'x';
     assert(!btcF_pof_participation_verify_and_record(
         registry, &event, verify_test_event, &verifier_calls));
