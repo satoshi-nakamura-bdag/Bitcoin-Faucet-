@@ -33,7 +33,7 @@ static bool derive_index(
     uint64_t epoch, uint64_t slot,
     const uint8_t *ids, size_t count,
     const uint8_t seed[BTCF_PROPOSER_SEED_SIZE],
-    uint64_t *index, uint64_t *counter)
+    uint64_t *index, uint64_t *counter, uint8_t context_hash[32])
 {
     static const uint8_t domain[] = "BTCF-PROPOSER-SELECT-V1";
     uint8_t input[sizeof(domain) - 1u + 32u + 8u + 8u + 32u + 32u + 8u];
@@ -49,7 +49,7 @@ static bool derive_index(
     bool ok = false;
 
     if (chain_id == NULL || seed == NULL || index == NULL ||
-        counter == NULL || n == 0u) return false;
+        counter == NULL || context_hash == NULL || n == 0u) return false;
 
     {
         EVP_MD_CTX *set_ctx = EVP_MD_CTX_new();
@@ -79,6 +79,8 @@ static bool derive_index(
     memcpy(input + offset, slot_le, 8u); offset += 8u;
     memcpy(input + offset, candidate_set_hash, 32u); offset += 32u;
     memcpy(input + offset, seed, 32u); offset += 32u;
+
+    if (EVP_Digest(input, offset, context_hash, &digest_len, EVP_sha256(), NULL) != 1 || digest_len != 32u) return false;
 
     ctx = EVP_MD_CTX_new();
     if (ctx == NULL) return false;
@@ -115,11 +117,13 @@ bool btcF_proposer_select(
     btcF_proposer_proof *proof)
 {
     uint64_t index, counter;
+    uint8_t context_hash[32];
     if (proof == NULL || chain_id == NULL || randomness_seed == NULL ||
         !candidates_are_canonical(candidate_ids, candidate_count) ||
         !derive_index(chain_id, epoch, slot, candidate_ids, candidate_count,
-                      randomness_seed, &index, &counter)) return false;
+                      randomness_seed, &index, &counter, context_hash)) return false;
     memcpy(proof->randomness_seed, randomness_seed, BTCF_PROPOSER_SEED_SIZE);
+    memcpy(proof->context_hash, context_hash, sizeof(context_hash));
     proof->retry_counter = counter;
     proof->selected_index = index;
     return true;
@@ -132,9 +136,11 @@ bool btcF_proposer_verify(
     const btcF_proposer_proof *proof)
 {
     uint64_t index, counter;
+    uint8_t context_hash[32];
     if (proof == NULL ||
         !candidates_are_canonical(candidate_ids, candidate_count) ||
         !derive_index(chain_id, epoch, slot, candidate_ids, candidate_count,
-                      proof->randomness_seed, &index, &counter)) return false;
-    return index == proof->selected_index && counter == proof->retry_counter;
+                      proof->randomness_seed, &index, &counter, context_hash)) return false;
+    return index == proof->selected_index && counter == proof->retry_counter &&
+           CRYPTO_memcmp(context_hash, proof->context_hash, sizeof(context_hash)) == 0;
 }
