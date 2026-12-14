@@ -14,6 +14,7 @@ extern "C" {
 
 typedef struct {
     uint8_t randomness_seed[BTCF_PROPOSER_SEED_SIZE];
+    uint8_t context_hash[32];
     uint64_t retry_counter;
     uint64_t selected_index;
 } btcF_proposer_proof;
