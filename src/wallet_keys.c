@@ -4,6 +4,7 @@
 #include <openssl/bn.h>
 #include <openssl/crypto.h>
 #include <openssl/ec.h>
+#include <openssl/ecdsa.h>
 #include <openssl/evp.h>
 #include <openssl/obj_mac.h>
 #include <openssl/rand.h>
@@ -220,6 +221,111 @@ done:
     BN_clear_free(scalar);
     OPENSSL_cleanse(decoded, sizeof(decoded));
     OPENSSL_cleanse(checksum, sizeof(checksum));
+    return ok;
+}
+
+bool btcF_secp256k1_sign_digest(const uint8_t private_key[32],
+                                   const uint8_t digest[32],
+                                   uint8_t *signature,
+                                   size_t *signature_size)
+{
+    EC_KEY *key = NULL;
+    ECDSA_SIG *sig = NULL;
+    BIGNUM *scalar = NULL, *order = NULL, *half_order = NULL;
+    const BIGNUM *r = NULL, *s = NULL;
+    unsigned char *cursor;
+    int encoded_size;
+    bool ok = false;
+
+    if (private_key == NULL || digest == NULL || signature == NULL ||
+        signature_size == NULL || *signature_size < BTCF_SECP256K1_DER_SIGNATURE_MAX_SIZE ||
+        !valid_private_scalar(private_key, &scalar)) return false;
+    key = EC_KEY_new_by_curve_name(NID_secp256k1);
+    order = BN_new();
+    half_order = BN_new();
+    if (key == NULL || order == NULL || half_order == NULL ||
+        EC_KEY_set_private_key(key, scalar) != 1 ||
+        EC_GROUP_get_order(EC_KEY_get0_group(key), order, NULL) != 1 ||
+        BN_rshift1(half_order, order) != 1) goto done;
+    sig = ECDSA_do_sign(digest, 32, key);
+    if (sig == NULL) goto done;
+    ECDSA_SIG_get0(sig, &r, &s);
+    if (BN_cmp(s, half_order) > 0) {
+        BIGNUM *new_r = BN_dup(r);
+        BIGNUM *new_s = BN_new();
+        if (new_r == NULL || new_s == NULL ||
+            BN_sub(new_s, order, s) != 1 ||
+            ECDSA_SIG_set0(sig, new_r, new_s) != 1) {
+            BN_free(new_r);
+            BN_clear_free(new_s);
+            goto done;
+        }
+    }
+    encoded_size = i2d_ECDSA_SIG(sig, NULL);
+    if (encoded_size <= 0 || (size_t)encoded_size > *signature_size ||
+        (size_t)encoded_size > BTCF_SECP256K1_DER_SIGNATURE_MAX_SIZE) goto done;
+    cursor = signature;
+    if (i2d_ECDSA_SIG(sig, &cursor) != encoded_size) goto done;
+    *signature_size = (size_t)encoded_size;
+    ok = true;
+done:
+    if (!ok) OPENSSL_cleanse(signature, *signature_size);
+    BN_clear_free(scalar);
+    BN_free(order);
+    BN_free(half_order);
+    ECDSA_SIG_free(sig);
+    EC_KEY_free(key);
+    return ok;
+}
+
+bool btcF_secp256k1_verify_digest(const uint8_t public_key[33],
+                                  const uint8_t digest[32],
+                                  const uint8_t *signature,
+                                  size_t signature_size)
+{
+    EC_KEY *key = NULL;
+    EC_POINT *point = NULL;
+    ECDSA_SIG *sig = NULL;
+    const unsigned char *cursor;
+    const BIGNUM *r = NULL, *s = NULL;
+    BIGNUM *order = NULL, *half_order = NULL;
+    unsigned char canonical[BTCF_SECP256K1_DER_SIGNATURE_MAX_SIZE];
+    unsigned char *out = canonical;
+    int canonical_size;
+    bool ok = false;
+
+    if (public_key == NULL || digest == NULL || signature == NULL ||
+        signature_size == 0u ||
+        signature_size > BTCF_SECP256K1_DER_SIGNATURE_MAX_SIZE) return false;
+    key = EC_KEY_new_by_curve_name(NID_secp256k1);
+    order = BN_new();
+    half_order = BN_new();
+    if (key == NULL || order == NULL || half_order == NULL) goto done;
+    point = EC_POINT_new(EC_KEY_get0_group(key));
+    if (point == NULL ||
+        EC_POINT_oct2point(EC_KEY_get0_group(key), point, public_key, 33u, NULL) != 1 ||
+        EC_POINT_is_on_curve(EC_KEY_get0_group(key), point, NULL) != 1 ||
+        EC_KEY_set_public_key(key, point) != 1) goto done;
+    cursor = signature;
+    sig = d2i_ECDSA_SIG(NULL, &cursor, (long)signature_size);
+    if (sig == NULL || cursor != signature + signature_size) goto done;
+    canonical_size = i2d_ECDSA_SIG(sig, NULL);
+    if (canonical_size <= 0 || (size_t)canonical_size != signature_size ||
+        i2d_ECDSA_SIG(sig, &out) != canonical_size ||
+        CRYPTO_memcmp(canonical, signature, signature_size) != 0) goto done;
+    ECDSA_SIG_get0(sig, &r, &s);
+    if (EC_GROUP_get_order(EC_KEY_get0_group(key), order, NULL) != 1 ||
+        BN_rshift1(half_order, order) != 1 ||
+        BN_is_zero(r) || BN_is_negative(r) || BN_cmp(r, order) >= 0 ||
+        BN_is_zero(s) || BN_is_negative(s) || BN_cmp(s, half_order) > 0) goto done;
+    ok = ECDSA_do_verify(digest, 32, sig, key) == 1;
+done:
+    OPENSSL_cleanse(canonical, sizeof(canonical));
+    BN_free(order);
+    BN_free(half_order);
+    ECDSA_SIG_free(sig);
+    EC_POINT_free(point);
+    EC_KEY_free(key);
     return ok;
 }
 
