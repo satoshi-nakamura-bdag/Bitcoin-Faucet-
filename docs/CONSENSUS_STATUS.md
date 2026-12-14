@@ -25,3 +25,16 @@ The following are open protocol blockers, not implemented features:
 - Economic incentives and validator penalties.
 
 A centralized faucet service alone is not a decentralized consensus mechanism. These issues must be resolved before testnet claims can be treated as protocol-valid, and before any Mainnet readiness claim.
+
+## Approved architecture
+
+The project owner has approved the PoF architecture recorded in
+[`POF_CONSENSUS_V1.md`](POF_CONSENSUS_V1.md): verifiable eligibility,
+verifiable random proposer selection, and BFT checkpoint finality. Paid
+participation must not guarantee blocks or rewards and must not purchase
+proposer authority or BFT voting power.
+
+This is an architectural approval, not approval of unspecified cryptographic
+primitives, numeric thresholds, validator admission rules, emission parameters,
+or a claim that consensus is implemented. Those items remain open as described
+in the architecture document.
