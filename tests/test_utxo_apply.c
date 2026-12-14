@@ -11,15 +11,17 @@ static bool allow_input(const btcF_transaction *tx, size_t index,
 {
     (void)tx;
     (void)index;
-    (void)locking_data;
-    (void)locking_size;
-    return amount == UINT64_C(500000000) && context != NULL &&
-           *(const bool *)context;
+    static const uint8_t expected_lock[] = {0x51u, 0x21u};
+    return amount == UINT64_C(500000000) && locking_data != NULL &&
+           locking_size == sizeof(expected_lock) &&
+           memcmp(locking_data, expected_lock, sizeof(expected_lock)) == 0 &&
+           context != NULL && *(const bool *)context;
 }
 
 int main(void)
 {
     uint8_t previous_id[32], result_id[32];
+    const uint8_t previous_lock[] = {0x51u, 0x21u};
     btcF_tx_input input;
     btcF_tx_output output;
     btcF_transaction tx;
@@ -43,7 +45,9 @@ int main(void)
     tx.output_count = 1u;
     tx.lock_time = 0u;
 
-    assert(btcF_utxo_ledger_add(ledger, previous_id, 3u, UINT64_C(500000000)));
+    assert(btcF_utxo_ledger_add_output(ledger, previous_id, 3u,
+                                       UINT64_C(500000000), previous_lock,
+                                       sizeof(previous_lock)));
     assert(!btcF_utxo_ledger_apply_transaction(ledger, &tx, allow_input,
                                                 &authorized, &fee));
     assert(btcF_utxo_ledger_count(ledger) == 1u);
