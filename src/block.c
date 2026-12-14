@@ -1,5 +1,6 @@
 #include "btcF_block.h"
 
+#include <openssl/crypto.h>
 #include <openssl/evp.h>
 
 #include <string.h>
