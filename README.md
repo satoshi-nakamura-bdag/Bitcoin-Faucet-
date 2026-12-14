@@ -49,7 +49,7 @@ The allocations are included within the 21 million cap. The 50 BTCF figure is a 
 
 This repository remains an early engineering project, not a production blockchain or Mainnet release. The C scaffold currently includes supply and amount invariants, block-header and Merkle primitives, transaction serialization and identifiers, an in-memory UTXO ledger with callback-gated atomic transaction application and checksummed snapshot persistence, a bounded checksummed P2P frame codec, Ed25519 prototype primitives, and secp256k1 wallet primitives for WIF, compressed public keys, DER low-S digest signatures, Base58Check address encoding, and an scrypt/AES-256-GCM keystore container. These wallet components are building blocks, not a complete audited wallet: BTCF network prefixes, transaction sighash and script rules, persistent wallet files, and platform secure-storage integration remain unfinished. PoF consensus, persistent chainstate, P2P networking, synchronization, mempool, block validation, reorganization handling, mobile clients, and adversarial security review remain to be implemented.
 
-## Build and test
+## Brand identity\n\nThe selected BTCF visual reference is Satoshi Nakamoto's historic gold Bitcoin coin emblem. See [BRAND_IDENTITY.md](docs/BRAND_IDENTITY.md).\n\n## Build and test
 
 Requirements: CMake 3.20+ and a C11 compiler.
 
