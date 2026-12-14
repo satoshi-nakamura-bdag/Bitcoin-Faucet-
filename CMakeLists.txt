@@ -13,6 +13,7 @@ add_library(btcF_core
     src/amount.c
     src/block.c
     src/merkle.c
+    src/crypto.c
 )
 target_include_directories(btcF_core PUBLIC include)
 target_link_libraries(btcF_core PUBLIC OpenSSL::Crypto)
@@ -57,3 +58,10 @@ if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
     target_compile_options(btcF_merkle_tests PRIVATE -Wall -Wextra -Wpedantic -Werror)
 endif()
 add_test(NAME merkle_tree_invariants COMMAND btcF_merkle_tests)
+
+add_executable(btcF_crypto_tests tests/test_crypto.c)
+target_link_libraries(btcF_crypto_tests PRIVATE btcF_core)
+if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
+    target_compile_options(btcF_crypto_tests PRIVATE -Wall -Wextra -Wpedantic -Werror)
+endif()
+add_test(NAME ed25519_crypto_invariants COMMAND btcF_crypto_tests)
