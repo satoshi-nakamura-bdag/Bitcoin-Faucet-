@@ -28,6 +28,27 @@ bool btcF_p2p_frame_encode(
     size_t output_size,
     size_t *written_size);
 
+/* Blocking POSIX stream helpers for an already-connected socket. The caller
+ * supplies frame storage; decoded payload points into that storage.
+ */
+bool btcF_p2p_send_frame_fd(
+    int socket_fd,
+    const uint8_t network_magic[BTCF_P2P_MAGIC_SIZE],
+    const char *command,
+    const uint8_t *payload,
+    size_t payload_size,
+    uint8_t *frame_buffer,
+    size_t frame_buffer_size);
+
+bool btcF_p2p_receive_frame_fd(
+    int socket_fd,
+    const uint8_t network_magic[BTCF_P2P_MAGIC_SIZE],
+    uint8_t *frame_buffer,
+    size_t frame_buffer_size,
+    char command[BTCF_P2P_COMMAND_BUFFER_SIZE],
+    const uint8_t **payload,
+    size_t *payload_size);
+
 bool btcF_p2p_frame_decode(
     const uint8_t network_magic[BTCF_P2P_MAGIC_SIZE],
     const uint8_t *frame,
