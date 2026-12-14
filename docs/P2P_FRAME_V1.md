@@ -23,3 +23,9 @@ BTCF Mainnet and Testnet magic values remain unset. This API requires the caller
 ## Remaining network work
 
 Peer sockets, connection lifecycle, handshake/version negotiation, peer identity and bans, rate limits, inventory/getdata, block and transaction relay, sync state machine, eclipse resistance, and adversarial network testing remain unimplemented. Framing success is not evidence of a working decentralized network.
+
+## POSIX stream transport scaffold
+
+The C module also provides blocking send/receive helpers for an already-connected POSIX stream socket. They encode/decode one bounded frame, handle partial reads and writes, retry interrupted system calls, enforce the caller-provided frame-buffer capacity, and validate the network magic and payload checksum. A local socket-pair test exercises the transport path.
+
+This is not peer discovery or a complete P2P network. DNS/address management, outbound connection policy, listening/accept loops, handshake/version negotiation, peer identity/authentication, protocol message semantics, synchronization, relay policy, rate limits, timeouts, bans, eclipse resistance, and network magic values remain unimplemented or unset. The caller is responsible for socket lifecycle and nonblocking/event-loop integration.
