@@ -331,6 +331,118 @@ done:
     return ok;
 }
 
+#define BTCF_KEYSTORE_MAGIC_0 0x42u
+#define BTCF_KEYSTORE_MAGIC_1 0x54u
+#define BTCF_KEYSTORE_MAGIC_2 0x43u
+#define BTCF_KEYSTORE_MAGIC_3 0x57u
+#define BTCF_KEYSTORE_VERSION 1u
+#define BTCF_KEYSTORE_SALT_OFFSET 5u
+#define BTCF_KEYSTORE_NONCE_OFFSET 21u
+#define BTCF_KEYSTORE_CIPHER_OFFSET 33u
+#define BTCF_KEYSTORE_TAG_OFFSET 65u
+
+bool btcF_wallet_keystore_encrypt(const uint8_t private_key[32],
+                                  const char *passphrase,
+                                  size_t passphrase_size,
+                                  uint8_t output[BTCF_WALLET_KEYSTORE_SIZE])
+{
+    uint8_t derived_key[32];
+    BIGNUM *scalar = NULL;
+    EVP_CIPHER_CTX *ctx = NULL;
+    int written = 0, final_written = 0;
+    bool ok = false;
+
+    if (private_key == NULL || passphrase == NULL ||
+        passphrase_size < BTCF_WALLET_PASSPHRASE_MIN_SIZE || output == NULL ||
+        !valid_private_scalar(private_key, &scalar)) return false;
+    BN_clear_free(scalar);
+    memset(derived_key, 0, sizeof(derived_key));
+    memset(output, 0, BTCF_WALLET_KEYSTORE_SIZE);
+    output[0] = BTCF_KEYSTORE_MAGIC_0;
+    output[1] = BTCF_KEYSTORE_MAGIC_1;
+    output[2] = BTCF_KEYSTORE_MAGIC_2;
+    output[3] = BTCF_KEYSTORE_MAGIC_3;
+    output[4] = BTCF_KEYSTORE_VERSION;
+    if (RAND_bytes(output + BTCF_KEYSTORE_SALT_OFFSET, 16) != 1 ||
+        RAND_bytes(output + BTCF_KEYSTORE_NONCE_OFFSET, 12) != 1 ||
+        EVP_PBE_scrypt(passphrase, passphrase_size,
+                       output + BTCF_KEYSTORE_SALT_OFFSET, 16,
+                       UINT64_C(32768), 8u, 1u, UINT64_C(67108864),
+                       derived_key, sizeof(derived_key)) != 1) goto done;
+
+    ctx = EVP_CIPHER_CTX_new();
+    if (ctx == NULL ||
+        EVP_EncryptInit_ex(ctx, EVP_aes_256_gcm(), NULL, NULL, NULL) != 1 ||
+        EVP_CIPHER_CTX_ctrl(ctx, EVP_CTRL_GCM_SET_IVLEN, 12, NULL) != 1 ||
+        EVP_EncryptInit_ex(ctx, NULL, NULL, derived_key,
+                           output + BTCF_KEYSTORE_NONCE_OFFSET) != 1 ||
+        EVP_EncryptUpdate(ctx, NULL, &written, output, 33) != 1 ||
+        EVP_EncryptUpdate(ctx, output + BTCF_KEYSTORE_CIPHER_OFFSET,
+                          &written, private_key, 32) != 1 ||
+        written != 32 ||
+        EVP_EncryptFinal_ex(ctx, output + BTCF_KEYSTORE_CIPHER_OFFSET + written,
+                            &final_written) != 1 ||
+        final_written != 0 ||
+        EVP_CIPHER_CTX_ctrl(ctx, EVP_CTRL_GCM_GET_TAG, 16,
+                            output + BTCF_KEYSTORE_TAG_OFFSET) != 1) goto done;
+    ok = true;
+done:
+    if (!ok) OPENSSL_cleanse(output, BTCF_WALLET_KEYSTORE_SIZE);
+    OPENSSL_cleanse(derived_key, sizeof(derived_key));
+    EVP_CIPHER_CTX_free(ctx);
+    return ok;
+}
+
+bool btcF_wallet_keystore_decrypt(
+    const uint8_t keystore[BTCF_WALLET_KEYSTORE_SIZE],
+    const char *passphrase, size_t passphrase_size, uint8_t private_key[32])
+{
+    uint8_t derived_key[32];
+    EVP_CIPHER_CTX *ctx = NULL;
+    BIGNUM *scalar = NULL;
+    int written = 0, final_written = 0;
+    bool ok = false;
+
+    if (private_key == NULL) return false;
+    memset(private_key, 0, 32u);
+    memset(derived_key, 0, sizeof(derived_key));
+    if (keystore == NULL || passphrase == NULL ||
+        passphrase_size < BTCF_WALLET_PASSPHRASE_MIN_SIZE ||
+        keystore[0] != BTCF_KEYSTORE_MAGIC_0 ||
+        keystore[1] != BTCF_KEYSTORE_MAGIC_1 ||
+        keystore[2] != BTCF_KEYSTORE_MAGIC_2 ||
+        keystore[3] != BTCF_KEYSTORE_MAGIC_3 ||
+        keystore[4] != BTCF_KEYSTORE_VERSION) goto done;
+    if (EVP_PBE_scrypt(passphrase, passphrase_size,
+                       keystore + BTCF_KEYSTORE_SALT_OFFSET, 16,
+                       UINT64_C(32768), 8u, 1u, UINT64_C(67108864),
+                       derived_key, sizeof(derived_key)) != 1) goto done;
+    ctx = EVP_CIPHER_CTX_new();
+    if (ctx == NULL ||
+        EVP_DecryptInit_ex(ctx, EVP_aes_256_gcm(), NULL, NULL, NULL) != 1 ||
+        EVP_CIPHER_CTX_ctrl(ctx, EVP_CTRL_GCM_SET_IVLEN, 12, NULL) != 1 ||
+        EVP_DecryptInit_ex(ctx, NULL, NULL, derived_key,
+                           keystore + BTCF_KEYSTORE_NONCE_OFFSET) != 1 ||
+        EVP_DecryptUpdate(ctx, NULL, &written, keystore, 33) != 1 ||
+        EVP_DecryptUpdate(ctx, private_key, &written,
+                          keystore + BTCF_KEYSTORE_CIPHER_OFFSET, 32) != 1 ||
+        written != 32 ||
+        EVP_CIPHER_CTX_ctrl(ctx, EVP_CTRL_GCM_SET_TAG, 16,
+                            (void *)(keystore + BTCF_KEYSTORE_TAG_OFFSET)) != 1 ||
+        EVP_DecryptFinal_ex(ctx, private_key + written, &final_written) != 1 ||
+        final_written != 0) goto done;
+    if (!valid_private_scalar(private_key, &scalar)) goto done;
+    BN_clear_free(scalar);
+    scalar = NULL;
+    ok = true;
+done:
+    if (!ok) OPENSSL_cleanse(private_key, 32u);
+    BN_clear_free(scalar);
+    OPENSSL_cleanse(derived_key, sizeof(derived_key));
+    EVP_CIPHER_CTX_free(ctx);
+    return ok;
+}
+
 void btcF_wallet_secure_clear(void *memory, size_t memory_size)
 {
     if (memory != NULL && memory_size != 0u)
