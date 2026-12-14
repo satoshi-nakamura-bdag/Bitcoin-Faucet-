@@ -20,7 +20,8 @@ add_library(btcF_core
     src/p2p.c
     src/eligibility.c
     src/proposer.c
-    src/bft.c\n    src/pof_participation.c
+    src/bft.c
+    src/pof_participation.c
 )
 target_include_directories(btcF_core PUBLIC include)
 target_link_libraries(btcF_core PUBLIC OpenSSL::Crypto)
