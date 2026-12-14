@@ -28,6 +28,10 @@ int main(void)
     assert(!btcF_device_effective_weight(UINT64_C(100), UINT32_C(10000),
                                          NULL));
 
+    /* Reject arithmetic overflow instead of wrapping the result. */
+    assert(!btcF_device_effective_weight(UINT64_MAX, UINT32_C(10001),
+                                         &weight));
+
     puts("BTCF device weight tests passed.");
     return 0;
 }
