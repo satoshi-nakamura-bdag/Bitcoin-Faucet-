@@ -24,7 +24,10 @@ static size_t write_compact(uint8_t *p, uint64_t v) {
 }
 size_t btcF_transaction_serialized_size(const btcF_transaction *tx) {
     size_t size, i;
-    if (tx==NULL || tx->inputs==NULL || tx->outputs==NULL) return 0u;
+    if (tx==NULL || tx->inputs==NULL || tx->outputs==NULL ||
+        tx->input_count==0u || tx->output_count==0u ||
+        tx->input_count>BTCF_TX_MAX_INPUTS ||
+        tx->output_count>BTCF_TX_MAX_OUTPUTS) return 0u;
     size=4u+compact_size_length((uint64_t)tx->input_count)+compact_size_length((uint64_t)tx->output_count)+4u;
     for(i=0u;i<tx->input_count;++i) {
         size_t n=36u+compact_size_length((uint64_t)tx->inputs[i].unlocking_data_size)+tx->inputs[i].unlocking_data_size+4u;
