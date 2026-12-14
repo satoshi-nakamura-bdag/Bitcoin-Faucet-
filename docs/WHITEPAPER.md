@@ -224,7 +224,54 @@ Key risks include:
 
 The protocol specification must state which attacks are in scope, the assumptions required for security, and what happens when an assumption fails. Marketing language must not imply that these risks have already been solved.
 
-## 12. Conclusion
+## 12. Decentralized digital economy and BTCF utility
+
+### 12.1 Beyond a distribution mechanism
+
+Bitcoin Faucet is intended to become a decentralized digital economy, not merely a faucet that distributes a coin. BTCF is designed as the native asset for payments, service purchases, and protocol-defined fees across the ecosystem. The Faucet is a mechanism for distributing BTCF under PoF rules and introducing participants to the network; it is not the project's end goal.
+
+The project's intended utility must come from useful services and real economic activity. A defined supply cap or a marketplace does not guarantee a market price, liquidity, demand, or appreciation. The project makes no promise of profit or fixed returns.
+
+### 12.2 BTCF AI Marketplace
+
+A central planned application is the **BTCF AI Marketplace**, a decentralized marketplace where independent providers can offer AI capabilities and users or businesses can purchase them using BTCF.
+
+Planned categories include:
+- AI model access and inference for language, image, audio, translation, and other model types.
+- AI agents that perform bounded, user-authorized tasks.
+- Metered AI APIs and inference endpoints.
+- GPU and CPU compute resources for AI workloads.
+- AI applications and developer tools.
+- Model training, fine-tuning, customization, evaluation, and deployment.
+- Lawfully supplied datasets, data preparation, annotation, and related data services.
+
+### 12.3 Architecture: off-chain execution, verifiable settlement
+
+Large AI workloads are expected to run off-chain on provider infrastructure. They are not part of blockchain consensus and are not executed by every BTCF node. The marketplace layer may use the blockchain to anchor service listings or references, order terms, task commitments, payment authorization, escrow where implemented, usage receipts, and settlement records.
+
+Providers may submit signed delivery receipts and usage evidence. A receipt or hash commitment alone cannot prove that an AI output is accurate, safe, or useful. Each service category therefore needs an appropriate verification and dispute model, which may include reproducible checks, independent evaluation, user acceptance, or carefully scoped attestations. Any trust assumptions must be disclosed.
+
+### 12.4 Provider reputation and service integrity
+
+The marketplace is intended to support provider profiles, verifiable service histories, transparent pricing, and user feedback. Reputation mechanisms must address fake reviews, Sybil activity, collusion, and retaliation. Ratings are informational signals and must not be represented as proof of technical correctness.
+
+Service terms should state the deliverable, price, usage limits, delivery conditions, data handling, and refund or dispute process before a user commits funds. Provider payment should follow the published completion and acceptance rules. Fees, escrow conditions, refunds, and dispute adjudication remain unresolved design topics.
+
+### 12.5 AI agents and wallet permissions
+
+AI agents may interact with marketplace services or initiate payments only under explicit user authorization. Any agent wallet or delegated signing capability must enforce bounded spending limits, scope restrictions, expiration, revocation, and auditable activity. Agents must not receive unrestricted access to a user's private keys or recovery phrase. The wallet and authorization architecture requires a dedicated security specification.
+
+### 12.6 BTCF's role in the wider economy
+
+BTCF is intended to be the payment asset for marketplace purchases and provider compensation, as well as other network-supported payments and services. This creates a practical use case: users acquire services, providers earn compensation, and the network records the agreed payment and settlement. The design must avoid artificial demand, mandatory purchases, guaranteed returns, or issuance outside consensus rules.
+
+The marketplace may later expand to general digital services, merchant payments, computing, storage, and smart-contract escrow. Each service must be introduced with clear terms, transparent fees, and appropriate consumer, privacy, security, and legal safeguards.
+
+### 12.7 Status
+
+The AI Marketplace and broader decentralized digital economy are approved project directions, not live products. Marketplace software, provider onboarding, AI execution integrations, verifiable usage, escrow, dispute handling, and agent-wallet controls have not yet been completed. They require separate specifications, implementation, testing, and security review.
+
+## 13. Conclusion
 
 Bitcoin Faucet proposes an independent blockchain centered on accessible participation and bounded reward distribution through Proof of Faucet. Its fixed maximum supply, mobile-first direction, free participation principle, optional paid-entitlement concept, and post-quantum design objective establish the project's intended identity.
 
@@ -249,5 +296,5 @@ The central research and engineering task remains the definition of a secure, de
 | Free participation | **DECIDED as product principle** |
 | Paid participation | **PROPOSED direction; exact tiers and effects unresolved** |
 | BTC and USDT payment options | **INTENDED; operational details unresolved** |
-| Post-quantum cryptographic agility | **DECIDED as design objective; not implemented** |
+| Decentralized digital economy as project mission | **DECIDED; implementation planned** |\n| BTCF AI Marketplace | **DECIDED project direction; not implemented** |\n| Off-chain AI execution with verifiable payment/settlement | **DESIGN DIRECTION; detailed protocol unresolved** |\n| Post-quantum cryptographic agility | **DECIDED as design objective; not implemented** |
 | Wallet and mobile application | **PLANNED; not production-ready** |
