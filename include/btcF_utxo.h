@@ -69,6 +69,16 @@ bool btcF_utxo_ledger_apply_transaction(
 
 size_t btcF_utxo_ledger_count(const btcF_utxo_ledger *ledger);
 
+/* Atomic, checksummed snapshot persistence for the in-memory UTXO set.
+ * Files are created with owner-only permissions on POSIX platforms.
+ */
+bool btcF_utxo_ledger_save_snapshot(
+    const btcF_utxo_ledger *ledger,
+    const char *path);
+
+/* Load and validate a complete snapshot. Returns NULL on any error. */
+btcF_utxo_ledger *btcF_utxo_ledger_load_snapshot(const char *path);
+
 #ifdef __cplusplus
 }
 #endif
