@@ -70,6 +70,8 @@ int main(void)
     (void)unlink(wallet_path);
     assert(btcF_wallet_keystore_save_file(generated, passphrase,
                                           sizeof(passphrase) - 1u, wallet_path));
+    assert(!btcF_wallet_keystore_save_file(one, passphrase,
+                                           sizeof(passphrase) - 1u, wallet_path));
     {
         struct stat wallet_info;
         assert(stat(wallet_path, &wallet_info) == 0);
