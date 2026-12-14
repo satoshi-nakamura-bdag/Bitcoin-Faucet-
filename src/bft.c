@@ -46,7 +46,7 @@ bool btcF_bft_vote_sign(btcF_bft_vote *vote, const uint8_t private_seed[32])
 
 bool btcF_bft_vote_verify(const btcF_bft_vote *vote)
 {
-    uint8_t message[120];
+    uint8_t message[129];
     bool ok;
     if (vote == NULL || !vote_message(vote, message)) return false;
     ok = btcF_ed25519_verify(vote->public_key, message, sizeof(message),
