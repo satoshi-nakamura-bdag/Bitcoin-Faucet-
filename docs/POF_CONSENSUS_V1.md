@@ -127,4 +127,12 @@ The repository currently contains C scaffolding for supply and amount arithmetic
 These components do **not** implement the approved PoF architecture. In particular, there is no production eligibility verifier, public randomness protocol, proposer selector, validator set, BFT voting engine, finality certificate verifier, live P2P node, or complete issuance engine.
 
 No Mainnet-readiness claim is permitted until the complete protocol is implemented, independently reviewed, and tested.
-\n\n## Virtual PoF participation accounting (approved design direction)\n\nThe project owner has approved dedicated virtual PoF units—VFH, VFH/s, VFD, and accepted VShares—as part of the PoF design. Verified VFH-derived participation is intended to inform the eligible set/relative proposer-selection weight and the assessment of network-node participation and service contribution. VFD governs the qualification threshold for participation events.\n\nThis accounting layer must be deterministic and independently verifiable by every node. It does not represent physical proof-of-work. It does not create additional blocks or guarantee a participant a block or reward. Node participation assessment is distinct from BFT validator authority: VFH alone cannot grant validator membership or voting power, and BFT quorum/finality rules remain separate.\n\nThe unit scale, share proof, VFH calculation, VFD adjustment, node metrics, eligibility thresholds, caps, epoch rules, and weighting formula remain UNSET. See [`VIRTUAL_POF_UNITS_V1.md`](VIRTUAL_POF_UNITS_V1.md) for the design boundary and unresolved parameters.\n
+
+
+## Virtual PoF participation accounting (approved design direction)
+
+The project owner has approved dedicated virtual PoF units—VFH, VFH/s, VFD, and accepted VShares—as part of the PoF design. Verified VFH-derived participation is intended to inform the eligible set/relative proposer-selection weight and the assessment of network-node participation and service contribution. VFD governs the qualification threshold for participation events.
+
+This accounting layer must be deterministic and independently verifiable by every node. It does not represent physical proof-of-work. It does not create additional blocks or guarantee a participant a block or reward. Node participation assessment is distinct from BFT validator authority: VFH alone cannot grant validator membership or voting power, and BFT quorum/finality rules remain separate.
+
+The unit scale, share proof, VFH calculation, VFD adjustment, node metrics, eligibility thresholds, caps, epoch rules, and weighting formula remain UNSET. See [`VIRTUAL_POF_UNITS_V1.md`](VIRTUAL_POF_UNITS_V1.md) for the design boundary and unresolved parameters.
