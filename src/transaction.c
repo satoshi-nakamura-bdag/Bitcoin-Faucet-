@@ -170,7 +170,7 @@ bool btcF_transaction_deserialize(
 {
     size_t offset = 0u, script_offset = 0u, i;
     uint32_t version, lock_time;
-    uint64_t count, script_size;
+    uint64_t count, input_count, script_size;
     btcF_transaction decoded;
 
     if (transaction == NULL) return false;
@@ -182,6 +182,7 @@ bool btcF_transaction_deserialize(
         !read_compact(data, data_size, &offset, &count) ||
         count == 0u || count > BTCF_TX_MAX_INPUTS ||
         count > input_capacity) return false;
+    input_count = count;
     memset(inputs, 0, (size_t)count * sizeof(*inputs));
     for (i = 0u; i < (size_t)count; ++i) {
         btcF_tx_input *in = &inputs[i];
@@ -218,17 +219,7 @@ bool btcF_transaction_deserialize(
         offset != data_size) return false;
     decoded.version = version;
     decoded.inputs = inputs;
-    decoded.input_count = (size_t)(data[4] < 253u ? data[4] :
-                          data[4] == 253u ? (size_t)data[5] + ((size_t)data[6] << 8u) :
-                          data[4] == 254u ? 0u : 0u);
-    /* Count is reparsed from the serialized input section for clarity and
-     * to avoid relying on a narrowed encoded count. */
-    {
-        size_t cursor = 4u;
-        uint64_t input_count;
-        if (!read_compact(data, data_size, &cursor, &input_count)) return false;
-        decoded.input_count = (size_t)input_count;
-    }
+    decoded.input_count = (size_t)input_count;
     decoded.outputs = outputs;
     decoded.output_count = (size_t)count;
     decoded.lock_time = lock_time;
