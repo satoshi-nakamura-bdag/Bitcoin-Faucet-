@@ -280,12 +280,12 @@ btcF_pof_participation_registry *btcF_pof_participation_registry_load(
     const char *path)
 {
     FILE *file = NULL;
-    long file_length;
+    long file_length = -1L;
     uint8_t *buffer = NULL, checksum[32];
     participation_record *event_keys = NULL;
     btcF_pof_participation_registry *registry = NULL;
     size_t size, expected, offset, i;
-    uint64_t count;
+    uint64_t count = 0u;
     if (path == NULL || path[0] == '\0') return NULL;
     file = fopen(path, "rb");
     if (file == NULL) return NULL;
@@ -336,8 +336,14 @@ btcF_pof_participation_registry *btcF_pof_participation_registry_load(
             !bytes_are_nonzero(record->nonce, 32u) ||
             (record->role != BTCF_POF_ROLE_PARTICIPANT &&
              record->role != BTCF_POF_ROLE_NETWORK_NODE)) goto fail;
-        if (i != 0u && compare_records(&registry->records[i - 1u], record) >= 0)
-            goto fail;
+        if (i != 0u) {
+            const participation_record *previous = &registry->records[i - 1u];
+            if (compare_records(previous, record) >= 0) goto fail;
+            if (same_scope(previous, record) &&
+                CRYPTO_memcmp(previous->subject_id, record->subject_id, 32u) == 0 &&
+                CRYPTO_memcmp(previous->nonce, record->nonce, 32u) == 0)
+                goto fail;
+        }
         event_keys[i] = *record;
     }
     qsort(event_keys, (size_t)count, sizeof(*event_keys), compare_event_keys);
