@@ -13,7 +13,13 @@ int main(void)
     };
     static const char known_wif[] =
         "KwDiBf89QgGbjEhKnhXJuH7LrciVrZi3qYjgd9M7rFU73sVHnoWn";
-    uint8_t imported[32], public_key[33], generated[32];
+    uint8_t imported[32], public_key[33], generated[32], address_hash[20];
+    static const uint8_t generator_public_key[33] = {
+        0x02,0x79,0xbe,0x66,0x7e,0xf9,0xdc,0xbb,0xac,0x55,0xa0,
+        0x62,0x95,0xce,0x87,0x0b,0x07,0x02,0x9b,0xfc,0xdb,0x2d,
+        0xce,0x28,0xd9,0x59,0xf2,0x81,0x5b,0x16,0xf8,0x17,0x98
+    };
+    char address[BTCF_ADDRESS_BUFFER_SIZE];
     char encoded[BTCF_WIF_BUFFER_SIZE];
     uint8_t digest[32], signature[BTCF_SECP256K1_DER_SIGNATURE_MAX_SIZE];
     size_t signature_size = sizeof(signature);
@@ -23,6 +29,11 @@ int main(void)
     memset(digest, 0x5a, sizeof(digest));
     assert(btcF_secp256k1_public_key(one, public_key));
     assert(public_key[0] == 0x02u);
+    assert(btcF_address_from_public_key(generator_public_key, 0x00u,
+                                        address, sizeof(address)));
+    assert(strcmp(address, "1BgGZ9tcN4rm9KBzDn7KprQz87SZ26SAMH") == 0);
+    assert(btcF_address_decode(address, 0x00u, address_hash));
+    assert(!btcF_address_decode(address, 0x6fu, address_hash));
     assert(btcF_secp256k1_sign_digest(one, digest, signature, &signature_size));
     assert(signature_size > 0u && signature_size <= sizeof(signature));
     assert(btcF_secp256k1_verify_digest(public_key, digest, signature, signature_size));
