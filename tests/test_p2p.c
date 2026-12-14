@@ -1,3 +1,4 @@
+#define _POSIX_C_SOURCE 200809L
 #include "btcF_p2p.h"
 
 #include <assert.h>
