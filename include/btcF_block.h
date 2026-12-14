@@ -1,0 +1,43 @@
+#ifndef BTCF_BLOCK_H
+#define BTCF_BLOCK_H
+
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+#define BTCF_BLOCK_HASH_SIZE 32u
+#define BTCF_BLOCK_HEADER_V1_SIZE 116u
+#define BTCF_BLOCK_HEADER_V1_VERSION 1u
+
+typedef struct btcF_block_header {
+    uint32_t version;
+    uint64_t height;
+    uint64_t timestamp;
+    uint8_t previous_block_hash[BTCF_BLOCK_HASH_SIZE];
+    uint8_t transaction_merkle_root[BTCF_BLOCK_HASH_SIZE];
+    uint8_t pof_commitment[BTCF_BLOCK_HASH_SIZE];
+} btcF_block_header;
+
+/* Validate version and genesis/non-genesis parent invariants. */
+bool btcF_block_header_is_valid(const btcF_block_header *header);
+
+/* Serialize the V1 header in canonical little-endian field order. */
+bool btcF_block_header_serialize(
+    const btcF_block_header *header,
+    uint8_t *output,
+    size_t output_size);
+
+/* Calculate SHA256(SHA256(serialized_header)). */
+bool btcF_block_header_hash(
+    const btcF_block_header *header,
+    uint8_t output_hash[BTCF_BLOCK_HASH_SIZE]);
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif
