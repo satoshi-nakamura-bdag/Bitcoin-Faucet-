@@ -23,6 +23,22 @@ bool btcF_secp256k1_public_key(
     const uint8_t private_key[BTCF_SECP256K1_PRIVATE_KEY_SIZE],
     uint8_t public_key[BTCF_SECP256K1_COMPRESSED_PUBLIC_KEY_SIZE]);
 
+#define BTCF_SECP256K1_DER_SIGNATURE_MAX_SIZE 72u
+
+/* Sign a 32-byte digest. Signature output is canonical DER with low-S. */
+bool btcF_secp256k1_sign_digest(
+    const uint8_t private_key[BTCF_SECP256K1_PRIVATE_KEY_SIZE],
+    const uint8_t digest[32],
+    uint8_t *signature,
+    size_t *signature_size);
+
+/* Verify canonical DER and reject high-S signatures. */
+bool btcF_secp256k1_verify_digest(
+    const uint8_t public_key[BTCF_SECP256K1_COMPRESSED_PUBLIC_KEY_SIZE],
+    const uint8_t digest[32],
+    const uint8_t *signature,
+    size_t signature_size);
+
 /* Encode/decode compressed-key WIF using an explicitly supplied network byte.
  * The caller must supply the configured BTCF network version; no prefix is
  * selected implicitly by this library.
