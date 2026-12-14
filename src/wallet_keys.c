@@ -1,3 +1,4 @@
+#define _POSIX_C_SOURCE 200809L
 #define OPENSSL_SUPPRESS_DEPRECATED
 #include "btcF_wallet_keys.h"
 
