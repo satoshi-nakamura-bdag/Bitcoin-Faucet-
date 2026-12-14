@@ -17,6 +17,9 @@ int main(void)
     char encoded[BTCF_WIF_BUFFER_SIZE];
     uint8_t digest[32], signature[BTCF_SECP256K1_DER_SIGNATURE_MAX_SIZE];
     size_t signature_size = sizeof(signature);
+    uint8_t keystore[BTCF_WALLET_KEYSTORE_SIZE], decrypted[32];
+    const char passphrase[] = "correct horse battery";
+    const char wrong_passphrase[] = "incorrect horse battery";
     memset(digest, 0x5a, sizeof(digest));
     assert(btcF_secp256k1_public_key(one, public_key));
     assert(public_key[0] == 0x02u);
@@ -39,6 +42,17 @@ int main(void)
     assert(btcF_wif_encode(generated, 0x80u, encoded, sizeof(encoded)));
     assert(btcF_wif_decode(encoded, 0x80u, imported));
     assert(memcmp(imported, generated, 32u) == 0);
+    assert(btcF_wallet_keystore_encrypt(generated, passphrase,
+                                        sizeof(passphrase) - 1u, keystore));
+    assert(btcF_wallet_keystore_decrypt(keystore, passphrase,
+                                        sizeof(passphrase) - 1u, decrypted));
+    assert(memcmp(decrypted, generated, 32u) == 0);
+    assert(!btcF_wallet_keystore_decrypt(keystore, wrong_passphrase,
+                                         sizeof(wrong_passphrase) - 1u, decrypted));
+    assert(memcmp(decrypted, (uint8_t[32]){0}, 32u) == 0);
+    keystore[40] ^= 0x80u;
+    assert(!btcF_wallet_keystore_decrypt(keystore, passphrase,
+                                         sizeof(passphrase) - 1u, decrypted));
     btcF_wallet_secure_clear(generated, sizeof(generated));
     puts("BTCF secp256k1 and WIF tests passed.");
     return 0;
