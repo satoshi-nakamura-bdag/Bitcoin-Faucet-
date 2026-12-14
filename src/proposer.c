@@ -36,7 +36,8 @@ static bool derive_index(
     uint64_t *index, uint64_t *counter)
 {
     static const uint8_t domain[] = "BTCF-PROPOSER-SELECT-V1";
-    uint8_t input[sizeof(domain) - 1u + 32u + 8u + 8u + 32u + 8u];
+    uint8_t input[sizeof(domain) - 1u + 32u + 8u + 8u + 32u + 32u + 8u];
+    uint8_t candidate_set_hash[32];
     uint8_t digest[EVP_MAX_MD_SIZE];
     uint8_t epoch_le[8], slot_le[8], counter_le[8];
     unsigned int digest_len = 0u;
@@ -50,6 +51,24 @@ static bool derive_index(
     if (chain_id == NULL || seed == NULL || index == NULL ||
         counter == NULL || n == 0u) return false;
 
+    {
+        EVP_MD_CTX *set_ctx = EVP_MD_CTX_new();
+        static const uint8_t set_domain[] = "BTCF-PROPOSER-SET-V1";
+        unsigned int set_hash_len = 0u;
+        uint8_t count_le[8];
+        if (set_ctx == NULL) return false;
+        write_u64_le(count_le, (uint64_t)count);
+        if (EVP_DigestInit_ex(set_ctx, EVP_sha256(), NULL) != 1 ||
+            EVP_DigestUpdate(set_ctx, set_domain, sizeof(set_domain) - 1u) != 1 ||
+            EVP_DigestUpdate(set_ctx, count_le, sizeof(count_le)) != 1 ||
+            EVP_DigestUpdate(set_ctx, ids, count * BTCF_PROPOSER_ID_SIZE) != 1 ||
+            EVP_DigestFinal_ex(set_ctx, candidate_set_hash, &set_hash_len) != 1 ||
+            set_hash_len != 32u) {
+            EVP_MD_CTX_free(set_ctx);
+            return false;
+        }
+        EVP_MD_CTX_free(set_ctx);
+    }
     write_u64_le(epoch_le, epoch);
     write_u64_le(slot_le, slot);
     offset = 0u;
@@ -58,6 +77,7 @@ static bool derive_index(
     memcpy(input + offset, chain_id, 32u); offset += 32u;
     memcpy(input + offset, epoch_le, 8u); offset += 8u;
     memcpy(input + offset, slot_le, 8u); offset += 8u;
+    memcpy(input + offset, candidate_set_hash, 32u); offset += 32u;
     memcpy(input + offset, seed, 32u); offset += 32u;
 
     ctx = EVP_MD_CTX_new();
@@ -82,6 +102,7 @@ static bool derive_index(
     }
     EVP_MD_CTX_free(ctx);
     OPENSSL_cleanse(digest, sizeof(digest));
+    OPENSSL_cleanse(candidate_set_hash, sizeof(candidate_set_hash));
     OPENSSL_cleanse(input, sizeof(input));
     return ok;
 }
