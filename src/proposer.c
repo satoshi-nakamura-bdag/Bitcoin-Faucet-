@@ -18,7 +18,6 @@ static bool candidates_are_canonical(const uint8_t *ids, size_t count)
 {
     size_t i;
     if (ids == NULL || count == 0u ||
-        count > (size_t)UINT64_MAX ||
         count > SIZE_MAX / BTCF_PROPOSER_ID_SIZE) return false;
     for (i = 1u; i < count; ++i) {
         int cmp = memcmp(ids + (i - 1u) * BTCF_PROPOSER_ID_SIZE,
