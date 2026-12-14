@@ -13,13 +13,19 @@ jobs:
   build-and-test:
     runs-on: ubuntu-latest
     steps:
-      - name: Check out source
-        uses: actions/checkout@v4
-        with:
-          ref: ${{ github.ref }}
+      - name: Download source archive
+        run: |
+          curl --fail --location --retry 3 \
+            "https://codeload.github.com/${GITHUB_REPOSITORY}/tar.gz/${GITHUB_SHA}" \
+            --output source.tar.gz
+          mkdir source
+          tar -xzf source.tar.gz --strip-components=1 -C source
       - name: Configure
+        working-directory: source
         run: cmake -S . -B build
       - name: Build
+        working-directory: source
         run: cmake --build build --parallel 2
       - name: Test
+        working-directory: source
         run: ctest --test-dir build --output-on-failure
