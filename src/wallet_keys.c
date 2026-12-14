@@ -81,10 +81,16 @@ static bool base58_encode(const uint8_t *input, size_t input_size,
             digits[length++] = (uint8_t)(carry % 58u);
             carry /= 58u;
         }
-        if (carry != 0u) return false;
+        if (carry != 0u) {
+            OPENSSL_cleanse(digits, sizeof(digits));
+            return false;
+        }
     }
     required = zeros + length + 1u;
-    if (output == NULL || output_size < required) return false;
+    if (output == NULL || output_size < required) {
+        OPENSSL_cleanse(digits, sizeof(digits));
+        return false;
+    }
     for (i = 0u; i < zeros; ++i) output[i] = '1';
     for (i = 0u; i < length; ++i)
         output[zeros + i] = BASE58_ALPHABET[digits[length - 1u - i]];
@@ -113,7 +119,10 @@ static bool base58_decode(const char *input, uint8_t *output,
     for (i = zeros; i < n; ++i) {
         int digit = base58_value(input[i]);
         unsigned int carry;
-        if (digit < 0) return false;
+        if (digit < 0) {
+            OPENSSL_cleanse(bytes, sizeof(bytes));
+            return false;
+        }
         carry = (unsigned int)digit;
         for (j = 0u; j < length; ++j) {
             carry += (unsigned int)bytes[j] * 58u;
@@ -124,9 +133,15 @@ static bool base58_decode(const char *input, uint8_t *output,
             bytes[length++] = (uint8_t)(carry & 0xffu);
             carry >>= 8u;
         }
-        if (carry != 0u) return false;
+        if (carry != 0u) {
+            OPENSSL_cleanse(bytes, sizeof(bytes));
+            return false;
+        }
     }
-    if (zeros + length > output_capacity) return false;
+    if (zeros + length > output_capacity) {
+        OPENSSL_cleanse(bytes, sizeof(bytes));
+        return false;
+    }
     memset(output, 0, zeros);
     for (i = 0u; i < length; ++i)
         output[zeros + i] = bytes[length - 1u - i];
@@ -271,7 +286,12 @@ bool btcF_secp256k1_sign_digest(const uint8_t private_key[32],
     *signature_size = (size_t)encoded_size;
     ok = true;
 done:
-    if (!ok) OPENSSL_cleanse(signature, *signature_size);
+    if (!ok) {
+        size_t clear_size = *signature_size;
+        if (clear_size > BTCF_SECP256K1_DER_SIGNATURE_MAX_SIZE)
+            clear_size = BTCF_SECP256K1_DER_SIGNATURE_MAX_SIZE;
+        OPENSSL_cleanse(signature, clear_size);
+    }
     BN_clear_free(scalar);
     BN_free(order);
     BN_free(half_order);
