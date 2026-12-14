@@ -4,6 +4,16 @@ Bitcoin Faucet is an independent blockchain project exploring **Proof of Faucet 
 
 > Bitcoin Faucet is an independent project. It is not Bitcoin (BTC), is not affiliated with Bitcoin Core or Bitcoin Knots, and does not claim endorsement by their developers.
 
+## Project documentation
+
+- [Official project overview](docs/PROJECT_OVERVIEW.md)
+- [Whitepaper draft 0.1](docs/WHITEPAPER.md)
+- [Monetary design](docs/ECONOMICS.md)
+- [Proof of Faucet engineering status](docs/CONSENSUS_STATUS.md)
+- [Paid participation devices](docs/PAID_DEVICES.md)
+- [Post-quantum security roadmap](docs/POST_QUANTUM_ROADMAP.md)
+- [Future faucet application specification](docs/FAUCET_APP_SPEC.md)
+
 ## Project goals
 
 - Build an independent blockchain with BTCF as its native asset.
