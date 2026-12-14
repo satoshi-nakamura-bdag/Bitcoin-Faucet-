@@ -3,7 +3,7 @@
 #include <assert.h>
 #include <stdint.h>
 #include <stdio.h>
-#include <string.h>
+#include <string.h>\n#include <unistd.h>
 
 int main(void)
 {
@@ -23,7 +23,7 @@ int main(void)
     char encoded[BTCF_WIF_BUFFER_SIZE];
     uint8_t digest[32], signature[BTCF_SECP256K1_DER_SIGNATURE_MAX_SIZE];
     size_t signature_size = sizeof(signature);
-    uint8_t keystore[BTCF_WALLET_KEYSTORE_SIZE], decrypted[32];
+    uint8_t keystore[BTCF_WALLET_KEYSTORE_SIZE], decrypted[32];\n    char wallet_path[128];
     const char passphrase[] = "correct horse battery";
     const char wrong_passphrase[] = "incorrect horse battery";
     memset(digest, 0x5a, sizeof(digest));
@@ -61,6 +61,18 @@ int main(void)
     assert(!btcF_wallet_keystore_decrypt(keystore, wrong_passphrase,
                                          sizeof(wrong_passphrase) - 1u, decrypted));
     assert(memcmp(decrypted, (uint8_t[32]){0}, 32u) == 0);
+    (void)snprintf(wallet_path, sizeof(wallet_path), "/tmp/btcf-wallet-%ld.dat",
+                   (long)getpid());
+    (void)unlink(wallet_path);
+    assert(btcF_wallet_keystore_save_file(generated, passphrase,
+                                          sizeof(passphrase) - 1u, wallet_path));
+    assert(btcF_wallet_keystore_load_file(wallet_path, passphrase,
+                                          sizeof(passphrase) - 1u, decrypted));
+    assert(memcmp(decrypted, generated, 32u) == 0);
+    assert(!btcF_wallet_keystore_load_file(wallet_path, wrong_passphrase,
+                                           sizeof(wrong_passphrase) - 1u, decrypted));
+    assert(memcmp(decrypted, (uint8_t[32]){0}, 32u) == 0);
+    assert(unlink(wallet_path) == 0);
     keystore[40] ^= 0x80u;
     assert(!btcF_wallet_keystore_decrypt(keystore, passphrase,
                                          sizeof(passphrase) - 1u, decrypted));
