@@ -14,6 +14,7 @@ typedef struct {
     uint8_t event_id[BTCF_POF_PARTICIPATION_ID_SIZE];
     uint8_t nonce[BTCF_POF_PARTICIPATION_ID_SIZE];
     uint64_t epoch;
+    btcF_pof_participation_role role;
 } participation_record;
 
 struct btcF_pof_participation_registry {
@@ -97,6 +98,9 @@ bool btcF_pof_participation_verify_and_record(
 
     if (registry->count >= BTCF_POF_PARTICIPATION_MAX_RECORDS) return false;
 
+    /* Verify untrusted evidence before allocating or changing registry state. */
+    if (!verifier(event, verifier_context)) return false;
+
     if (registry->count == registry->capacity) {
         new_capacity = registry->capacity == 0u
                            ? BTCF_POF_PARTICIPATION_INITIAL_CAPACITY
@@ -111,8 +115,6 @@ bool btcF_pof_participation_verify_and_record(
         registry->capacity = new_capacity;
     }
 
-    if (!verifier(event, verifier_context)) return false;
-
     memcpy(registry->records[registry->count].chain_id, event->chain_id,
            BTCF_POF_PARTICIPATION_ID_SIZE);
     memcpy(registry->records[registry->count].subject_id, event->subject_id,
@@ -122,6 +124,7 @@ bool btcF_pof_participation_verify_and_record(
     memcpy(registry->records[registry->count].nonce, event->nonce,
            BTCF_POF_PARTICIPATION_ID_SIZE);
     registry->records[registry->count].epoch = event->epoch;
+    registry->records[registry->count].role = event->role;
     ++registry->count;
     return true;
 }
