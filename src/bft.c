@@ -1,0 +1,92 @@
+#include "btcF_bft.h"
+#include "btcF_crypto.h"
+
+#include <openssl/crypto.h>
+#include <string.h>
+
+#define DOMAIN "BTCF-BFT-VOTE-V1"
+
+static void put_u64(uint8_t *p, uint64_t v)
+{
+    size_t i;
+    for (i = 0u; i < 8u; ++i) { p[i] = (uint8_t)(v & 0xffu); v >>= 8u; }
+}
+
+static bool vote_message(const btcF_bft_vote *v, uint8_t out[120])
+{
+    size_t o = 0u;
+    static const uint8_t domain[] = DOMAIN;
+    if (v == NULL || out == NULL ||
+        (v->step != BTCF_BFT_PREVOTE && v->step != BTCF_BFT_PRECOMMIT) ||
+        v->height == 0u) return false;
+    memcpy(out + o, domain, sizeof(domain) - 1u); o += sizeof(domain) - 1u;
+    memcpy(out + o, v->chain_id, 32u); o += 32u;
+    put_u64(out + o, v->height); o += 8u;
+    put_u64(out + o, v->round); o += 8u;
+    out[o++] = v->step;
+    memcpy(out + o, v->block_id, 32u); o += 32u;
+    memcpy(out + o, v->validator_id, 32u); o += 32u;
+    return o == 120u;
+}
+
+bool btcF_bft_vote_sign(btcF_bft_vote *vote, const uint8_t private_seed[32])
+{
+    uint8_t message[120], derived[32];
+    bool ok;
+    if (vote == NULL || private_seed == NULL ||
+        !vote_message(vote, message) ||
+        !btcF_ed25519_public_key(private_seed, derived) ||
+        CRYPTO_memcmp(derived, vote->public_key, 32u) != 0) return false;
+    ok = btcF_ed25519_sign(private_seed, message, sizeof(message),
+                           vote->signature);
+    OPENSSL_cleanse(derived, sizeof(derived));
+    OPENSSL_cleanse(message, sizeof(message));
+    return ok;
+}
+
+bool btcF_bft_vote_verify(const btcF_bft_vote *vote)
+{
+    uint8_t message[120];
+    bool ok;
+    if (vote == NULL || !vote_message(vote, message)) return false;
+    ok = btcF_ed25519_verify(vote->public_key, message, sizeof(message),
+                             vote->signature);
+    OPENSSL_cleanse(message, sizeof(message));
+    return ok;
+}
+
+bool btcF_bft_certificate_verify(
+    const btcF_bft_vote *votes, size_t vote_count,
+    const btcF_bft_validator *validators, size_t validator_count,
+    size_t required_votes)
+{
+    size_t i, j, matched = 0u;
+    const btcF_bft_vote *first;
+    if (votes == NULL || validators == NULL || vote_count == 0u ||
+        validator_count == 0u || validator_count > BTCF_BFT_MAX_VALIDATORS ||
+        vote_count > validator_count || required_votes == 0u ||
+        required_votes > validator_count) return false;
+    first = &votes[0];
+    for (i = 0u; i < vote_count; ++i) {
+        bool member = false;
+        if (!btcF_bft_vote_verify(&votes[i]) ||
+            votes[i].height != first->height ||
+            votes[i].round != first->round ||
+            votes[i].step != first->step ||
+            CRYPTO_memcmp(votes[i].chain_id, first->chain_id, 32u) != 0 ||
+            CRYPTO_memcmp(votes[i].block_id, first->block_id, 32u) != 0)
+            return false;
+        for (j = 0u; j < validator_count; ++j) {
+            if (CRYPTO_memcmp(votes[i].validator_id, validators[j].validator_id, 32u) == 0 &&
+                CRYPTO_memcmp(votes[i].public_key, validators[j].public_key, 32u) == 0) {
+                member = true; break;
+            }
+        }
+        if (!member) return false;
+        for (j = 0u; j < i; ++j)
+            if (CRYPTO_memcmp(votes[i].validator_id, votes[j].validator_id, 32u) == 0)
+                return false;
+        ++matched;
+    }
+    return matched >= required_votes;
+}
