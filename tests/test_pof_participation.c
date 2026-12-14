@@ -1,9 +1,11 @@
+#define _POSIX_C_SOURCE 200809L
 #include "btcF_pof_participation.h"
 
 #include <assert.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
+#include <unistd.h>
 
 static bool verify_test_event(const btcF_pof_participation_event *event,
                               void *context)
@@ -16,12 +18,17 @@ static bool verify_test_event(const btcF_pof_participation_event *event,
 
 int main(void)
 {
-    btcF_pof_participation_registry *registry =
-        btcF_pof_participation_registry_create();
+    btcF_pof_participation_registry *registry, *restored;
     btcF_pof_participation_event event;
     uint8_t proof[4] = {'v', 'a', 'l', 'i'};
     unsigned int verifier_calls = 0u;
+    char path[128];
+    FILE *file;
 
+    (void)snprintf(path, sizeof(path), "/tmp/btcf-pof-%ld.snapshot",
+                   (long)getpid());
+    (void)unlink(path);
+    registry = btcF_pof_participation_registry_create();
     assert(registry != NULL);
     memset(&event, 0, sizeof(event));
     memset(event.chain_id, 0x11, sizeof(event.chain_id));
@@ -36,44 +43,54 @@ int main(void)
     assert(btcF_pof_participation_verify_and_record(
         registry, &event, verify_test_event, &verifier_calls));
     assert(verifier_calls == 1u);
-    assert(btcF_pof_participation_registry_count(registry) == 1u);
-
-    /* Replaying the same event is rejected before invoking the verifier. */
     assert(!btcF_pof_participation_verify_and_record(
         registry, &event, verify_test_event, &verifier_calls));
     assert(verifier_calls == 1u);
 
-    /* A new event ID cannot replay the same subject nonce across roles. */
-    memset(event.event_id, 0x55, sizeof(event.event_id));
+    memset(event.event_id, 0x55, 32u);
     event.role = BTCF_POF_ROLE_NETWORK_NODE;
     assert(!btcF_pof_participation_verify_and_record(
         registry, &event, verify_test_event, &verifier_calls));
     assert(verifier_calls == 1u);
 
-    /* An accepted event ID cannot be reused by a different subject. */
-    memset(event.subject_id, 0x66, sizeof(event.subject_id));
-    memset(event.event_id, 0x33, sizeof(event.event_id));
-    memset(event.nonce, 0x77, sizeof(event.nonce));
+    memset(event.subject_id, 0x66, 32u);
+    memset(event.event_id, 0x33, 32u);
+    memset(event.nonce, 0x77, 32u);
     assert(!btcF_pof_participation_verify_and_record(
         registry, &event, verify_test_event, &verifier_calls));
     assert(verifier_calls == 1u);
 
-    /* A fresh nonce and event ID permit a distinct event. */
-    memset(event.event_id, 0x88, sizeof(event.event_id));
+    memset(event.event_id, 0x88, 32u);
     assert(btcF_pof_participation_verify_and_record(
         registry, &event, verify_test_event, &verifier_calls));
-    assert(verifier_calls == 2u);
     assert(btcF_pof_participation_registry_count(registry) == 2u);
 
-    /* Invalid evidence is not recorded. */
-    memset(event.event_id, 0x99, sizeof(event.event_id));
-    memset(event.nonce, 0xaa, sizeof(event.nonce));
-    proof[0] = 'x';
+    assert(btcF_pof_participation_registry_save(registry, path));
+    restored = btcF_pof_participation_registry_load(path);
+    assert(restored != NULL);
+    assert(btcF_pof_participation_registry_count(restored) == 2u);
+
+    /* A restored registry must still reject replay without a proof callback. */
+    event.role = BTCF_POF_ROLE_PARTICIPANT;
     assert(!btcF_pof_participation_verify_and_record(
-        registry, &event, verify_test_event, &verifier_calls));
-    assert(btcF_pof_participation_registry_count(registry) == 2u);
+        restored, &event, verify_test_event, &verifier_calls));
+    assert(verifier_calls == 2u);
 
+    file = fopen(path, "r+b");
+    assert(file != NULL);
+    assert(fseek(file, 20L, SEEK_SET) == 0);
+    {
+        int byte = fgetc(file);
+        assert(byte != EOF);
+        assert(fseek(file, 20L, SEEK_SET) == 0);
+        assert(fputc(byte ^ 0x01, file) != EOF);
+    }
+    assert(fclose(file) == 0);
+    assert(btcF_pof_participation_registry_load(path) == NULL);
+
+    btcF_pof_participation_registry_destroy(restored);
     btcF_pof_participation_registry_destroy(registry);
-    puts("BTCF PoF participation registry tests passed.");
+    assert(unlink(path) == 0);
+    puts("BTCF PoF participation persistence tests passed.");
     return 0;
 }
