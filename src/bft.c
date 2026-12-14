@@ -12,7 +12,7 @@ static void put_u64(uint8_t *p, uint64_t v)
     for (i = 0u; i < 8u; ++i) { p[i] = (uint8_t)(v & 0xffu); v >>= 8u; }
 }
 
-static bool vote_message(const btcF_bft_vote *v, uint8_t out[120])
+static bool vote_message(const btcF_bft_vote *v, uint8_t out[129])
 {
     size_t o = 0u;
     static const uint8_t domain[] = DOMAIN;
@@ -26,12 +26,12 @@ static bool vote_message(const btcF_bft_vote *v, uint8_t out[120])
     out[o++] = v->step;
     memcpy(out + o, v->block_id, 32u); o += 32u;
     memcpy(out + o, v->validator_id, 32u); o += 32u;
-    return o == 120u;
+    return o == 129u;
 }
 
 bool btcF_bft_vote_sign(btcF_bft_vote *vote, const uint8_t private_seed[32])
 {
-    uint8_t message[120], derived[32];
+    uint8_t message[129], derived[32];
     bool ok;
     if (vote == NULL || private_seed == NULL ||
         !vote_message(vote, message) ||
