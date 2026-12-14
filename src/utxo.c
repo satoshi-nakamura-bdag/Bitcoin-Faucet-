@@ -212,3 +212,248 @@ size_t btcF_utxo_ledger_count(const btcF_utxo_ledger *ledger)
 {
     return ledger == NULL ? 0u : ledger->count;
 }
+
+#define _POSIX_C_SOURCE 200809L
+#include <errno.h>
+#include <fcntl.h>
+#include <sys/stat.h>
+#include <unistd.h>
+
+#define BTCF_UTXO_SNAPSHOT_HEADER_SIZE 16u
+#define BTCF_UTXO_SNAPSHOT_CHECKSUM_SIZE 32u
+#define BTCF_UTXO_SNAPSHOT_MAX_SIZE (64u * 1024u * 1024u)
+#define BTCF_UTXO_SNAPSHOT_MAX_ENTRIES 1000000u
+
+static const uint8_t snapshot_magic[8] = {
+    'B', 'T', 'C', 'F', 'U', 'T', 'X', '1'
+};
+
+static void snapshot_write_u32(uint8_t *p, uint32_t value)
+{
+    size_t i;
+    for (i = 0u; i < 4u; ++i) {
+        p[i] = (uint8_t)(value & 0xffu);
+        value >>= 8u;
+    }
+}
+
+static void snapshot_write_u64(uint8_t *p, uint64_t value)
+{
+    size_t i;
+    for (i = 0u; i < 8u; ++i) {
+        p[i] = (uint8_t)(value & 0xffu);
+        value >>= 8u;
+    }
+}
+
+static uint32_t snapshot_read_u32(const uint8_t *p)
+{
+    return (uint32_t)p[0] | ((uint32_t)p[1] << 8u) |
+           ((uint32_t)p[2] << 16u) | ((uint32_t)p[3] << 24u);
+}
+
+static uint64_t snapshot_read_u64(const uint8_t *p)
+{
+    uint64_t value = 0u;
+    size_t i;
+    for (i = 0u; i < 8u; ++i) value |= (uint64_t)p[i] << (8u * i);
+    return value;
+}
+
+static bool snapshot_hash(const uint8_t *data, size_t size, uint8_t output[32])
+{
+    uint8_t first[32];
+    unsigned int first_size = 0u, final_size = 0u;
+    EVP_MD_CTX *ctx = EVP_MD_CTX_new();
+    bool ok = false;
+    if (ctx != NULL &&
+        EVP_DigestInit_ex(ctx, EVP_sha256(), NULL) == 1 &&
+        EVP_DigestUpdate(ctx, data, size) == 1 &&
+        EVP_DigestFinal_ex(ctx, first, &first_size) == 1 &&
+        first_size == 32u &&
+        EVP_DigestInit_ex(ctx, EVP_sha256(), NULL) == 1 &&
+        EVP_DigestUpdate(ctx, first, first_size) == 1 &&
+        EVP_DigestFinal_ex(ctx, output, &final_size) == 1 &&
+        final_size == 32u) ok = true;
+    OPENSSL_cleanse(first, sizeof(first));
+    EVP_MD_CTX_free(ctx);
+    return ok;
+}
+
+static int compare_entry_pointers(const void *left, const void *right)
+{
+    const btcF_utxo_entry *a = *(const btcF_utxo_entry * const *)left;
+    const btcF_utxo_entry *b = *(const btcF_utxo_entry * const *)right;
+    int order = memcmp(a->txid, b->txid, 32u);
+    if (order != 0) return order;
+    if (a->output_index < b->output_index) return -1;
+    if (a->output_index > b->output_index) return 1;
+    return 0;
+}
+
+static bool write_all(int fd, const uint8_t *data, size_t size)
+{
+    size_t offset = 0u;
+    while (offset < size) {
+        ssize_t written = write(fd, data + offset, size - offset);
+        if (written < 0 && errno == EINTR) continue;
+        if (written <= 0) return false;
+        offset += (size_t)written;
+    }
+    return true;
+}
+
+bool btcF_utxo_ledger_save_snapshot(const btcF_utxo_ledger *ledger,
+                                    const char *path)
+{
+    const btcF_utxo_entry **ordered = NULL;
+    uint8_t *buffer = NULL;
+    uint8_t *cursor;
+    uint8_t checksum[32];
+    size_t total = BTCF_UTXO_SNAPSHOT_HEADER_SIZE +
+                   BTCF_UTXO_SNAPSHOT_CHECKSUM_SIZE;
+    size_t i, path_size;
+    char *temporary_path = NULL;
+    int fd = -1;
+    bool ok = false;
+
+    if (ledger == NULL || path == NULL || path[0] == '\0' ||
+        ledger->count > BTCF_UTXO_SNAPSHOT_MAX_ENTRIES) return false;
+    if (ledger->count > SIZE_MAX / sizeof(*ordered)) return false;
+    if (ledger->count != 0u) {
+        ordered = (const btcF_utxo_entry **)malloc(ledger->count * sizeof(*ordered));
+        if (ordered == NULL) goto done;
+        for (i = 0u; i < ledger->count; ++i) ordered[i] = &ledger->entries[i];
+        qsort(ordered, ledger->count, sizeof(*ordered), compare_entry_pointers);
+    }
+    for (i = 0u; i < ledger->count; ++i) {
+        size_t record_size;
+        if (ordered[i]->locking_data_size > UINT32_MAX ||
+            ordered[i]->locking_data_size > SIZE_MAX - 48u) goto done;
+        record_size = 48u + ordered[i]->locking_data_size;
+        if (record_size > BTCF_UTXO_SNAPSHOT_MAX_SIZE - total) goto done;
+        total += record_size;
+    }
+    if (total > BTCF_UTXO_SNAPSHOT_MAX_SIZE) goto done;
+    buffer = (uint8_t *)malloc(total);
+    if (buffer == NULL) goto done;
+    memcpy(buffer, snapshot_magic, sizeof(snapshot_magic));
+    snapshot_write_u64(buffer + 8u, (uint64_t)ledger->count);
+    cursor = buffer + BTCF_UTXO_SNAPSHOT_HEADER_SIZE;
+    for (i = 0u; i < ledger->count; ++i) {
+        const btcF_utxo_entry *entry = ordered[i];
+        memcpy(cursor, entry->txid, 32u); cursor += 32u;
+        snapshot_write_u32(cursor, entry->output_index); cursor += 4u;
+        snapshot_write_u64(cursor, entry->amount); cursor += 8u;
+        snapshot_write_u32(cursor, (uint32_t)entry->locking_data_size); cursor += 4u;
+        if (entry->locking_data_size != 0u) {
+            memcpy(cursor, entry->locking_data, entry->locking_data_size);
+            cursor += entry->locking_data_size;
+        }
+    }
+    if (!snapshot_hash(buffer, (size_t)(cursor - buffer), checksum)) goto done;
+    memcpy(cursor, checksum, sizeof(checksum));
+
+    path_size = strlen(path);
+    if (path_size > SIZE_MAX - 12u) goto done;
+    temporary_path = (char *)malloc(path_size + 12u);
+    if (temporary_path == NULL) goto done;
+    (void)snprintf(temporary_path, path_size + 12u, "%s.tmp.XXXXXX", path);
+    fd = mkstemp(temporary_path);
+    if (fd < 0) goto done;
+    if (fchmod(fd, S_IRUSR | S_IWUSR) != 0 ||
+        !write_all(fd, buffer, total) || fsync(fd) != 0) goto done;
+    if (close(fd) != 0) { fd = -1; goto done; }
+    fd = -1;
+    if (rename(temporary_path, path) != 0) goto done;
+    ok = true;
+done:
+    if (fd >= 0) (void)close(fd);
+    if (!ok && temporary_path != NULL) (void)unlink(temporary_path);
+    if (buffer != NULL) {
+        OPENSSL_cleanse(buffer, total);
+        free(buffer);
+    }
+    OPENSSL_cleanse(checksum, sizeof(checksum));
+    free(temporary_path);
+    free(ordered);
+    return ok;
+}
+
+btcF_utxo_ledger *btcF_utxo_ledger_load_snapshot(const char *path)
+{
+    FILE *file = NULL;
+    long file_length;
+    uint8_t *buffer = NULL;
+    uint8_t checksum[32];
+    btcF_utxo_ledger *ledger = NULL;
+    size_t size, offset;
+    uint64_t count, i;
+    const uint8_t *previous_txid = NULL;
+    uint32_t previous_index = 0u;
+
+    if (path == NULL || path[0] == '\0') return NULL;
+    file = fopen(path, "rb");
+    if (file == NULL) return NULL;
+    if (fseek(file, 0L, SEEK_END) != 0) goto fail;
+    file_length = ftell(file);
+    if (file_length < (long)(BTCF_UTXO_SNAPSHOT_HEADER_SIZE +
+                            BTCF_UTXO_SNAPSHOT_CHECKSUM_SIZE) ||
+        (unsigned long)file_length > BTCF_UTXO_SNAPSHOT_MAX_SIZE ||
+        fseek(file, 0L, SEEK_SET) != 0) goto fail;
+    size = (size_t)file_length;
+    buffer = (uint8_t *)malloc(size);
+    if (buffer == NULL || fread(buffer, 1u, size, file) != size ||
+        fgetc(file) != EOF) goto fail;
+    if (fclose(file) != 0) { file = NULL; goto fail; }
+    file = NULL;
+
+    if (memcmp(buffer, snapshot_magic, sizeof(snapshot_magic)) != 0 ||
+        !snapshot_hash(buffer, size - BTCF_UTXO_SNAPSHOT_CHECKSUM_SIZE, checksum) ||
+        CRYPTO_memcmp(checksum, buffer + size - BTCF_UTXO_SNAPSHOT_CHECKSUM_SIZE,
+                      BTCF_UTXO_SNAPSHOT_CHECKSUM_SIZE) != 0) goto fail;
+    count = snapshot_read_u64(buffer + 8u);
+    if (count > BTCF_UTXO_SNAPSHOT_MAX_ENTRIES) goto fail;
+
+    ledger = btcF_utxo_ledger_create();
+    if (ledger == NULL) goto fail;
+    offset = BTCF_UTXO_SNAPSHOT_HEADER_SIZE;
+    for (i = 0u; i < count; ++i) {
+        uint32_t output_index, script_size;
+        uint64_t amount;
+        const uint8_t *txid;
+        size_t remaining = size - BTCF_UTXO_SNAPSHOT_CHECKSUM_SIZE - offset;
+        if (remaining < 48u) goto fail;
+        txid = buffer + offset; offset += 32u;
+        output_index = snapshot_read_u32(buffer + offset); offset += 4u;
+        amount = snapshot_read_u64(buffer + offset); offset += 8u;
+        script_size = snapshot_read_u32(buffer + offset); offset += 4u;
+        remaining = size - BTCF_UTXO_SNAPSHOT_CHECKSUM_SIZE - offset;
+        if ((size_t)script_size > remaining ||
+            (previous_txid != NULL &&
+             (memcmp(previous_txid, txid, 32u) > 0 ||
+              (memcmp(previous_txid, txid, 32u) == 0 &&
+               previous_index >= output_index)))) goto fail;
+        if (!btcF_utxo_ledger_add_output(ledger, txid, output_index, amount,
+                                         buffer + offset, script_size)) goto fail;
+        previous_txid = txid;
+        previous_index = output_index;
+        offset += script_size;
+    }
+    if (offset != size - BTCF_UTXO_SNAPSHOT_CHECKSUM_SIZE) goto fail;
+    OPENSSL_cleanse(checksum, sizeof(checksum));
+    OPENSSL_cleanse(buffer, size);
+    free(buffer);
+    return ledger;
+
+fail:
+    if (file != NULL) (void)fclose(file);
+    if (ledger != NULL) btcF_utxo_ledger_destroy(ledger);
+    if (buffer != NULL) {
+        OPENSSL_cleanse(buffer, (size_t)(file_length > 0 ? file_length : 0));
+        free(buffer);
+    }
+    OPENSSL_cleanse(checksum, sizeof(checksum));
+    return NULL;
+}
+
