@@ -5,12 +5,16 @@ set(CMAKE_C_STANDARD 11)
 set(CMAKE_C_STANDARD_REQUIRED ON)
 set(CMAKE_C_EXTENSIONS OFF)
 
+find_package(OpenSSL REQUIRED COMPONENTS Crypto)
+
 add_library(btcF_core
     src/supply.c
     src/device.c
     src/amount.c
+    src/block.c
 )
 target_include_directories(btcF_core PUBLIC include)
+target_link_libraries(btcF_core PUBLIC OpenSSL::Crypto)
 
 if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
     target_compile_options(btcF_core PRIVATE -Wall -Wextra -Wpedantic -Werror)
@@ -38,3 +42,10 @@ if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
     target_compile_options(btcF_amount_tests PRIVATE -Wall -Wextra -Wpedantic -Werror)
 endif()
 add_test(NAME amount_invariants COMMAND btcF_amount_tests)
+
+add_executable(btcF_block_tests tests/test_block.c)
+target_link_libraries(btcF_block_tests PRIVATE btcF_core)
+if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
+    target_compile_options(btcF_block_tests PRIVATE -Wall -Wextra -Wpedantic -Werror)
+endif()
+add_test(NAME block_header_invariants COMMAND btcF_block_tests)
