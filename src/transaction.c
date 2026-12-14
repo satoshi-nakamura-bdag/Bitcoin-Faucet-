@@ -106,3 +106,133 @@ bool btcF_transaction_id(const btcF_transaction *tx,uint8_t txid[BTCF_TX_HASH_SI
     EVP_MD_CTX_free(ctx); OPENSSL_cleanse(first,sizeof(first));
     OPENSSL_cleanse(bytes,n); free(bytes); return ok;
 }
+
+static bool read_bytes(const uint8_t *data, size_t size, size_t *offset,
+                       uint8_t *output, size_t output_size)
+{
+    if (*offset > size || output_size > size - *offset) return false;
+    if (output_size != 0u) memcpy(output, data + *offset, output_size);
+    *offset += output_size;
+    return true;
+}
+
+static bool read_u32(const uint8_t *data, size_t size, size_t *offset,
+                     uint32_t *value)
+{
+    uint8_t b[4];
+    if (!read_bytes(data, size, offset, b, sizeof(b))) return false;
+    *value = (uint32_t)b[0] | ((uint32_t)b[1] << 8u) |
+             ((uint32_t)b[2] << 16u) | ((uint32_t)b[3] << 24u);
+    return true;
+}
+
+static bool read_u64(const uint8_t *data, size_t size, size_t *offset,
+                     uint64_t *value)
+{
+    uint8_t b[8];
+    size_t i;
+    if (!read_bytes(data, size, offset, b, sizeof(b))) return false;
+    *value = 0u;
+    for (i = 0u; i < 8u; ++i) *value |= (uint64_t)b[i] << (8u * i);
+    return true;
+}
+
+static bool read_compact(const uint8_t *data, size_t size, size_t *offset,
+                         uint64_t *value)
+{
+    uint8_t marker;
+    uint32_t v32;
+    uint64_t v64;
+    if (!read_bytes(data, size, offset, &marker, 1u)) return false;
+    if (marker < 253u) { *value = marker; return true; }
+    if (marker == 253u) {
+        uint8_t b[2];
+        if (!read_bytes(data, size, offset, b, 2u)) return false;
+        *value = (uint64_t)b[0] | ((uint64_t)b[1] << 8u);
+        return *value >= 253u;
+    }
+    if (marker == 254u) {
+        if (!read_u32(data, size, offset, &v32)) return false;
+        *value = v32;
+        return *value > UINT64_C(0xffff);
+    }
+    if (!read_u64(data, size, offset, &v64)) return false;
+    *value = v64;
+    return *value > UINT64_C(0xffffffff);
+}
+
+bool btcF_transaction_deserialize(
+    const uint8_t *data, size_t data_size,
+    btcF_tx_input *inputs, size_t input_capacity,
+    btcF_tx_output *outputs, size_t output_capacity,
+    uint8_t *script_storage, size_t script_storage_size,
+    btcF_transaction *transaction)
+{
+    size_t offset = 0u, script_offset = 0u, i;
+    uint32_t version, lock_time;
+    uint64_t count, script_size;
+    btcF_transaction decoded;
+
+    if (transaction == NULL) return false;
+    memset(transaction, 0, sizeof(*transaction));
+    if (data == NULL || data_size == 0u || data_size > BTCF_TX_MAX_SIZE ||
+        inputs == NULL || outputs == NULL || script_storage == NULL)
+        return false;
+    if (!read_u32(data, data_size, &offset, &version) || version == 0u ||
+        !read_compact(data, data_size, &offset, &count) ||
+        count == 0u || count > BTCF_TX_MAX_INPUTS ||
+        count > input_capacity) return false;
+    memset(inputs, 0, (size_t)count * sizeof(*inputs));
+    for (i = 0u; i < (size_t)count; ++i) {
+        btcF_tx_input *in = &inputs[i];
+        if (!read_bytes(data, data_size, &offset, in->previous_txid, 32u) ||
+            !read_u32(data, data_size, &offset, &in->previous_output_index) ||
+            !read_compact(data, data_size, &offset, &script_size) ||
+            script_size > BTCF_TX_MAX_SCRIPT_SIZE ||
+            script_size > script_storage_size - script_offset ||
+            !read_bytes(data, data_size, &offset,
+                        script_storage + script_offset, (size_t)script_size) ||
+            !read_u32(data, data_size, &offset, &in->sequence)) return false;
+        in->unlocking_data = script_storage + script_offset;
+        in->unlocking_data_size = (size_t)script_size;
+        script_offset += (size_t)script_size;
+    }
+    if (!read_compact(data, data_size, &offset, &count) ||
+        count == 0u || count > BTCF_TX_MAX_OUTPUTS ||
+        count > output_capacity) return false;
+    memset(outputs, 0, (size_t)count * sizeof(*outputs));
+    for (i = 0u; i < (size_t)count; ++i) {
+        btcF_tx_output *out = &outputs[i];
+        if (!read_u64(data, data_size, &offset, &out->amount) ||
+            !read_compact(data, data_size, &offset, &script_size) ||
+            script_size > BTCF_TX_MAX_SCRIPT_SIZE ||
+            script_size > script_storage_size - script_offset ||
+            !read_bytes(data, data_size, &offset,
+                        script_storage + script_offset, (size_t)script_size))
+            return false;
+        out->locking_data = script_storage + script_offset;
+        out->locking_data_size = (size_t)script_size;
+        script_offset += (size_t)script_size;
+    }
+    if (!read_u32(data, data_size, &offset, &lock_time) ||
+        offset != data_size) return false;
+    decoded.version = version;
+    decoded.inputs = inputs;
+    decoded.input_count = (size_t)(data[4] < 253u ? data[4] :
+                          data[4] == 253u ? (size_t)data[5] + ((size_t)data[6] << 8u) :
+                          data[4] == 254u ? 0u : 0u);
+    /* Count is reparsed from the serialized input section for clarity and
+     * to avoid relying on a narrowed encoded count. */
+    {
+        size_t cursor = 4u;
+        uint64_t input_count;
+        if (!read_compact(data, data_size, &cursor, &input_count)) return false;
+        decoded.input_count = (size_t)input_count;
+    }
+    decoded.outputs = outputs;
+    decoded.output_count = (size_t)count;
+    decoded.lock_time = lock_time;
+    if (!btcF_transaction_is_well_formed(&decoded)) return false;
+    *transaction = decoded;
+    return true;
+}
