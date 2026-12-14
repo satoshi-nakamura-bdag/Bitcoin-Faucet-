@@ -54,6 +54,25 @@ bool btcF_wif_decode(
     uint8_t expected_network_version,
     uint8_t private_key[BTCF_SECP256K1_PRIVATE_KEY_SIZE]);
 
+#define BTCF_ADDRESS_HASH_SIZE 20u
+#define BTCF_ADDRESS_MAX_LENGTH 64u
+#define BTCF_ADDRESS_BUFFER_SIZE (BTCF_ADDRESS_MAX_LENGTH + 1u)
+
+/* Base58Check P2PKH-style address using a caller-selected network version.
+ * This is a provisional address encoding; network version bytes and locking
+ * script consensus rules must be selected by protocol governance.
+ */
+bool btcF_address_from_public_key(
+    const uint8_t public_key[BTCF_SECP256K1_COMPRESSED_PUBLIC_KEY_SIZE],
+    uint8_t network_version,
+    char *address,
+    size_t address_size);
+
+bool btcF_address_decode(
+    const char *address,
+    uint8_t expected_network_version,
+    uint8_t public_key_hash[BTCF_ADDRESS_HASH_SIZE]);
+
 #define BTCF_WALLET_KEYSTORE_SIZE 81u
 #define BTCF_WALLET_PASSPHRASE_MIN_SIZE 12u
 
