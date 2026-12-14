@@ -9,7 +9,7 @@ Bitcoin Faucet is an independent blockchain project exploring **Proof of Faucet 
 - [Official project overview](docs/PROJECT_OVERVIEW.md)
 - [Whitepaper draft 0.1](docs/WHITEPAPER.md)
 - [Monetary design](docs/ECONOMICS.md)
-- [Proof of Faucet engineering status](docs/CONSENSUS_STATUS.md)
+- [Proof of Faucet engineering status](docs/CONSENSUS_STATUS.md)\n- [Virtual PoF participation units (VFH/VFD)](docs/VIRTUAL_POF_UNITS_V1.md)
 - [Paid participation devices](docs/PAID_DEVICES.md)
 - [Post-quantum security roadmap](docs/POST_QUANTUM_ROADMAP.md)
 - [Future faucet application specification](docs/FAUCET_APP_SPEC.md)
@@ -67,3 +67,4 @@ Do not use this software to hold funds or expose private keys. Never share a rec
 ## License
 
 MIT. See [LICENSE](LICENSE).
+\n\n## Virtual PoF participation units\n\nThe approved design introduces Virtual Faucet Hashrate (VFH/s), Virtual Faucet Difficulty (VFD), and accepted Virtual Shares (VShares) as protocol-accounted participation units. They are intended to inform verifiable block-proposer eligibility and network-node participation assessment. They are not physical proof-of-work hashes, do not create extra blocks, and do not grant BFT voting power. Their formulas and numeric parameters remain unset; see [VIRTUAL_POF_UNITS_V1.md](docs/VIRTUAL_POF_UNITS_V1.md).\n
