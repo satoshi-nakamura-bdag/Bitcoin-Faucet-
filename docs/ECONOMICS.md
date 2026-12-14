@@ -17,9 +17,12 @@ All three allocations are subdivisions of the cap, not additional supply. The de
 
 ## Timing and reward references
 
-- Target block interval: 10 minutes.
+- Target block interval: 5 minutes.
+- Target average production: 288 blocks per 24-hour day.
 - Initial reward reference: 50 BTCF.
 - Planned halving interval: 4 months.
+
+The 288-block figure is an average target derived from the five-minute interval, not a guaranteed daily block count. Actual block production may vary with network conditions and the eventual consensus mechanism.
 
 These parameters do not yet define a safe issuance schedule. In particular, a 50 BTCF reward per device or per claim every block would be incompatible with a bounded supply unless claim volume and payout rules were strictly constrained.
 
