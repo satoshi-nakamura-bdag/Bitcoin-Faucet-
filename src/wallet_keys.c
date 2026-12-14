@@ -10,7 +10,8 @@
 #include <openssl/obj_mac.h>
 #include <openssl/rand.h>
 
-#include <string.h>\n#include <errno.h>\n#include <fcntl.h>\n#include <stdio.h>\n#include <sys/stat.h>\n#include <unistd.h>
+#include <string.h>
+#include <errno.h>\n#include <fcntl.h>\n#include <stdio.h>\n#include <sys/stat.h>\n#include <unistd.h>
 
 static const char BASE58_ALPHABET[] =
     "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
@@ -562,7 +563,7 @@ bool btcF_wallet_keystore_save_file(
 
     if (private_key == NULL || passphrase == NULL ||
         passphrase_size < BTCF_WALLET_PASSPHRASE_MIN_SIZE ||
-        path == NULL || path[0] == '\\0') return false;
+        path == NULL || path[0] == '\0') return false;
     if (!btcF_wallet_keystore_encrypt(private_key, passphrase,
                                       passphrase_size, encrypted)) goto done;
     path_size = strlen(path);
@@ -599,7 +600,7 @@ bool btcF_wallet_keystore_load_file(
 
     if (private_key == NULL) return false;
     OPENSSL_cleanse(private_key, 32u);
-    if (path == NULL || path[0] == '\\0' || passphrase == NULL ||
+    if (path == NULL || path[0] == '\0' || passphrase == NULL ||
         passphrase_size < BTCF_WALLET_PASSPHRASE_MIN_SIZE) return false;
     fd = open(path, O_RDONLY
 #ifdef O_NOFOLLOW
