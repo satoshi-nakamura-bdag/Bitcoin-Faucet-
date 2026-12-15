@@ -61,3 +61,40 @@ bool btcn_getheaders_v2_decode(
     *request = decoded;
     return true;
 }
+
+bool btcn_getheaders_v2_collect(
+    const btcn_getheaders_v2 *request,
+    const btcn_header_store *store,
+    btcF_block_header *headers,
+    size_t header_capacity,
+    size_t *header_count)
+{
+    uint64_t available;
+    size_t count, index;
+
+    if (header_count != NULL) *header_count = 0u;
+    if (request == NULL || store == NULL || header_count == NULL ||
+        request->max_headers == 0u ||
+        request->max_headers > BTCN_P2P_MAX_HEADERS_PER_RESPONSE ||
+        (header_capacity > 0u && headers == NULL))
+        return false;
+    if ((uint64_t)request->max_headers > (uint64_t)header_capacity)
+        return false;
+
+    if (request->start_height >= btcn_header_store_count(store))
+        return true;
+
+    available = btcn_header_store_count(store) - request->start_height;
+    count = available < request->max_headers
+        ? (size_t)available : (size_t)request->max_headers;
+    for (index = 0u; index < count; ++index) {
+        if (!btcn_header_store_get(
+                store, request->start_height + (uint64_t)index,
+                &headers[index])) {
+            memset(headers, 0, index * sizeof(*headers));
+            return false;
+        }
+    }
+    *header_count = count;
+    return true;
+}
