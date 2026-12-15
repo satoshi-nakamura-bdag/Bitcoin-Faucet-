@@ -50,6 +50,7 @@ int main(void)
     remote = local;
     remote.nonce = 0u;
     assert(!btcF_p2p_version_encode(&remote, payload, sizeof(payload)));
+    memset(payload, 0, sizeof(payload));
     assert(!btcF_p2p_version_decode(payload, sizeof(payload), &decoded));
     assert(decoded.nonce == 0u);
     assert(!btcF_p2p_version_decode(payload, sizeof(payload) - 1u, &decoded));
