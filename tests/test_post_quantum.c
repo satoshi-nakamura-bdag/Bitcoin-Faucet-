@@ -58,6 +58,33 @@ int main(void)
             receiver_secret));
         assert(memcmp(sender_secret, receiver_secret,
                       BTCF_PQ_SHARED_SECRET_SIZE) == 0);
+
+        {
+            uint8_t ed_seed[BTCF_CRYPTO_SEED_SIZE] = {0};
+            uint8_t ed_public[BTCF_CRYPTO_PUBLIC_KEY_SIZE];
+            uint8_t hybrid[BTCF_PQ_HYBRID_SIGNATURE_MAX];
+            size_t hybrid_size = 0u;
+            assert(btcF_ed25519_public_key(ed_seed, ed_public));
+            assert(btcF_hybrid_signature_sign(
+                ed_seed, private_key, private_size,
+                message, sizeof(message) - 1u,
+                hybrid, sizeof(hybrid), &hybrid_size));
+            assert(hybrid_size > BTCF_PQ_HYBRID_HEADER_SIZE);
+            assert(btcF_hybrid_signature_verify(
+                ed_public, public_key, public_size,
+                message, sizeof(message) - 1u, hybrid, hybrid_size));
+            assert(!btcF_hybrid_signature_verify(
+                ed_public, public_key, public_size,
+                altered, sizeof(altered) - 1u, hybrid, hybrid_size));
+            hybrid[10] = 0u;
+            assert(!btcF_hybrid_signature_verify(
+                ed_public, public_key, public_size,
+                message, sizeof(message) - 1u, hybrid, hybrid_size));
+            OPENSSL_cleanse(hybrid, sizeof(hybrid));
+            OPENSSL_cleanse(ed_seed, sizeof(ed_seed));
+            (void)puts("Strict hybrid signature tests passed.");
+        }
+
         OPENSSL_cleanse(kem_private, sizeof(kem_private));
         OPENSSL_cleanse(sender_secret, sizeof(sender_secret));
         OPENSSL_cleanse(receiver_secret, sizeof(receiver_secret));
