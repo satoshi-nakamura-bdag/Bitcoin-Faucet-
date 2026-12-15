@@ -13,11 +13,11 @@ Bitcoin Network is an independent blockchain project exploring **Proof of Networ
 - [Monetary design](docs/ECONOMICS.md)
 - [Proof of Network Participation engineering status](docs/CONSENSUS_STATUS.md)
 - [Transaction encoding and parser](docs/TRANSACTION_ENCODING_V1.md)
-- [Virtual participation accounting units (VFH/VFD)](docs/VIRTUAL_POF_UNITS_V1.md)
+- [Virtual participation accounting units (legacy VFH/VFD engineering names)](docs/VIRTUAL_POF_UNITS_V1.md)
 - [PoNP participation registry and recovery snapshot](docs/POF_PARTICIPATION_REGISTRY_V1.md)
 - [Paid participation devices](docs/PAID_DEVICES.md)
 - [Post-quantum security roadmap](docs/POST_QUANTUM_ROADMAP.md)
-- [Future faucet application specification](docs/FAUCET_APP_SPEC.md)
+- [Future mobile participation application specification](docs/FAUCET_APP_SPEC.md)
 - [AI Marketplace specification](docs/AI_MARKETPLACE_SPEC.md)
 - [Wallet WIF and key-management specification](docs/WALLET_PRIVATE_KEY_FORMAT_V1.md)
 - [UTXO ledger engineering status](docs/UTXO_LEDGER_V1.md)
@@ -79,9 +79,9 @@ Do not use this software to hold funds or expose private keys. Never share a rec
 
 BTC source code and project assets are proprietary, subject to the license-history notice in [LICENSE](LICENSE). Earlier MIT grants are not retroactively revoked. Viewing a public repository does not itself grant a new reuse license. See [the licensing and official-app security policy](docs/PROPRIETARY_LICENSE_AND_OFFICIAL_APP_SECURITY.md).
 
-## Virtual PoNP participation units
+## Virtual network participation units
 
-The approved design introduces Virtual Network Hashrate (VNH/s), Virtual Network Difficulty (VND), and accepted Virtual Shares (VShares) as protocol-accounted participation units. They are intended to inform verifiable block-proposer eligibility and network-node participation assessment. They are virtual accounting units, not physical proof-of-work hashes, do not create extra blocks, and do not grant BFT voting power. Their formulas and numeric parameters remain unset; see [VIRTUAL_POF_UNITS_V1.md](docs/VIRTUAL_POF_UNITS_V1.md).
+The approved design direction uses virtual participation accounting. Existing source modules retain the historical VFH/VFD engineering names; V-SHA256 is the proposed app-side scheduler as protocol-accounted participation units. They are intended to inform verifiable block-proposer eligibility and network-node participation assessment. They are virtual accounting units, not physical proof-of-work hashes, do not create extra blocks, and do not grant BFT voting power. Their formulas and numeric parameters remain unset; see [VIRTUAL_POF_UNITS_V1.md](docs/VIRTUAL_POF_UNITS_V1.md).
 
 
 ## Virtual mining engine: V-SHA256
