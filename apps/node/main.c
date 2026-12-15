@@ -473,7 +473,7 @@ static void *reconnect_peer_worker(void *opaque)
             for (delay = 0u; delay < 5u && running; ++delay) (void)sleep(1u);
             continue;
         }
-        (void)printf("BTCN outbound peer connected: %s\\n", args->target);
+        (void)printf("BTCN outbound peer connected: %s\n", args->target);
         (void)fflush(stdout);
         handle_peer(peer_fd, args->network_magic, &args->local);
         if (running) {
@@ -584,7 +584,7 @@ int main(int argc, char **argv)
     }
 
     if (peers_path != NULL && !load_peer_file(peers_path, peer_targets, &peer_count)) {
-        (void)fprintf(stderr, "Unable to load valid BTCN peers from %s\\n", peers_path);
+        (void)fprintf(stderr, "Unable to load valid BTCN peers from %s\n", peers_path);
         return EXIT_FAILURE;
     }
 
@@ -598,7 +598,7 @@ int main(int argc, char **argv)
         btcF_block_header genesis = btcn_testnet_v1_genesis_header();
         header_store = btcn_header_store_open(headers_path, &genesis);
         if (header_store == NULL) {
-            (void)fprintf(stderr, "Unable to open or validate Testnet header store: %s\\n", headers_path);
+            (void)fprintf(stderr, "Unable to open or validate Testnet header store: %s\n", headers_path);
             return EXIT_FAILURE;
         }
     }
@@ -645,7 +645,7 @@ int main(int argc, char **argv)
 
     for (peer_index = 0u; peer_index < peer_count; ++peer_index) {
         if (!start_reconnect_peer(peer_targets[peer_index], network_magic, &local)) {
-            (void)fprintf(stderr, "Unable to start reconnect worker for %s\\n", peer_targets[peer_index]);
+            (void)fprintf(stderr, "Unable to start reconnect worker for %s\n", peer_targets[peer_index]);
         }
     }
 
