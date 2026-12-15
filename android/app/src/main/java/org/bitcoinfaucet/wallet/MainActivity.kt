@@ -5,400 +5,242 @@ import android.app.AlertDialog
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
-import android.content.Intent
-import android.net.Uri
 import android.os.Bundle
-import android.text.InputType
 import android.view.Gravity
-import android.view.ViewGroup
+import android.view.View
 import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
-import java.io.File
-import java.io.FileInputStream
-import java.io.FileOutputStream
 
 class MainActivity : Activity() {
     companion object {
         init { System.loadLibrary("btcF_wallet") }
-        private const val DEVELOPMENT_ADDRESS_VERSION = 0x42
-        private const val DEVELOPMENT_WIF_VERSION = 0x42
+        private const val DEV_VERSION = 0x42
     }
 
-    private external fun nativeCreateWallet(path: String, passphrase: ByteArray, version: Int): String?
-    private external fun nativeGetAddress(path: String, passphrase: ByteArray, version: Int): String?
-    private external fun nativeChangePassphrase(path: String, oldPassphrase: ByteArray, newPassphrase: ByteArray): Boolean
-    private external fun nativeImportWif(wif: String, path: String, passphrase: ByteArray, wifVersion: Int, addressVersion: Int): String?
-    private external fun nativeExportWif(path: String, passphrase: ByteArray, version: Int): String?
-
-    private lateinit var status: TextView
-    private lateinit var addressView: TextView
-    private lateinit var passphrase: EditText
-    private lateinit var confirmation: EditText
-    private lateinit var newPassphrase: EditText
-    private lateinit var oldPassphrase: EditText
-    private lateinit var wifInput: EditText
-
-    private val walletFile: File by lazy { File(noBackupFilesDir, "btcf-wallet-v1.dat") }
-    private val backupTempFile: File by lazy { File(cacheDir, "btcf-wallet-import.tmp") }
+    private external fun nativeGeneratePrivateKey(version: Int): String?
+    private external fun nativeOpenPrivateKey(wif: String, wifVersion: Int, addressVersion: Int): String?
+    private lateinit var root: LinearLayout
+    private lateinit var currentAddress: String
+    private lateinit var privateKey: String
+    private var p2pStatus = "P2P NOT CONNECTED"
+    private val networkPrefs by lazy { getSharedPreferences("btcn_p2p", Context.MODE_PRIVATE) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        buildScreen()
-        status.text = if (walletFile.exists()) {
-            "An encrypted local wallet exists on this device. Unlock it to view its address."
-        } else {
-            "No local wallet exists yet. Create one to generate a new private key on this device."
-        }
+        currentAddress = ""
+        privateKey = ""
+        showAccessScreen()
     }
 
-    private fun passwordField(hintText: String): EditText = EditText(this).apply {
-        hint = hintText
-        inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
-        isSingleLine = true
+    override fun onDestroy() {
+        BtcnP2PClient.disconnect()
+        super.onDestroy()
     }
 
-    private fun buildScreen() {
-        val root = LinearLayout(this).apply {
+    private fun text(value: String, size: Float = 16f): TextView =
+        TextView(this).apply { text = value; textSize = size; setPadding(0, 8, 0, 8) }
+
+    private fun button(label: String, action: () -> Unit): Button =
+        Button(this).apply { text = label; setOnClickListener { action() } }
+
+    private fun base(title: String, subtitle: String? = null) {
+        root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(28, 28, 28, 28)
+            setPadding(22, 18, 22, 18)
         }
-        val scroll = ScrollView(this)
-        val content = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            layoutParams = ViewGroup.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
-            )
+        val top = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
         }
-        content.addView(TextView(this).apply {
+        top.addView(button("☰") { showSideMenu() }, LinearLayout.LayoutParams(56, -2))
+        top.addView(TextView(this).apply {
             text = "BITCOIN NETWORK"
-            textSize = 13f
-            letterSpacing = 0.18f
+            textSize = 15f
+            letterSpacing = .16f
+            setPadding(12, 8, 0, 8)
         })
-        content.addView(TextView(this).apply {
-            text = "Bitcoin Network Wallet"
-            textSize = 30f
-            setPadding(0, 8, 0, 16)
-        })
-        content.addView(TextView(this).apply {
-            text = "Experimental Bitcoin Network wallet"
-            textSize = 16f
-        })
-        content.addView(TextView(this).apply {
-            text = "IMPORTANT: BTC Mainnet is not launched and its official address and WIF version bytes have not been approved. This build uses address version 0x42 for local development only. Do not send funds to this address."
-            textSize = 14f
-            setPadding(0, 12, 0, 18)
-        })
-        status = TextView(this).apply {
-            textSize = 14f
-            setPadding(0, 8, 0, 12)
-        }
-        content.addView(status)
-        passphrase = passwordField("Wallet passphrase (minimum 12 characters)")
-        confirmation = passwordField("Confirm passphrase")
-        content.addView(passphrase)
-        content.addView(confirmation)
-        content.addView(Button(this).apply {
-            text = "Create encrypted wallet"
-            setOnClickListener { createWallet() }
-        })
-        content.addView(Button(this).apply {
-            text = "Unlock wallet"
-            setOnClickListener { unlockWallet() }
-        })
-        wifInput = EditText(this).apply {
-            hint = "Development WIF import"
-            inputType = InputType.TYPE_CLASS_TEXT
-            isSingleLine = true
-        }
-        content.addView(wifInput)
-        content.addView(Button(this).apply {
-            text = "Import development WIF"
-            setOnClickListener { importWif() }
-        })
-        content.addView(Button(this).apply {
-            text = "Export WIF (private key)"
-            setOnClickListener { exportWif() }
-        })
-        content.addView(Button(this).apply {
-            text = "Export encrypted wallet backup"
-            setOnClickListener { exportBackup() }
-        })
-        content.addView(Button(this).apply {
-            text = "Import encrypted wallet backup"
-            setOnClickListener { importBackup() }
-        })
-
-        addressView = TextView(this).apply {
-            textSize = 14f
-            setTextIsSelectable(true)
-            setPadding(0, 14, 0, 8)
-        }
-        content.addView(addressView)
-        content.addView(Button(this).apply {
-            text = "Copy development address"
-            setOnClickListener {
-                val value = addressView.text.toString()
-                if (value.isNotBlank()) {
-                    val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                    clipboard.setPrimaryClip(ClipData.newPlainText("BTC development address", value))
-                    status.text = "Development address copied. It cannot receive Mainnet BTC."
-                }
-            }
-        })
-
-        content.addView(TextView(this).apply {
-            text = "Change wallet passphrase"
-            textSize = 18f
-            setPadding(0, 24, 0, 6)
-        })
-        oldPassphrase = passwordField("Current passphrase")
-        newPassphrase = passwordField("New passphrase (minimum 12 characters)")
-        content.addView(oldPassphrase)
-        content.addView(newPassphrase)
-        content.addView(Button(this).apply {
-            text = "Change passphrase"
-            setOnClickListener { changePassphrase() }
-        })
-
-        content.addView(TextView(this).apply {
-            text = "Security and current limitations\n• The private key is generated locally and stored in an encrypted app-private file.\n• Android cloud backup is disabled. Export the encrypted backup and keep it and the passphrase separately.\n• WIF import/export uses development prefix 0x42 only; it is not an official BTC WIF prefix. Never share WIF. No recovery phrase is used.\n• This version does not connect to a BTC node and has no balance, send, receive, or transaction history functions.\n• Do not use this development build to store funds."
-            textSize = 13f
-            setPadding(0, 24, 0, 24)
-        })
-        scroll.addView(content)
-        root.addView(scroll, LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.MATCH_PARENT
-        ))
+        root.addView(top)
+        root.addView(text(title, 28f))
+        if (subtitle != null) root.addView(text(subtitle, 14f))
         setContentView(root)
     }
 
-    private fun consume(edit: EditText): ByteArray {
-        val value = edit.text.toString().toByteArray(Charsets.UTF_8)
-        edit.text?.clear()
-        return value
-    }
-
-    private fun clearAllInputs() {
-        passphrase.text?.clear()
-        confirmation.text?.clear()
-        oldPassphrase.text?.clear()
-        newPassphrase.text?.clear()
-        wifInput.text?.clear()
-    }
-
-    private fun createWallet() {
-        val first = consume(passphrase)
-        val second = consume(confirmation)
-        try {
-            if (first.size < 12 || !first.contentEquals(second)) {
-                status.text = "Passphrases must match and contain at least 12 characters."
-                return
-            }
-            if (walletFile.exists()) {
-                status.text = "A wallet file already exists. Unlock it or back it up before replacing anything."
-                return
-            }
-            val address = nativeCreateWallet(walletFile.absolutePath, first, DEVELOPMENT_ADDRESS_VERSION)
-            if (address == null) {
-                status.text = "Wallet creation failed. No wallet was confirmed."
-                addressView.text = ""
-            } else {
-                status.text = "Encrypted wallet created locally. This is a development-only address."
-                addressView.text = address
-            }
-        } finally {
-            first.fill(0)
-            second.fill(0)
-            clearAllInputs()
-        }
-    }
-
-    private fun unlockWallet() {
-        val secret = consume(passphrase)
-        try {
-            if (secret.size < 12) {
-                status.text = "Enter the wallet passphrase (at least 12 characters)."
-                return
-            }
-            val target = if (pendingRestore) backupTempFile else walletFile
-            val address = nativeGetAddress(target.absolutePath, secret, DEVELOPMENT_ADDRESS_VERSION)
-            if (address == null) {
-                status.text = "Unable to unlock wallet. Check the passphrase and wallet file."
-                addressView.text = ""
-            } else {
-                if (pendingRestore) {
-                    if (!backupTempFile.renameTo(walletFile)) {
-                        status.text = "Backup validated, but final import failed. The temporary file remains in app cache."
-                        return
-                    }
-                    pendingRestore = false
-                }
-                status.text = "Wallet unlocked. The address below is development-only."
-                addressView.text = address
-            }
-        } finally {
-            secret.fill(0)
-            clearAllInputs()
-        }
-    }
-
-    private fun importWif() {
-        val wif = wifInput.text.toString().trim()
-        wifInput.text?.clear()
-        val first = consume(passphrase)
-        val second = consume(confirmation)
-        try {
-            if (walletFile.exists()) {
-                status.text = "A wallet already exists. Back it up before importing another key."
-                return
-            }
-            if (wif.isBlank() || first.size < 12 || !first.contentEquals(second)) {
-                status.text = "Enter a valid development WIF and matching passphrases of at least 12 characters."
-                return
-            }
-            val address = nativeImportWif(wif, walletFile.absolutePath, first,
-                DEVELOPMENT_WIF_VERSION, DEVELOPMENT_ADDRESS_VERSION)
-            if (address == null) {
-                status.text = "WIF import failed. Check its format and development version."
-            } else {
-                status.text = "WIF imported and encrypted locally. The address is development-only."
-                addressView.text = address
-            }
-        } finally {
-            first.fill(0)
-            second.fill(0)
-            clearAllInputs()
-        }
-    }
-
-    private fun exportWif() {
-        val secret = consume(passphrase)
-        try {
-            if (secret.size < 12) {
-                status.text = "Enter the wallet passphrase first."
-                return
-            }
-            val wif = nativeExportWif(walletFile.absolutePath, secret, DEVELOPMENT_WIF_VERSION)
-            if (wif == null) {
-                status.text = "Unable to unlock wallet or export WIF."
-                return
-            }
-            AlertDialog.Builder(this)
-                .setTitle("Sensitive private key")
-                .setMessage("This WIF gives full control of the wallet. Anyone who sees or copies it can spend its funds. The 0x42 prefix is development-only, not an official BTC WIF prefix. Continue?")
-                .setNegativeButton("Cancel", null)
-                .setPositiveButton("Reveal WIF") { _, _ -> showWif(wif) }
-                .show()
-        } finally {
-            secret.fill(0)
-            clearAllInputs()
-        }
-    }
-
-    private fun showWif(wif: String) {
-        val panel = LinearLayout(this).apply {
+    private fun addScrollContent(): LinearLayout {
+        val scroll = ScrollView(this)
+        val body = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(32, 12, 32, 8)
+            setPadding(0, 10, 0, 18)
         }
-        panel.addView(TextView(this).apply {
-            text = "Keep this private key offline. Do not send it to anyone."
-            textSize = 14f
-        })
-        panel.addView(TextView(this).apply {
-            text = wif
-            textSize = 14f
-            setTextIsSelectable(true)
-            setPadding(0, 12, 0, 12)
-        })
-        AlertDialog.Builder(this)
-            .setTitle("Development WIF")
-            .setView(panel)
-            .setPositiveButton("Copy WIF") { _, _ ->
-                val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                clipboard.setPrimaryClip(ClipData.newPlainText("BTC development WIF", wif))
-                status.text = "WIF copied. Clear your clipboard after securely saving it."
-            }
-            .setNegativeButton("Close", null)
-            .show()
+        scroll.addView(body)
+        root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
+        return body
     }
 
-    private fun exportBackup() {
-        if (!walletFile.exists()) {
-            status.text = "Create or import a wallet before exporting a backup."
-            return
-        }
-        val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
-            addCategory(Intent.CATEGORY_OPENABLE)
-            type = "application/octet-stream"
-            putExtra(Intent.EXTRA_TITLE, "btcf-wallet-encrypted-backup.dat")
-        }
-        startActivityForResult(intent, 4101)
-    }
-
-    private fun importBackup() {
-        if (walletFile.exists()) {
-            status.text = "A wallet already exists. Export its backup and move it safely before restoring another wallet."
-            return
-        }
-        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
-            addCategory(Intent.CATEGORY_OPENABLE)
-            type = "application/octet-stream"
-        }
-        startActivityForResult(intent, 4102)
-    }
-
-    private var pendingRestore = false
-
-    @Deprecated("Uses the platform document picker for broad Android compatibility.")
-    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
-        super.onActivityResult(requestCode, resultCode, data)
-        if (resultCode != RESULT_OK || data?.data == null) return
-        val uri: Uri = data.data!!
-        try {
-            when (requestCode) {
-                4101 -> {
-                    contentResolver.openOutputStream(uri, "w")?.use { output ->
-                        FileInputStream(walletFile).use { input -> input.copyTo(output) }
-                    } ?: throw IllegalStateException("Unable to open backup destination")
-                    status.text = "Encrypted wallet backup exported. Keep it and the passphrase separately."
-                }
-                4102 -> {
-                    contentResolver.openInputStream(uri)?.use { input ->
-                        FileOutputStream(backupTempFile, false).use { output -> input.copyTo(output) }
-                    } ?: throw IllegalStateException("Unable to open selected backup")
-                    if (backupTempFile.length() != 81L) {
-                        backupTempFile.delete()
-                        throw IllegalArgumentException("Unsupported wallet backup size")
-                    }
-                    pendingRestore = true
-                    status.text = "Backup copied temporarily. Enter its passphrase above, then tap Unlock wallet to validate and import it."
-                }
-            }
-        } catch (error: Exception) {
-            status.text = "Backup operation failed: " + (error.message ?: "unknown error")
-        }
-    }
-
-    private fun changePassphrase() {
-        val old = consume(oldPassphrase)
-        val fresh = consume(newPassphrase)
-        try {
-            if (old.size < 12 || fresh.size < 12) {
-                status.text = "Both passphrases must contain at least 12 characters."
-                return
-            }
-            status.text = if (nativeChangePassphrase(walletFile.absolutePath, old, fresh)) {
-                "Wallet passphrase changed successfully."
+    private fun showAccessScreen() {
+        base("Bitcoin Network Wallet", "Development build only. Do not use this build to store real funds.")
+        val body = addScrollContent()
+        body.addView(button("GENERATE PRIVATE KEY") {
+            val generated = nativeGeneratePrivateKey(DEV_VERSION)
+            if (generated == null) {
+                showMessage("Key generation failed.")
             } else {
-                "Passphrase change failed. The previous wallet file should remain intact."
+                privateKey = generated
+                val input = body.findViewWithTag<EditText>("private_key")
+                input?.setText(generated)
+                showMessage("A development private key was generated. Keep it offline and never share it.")
             }
-        } finally {
-            old.fill(0)
-            fresh.fill(0)
-            clearAllInputs()
+        })
+        val keyInput = EditText(this).apply {
+            hint = "Enter private key (WIF)"
+            isSingleLine = true
+            tag = "private_key"
+            setPadding(0, 18, 0, 18)
         }
+        body.addView(keyInput)
+        body.addView(button("OPEN WALLET") {
+            val key = keyInput.text.toString().trim()
+            if (key.isEmpty()) {
+                showMessage("Enter a private key first.")
+            } else {
+                val address = nativeOpenPrivateKey(key, DEV_VERSION, DEV_VERSION)
+                if (address == null) showMessage("Invalid development private key.")
+                else {
+                    privateKey = key
+                    currentAddress = address
+                    showDashboard()
+                }
+            }
+        })
+        body.addView(text("This development build has no node connection. Balance, transfers and network receipts are not active.", 14f))
+    }
+
+    private fun showDashboard() {
+        base("Wallet", "Your Bitcoin Network account")
+        val body = addScrollContent()
+        body.addView(text("TOTAL BALANCE", 13f))
+        body.addView(text("Unavailable", 34f))
+        body.addView(text("Node connection required. No real BTCN balance is being reported.", 14f))
+        body.addView(button("SEND") { showSend() })
+        body.addView(button("RECEIVE") { showReceive() })
+        body.addView(text("WALLET ADDRESS", 13f))
+        body.addView(text(currentAddress, 14f))
+        body.addView(button("COPY ADDRESS") { copyText("Bitcoin Network address", currentAddress) })
+        body.addView(text("NETWORK CONNECTION", 13f))
+        body.addView(text(p2pStatus, 14f))
+        body.addView(button("CONNECT TO P2P PEER") { showP2PConnectDialog() })
+        body.addView(button("DISCONNECT") { BtcnP2PClient.disconnect(); p2pStatus = "P2P NOT CONNECTED"; showDashboard() })
+    }
+
+
+
+    private fun showP2PConnectDialog() {
+        val form = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(24, 8, 24, 0) }
+        fun field(key: String, hintText: String, numeric: Boolean = false): EditText {
+            val input = EditText(this).apply {
+                hint = hintText
+                isSingleLine = true
+                setText(networkPrefs.getString(key, ""))
+                if (numeric) inputType = 2
+            }
+            form.addView(input)
+            return input
+        }
+        form.addView(text("Direct peer connection. Network magic, chain ID and genesis hash must match the node exactly.", 13f))
+        val host = field("host", "Peer host or IP")
+        val port = field("port", "P2P port", true)
+        val magic = field("magic", "Network magic — 8 hex characters")
+        val chain = field("chain", "Chain ID — 64 hex characters")
+        val genesis = field("genesis", "Genesis hash — 64 hex characters")
+        AlertDialog.Builder(this).setTitle("Connect to BTCN Peer").setView(form)
+            .setNegativeButton("CANCEL", null)
+            .setPositiveButton("CONNECT") { _, _ ->
+                val h = host.text.toString().trim()
+                val p = port.text.toString().trim().toIntOrNull() ?: 0
+                val m = magic.text.toString().trim()
+                val c = chain.text.toString().trim()
+                val g = genesis.text.toString().trim()
+                networkPrefs.edit().putString("host", h).putString("port", port.text.toString().trim())
+                    .putString("magic", m).putString("chain", c).putString("genesis", g).apply()
+                p2pStatus = "P2P CONNECTING…"
+                showDashboard()
+                BtcnP2PClient.connect(h, p, m, c, g) { status ->
+                    runOnUiThread {
+                        p2pStatus = status
+                        if (currentAddress.isNotBlank()) showDashboard()
+                    }
+                }
+            }.show()
+    }
+
+    private fun showSend() {
+        base("Send", "Transfer BTCN to another Bitcoin Network address")
+        val body = addScrollContent()
+        val recipient = EditText(this).apply { hint = "Recipient address"; isSingleLine = true }
+        val amount = EditText(this).apply { hint = "Amount (BTCN)"; inputType = 8194 }
+        body.addView(text("RECIPIENT ADDRESS"))
+        body.addView(recipient)
+        body.addView(text("AMOUNT"))
+        body.addView(amount)
+        body.addView(text("Sending is unavailable until a verified Bitcoin Network node and transaction broadcast service are connected.", 14f))
+        body.addView(button("BACK TO WALLET") { showDashboard() })
+    }
+
+    private fun showReceive() {
+        base("Receive", "Share this address to receive BTCN")
+        val body = addScrollContent()
+        body.addView(text("YOUR RECEIVING ADDRESS"))
+        body.addView(text(currentAddress, 16f))
+        body.addView(button("COPY ADDRESS") { copyText("Bitcoin Network address", currentAddress) })
+        body.addView(text("Receiving will become active when the wallet is connected to the Bitcoin Network. Do not send real funds to this development address.", 14f))
+        body.addView(button("BACK TO WALLET") { showDashboard() })
+    }
+
+    private fun showSettings() {
+        base("Settings", "Bitcoin Network Wallet preferences")
+        val body = addScrollContent()
+        body.addView(text("NETWORK"))
+        body.addView(text("Bitcoin Network — development environment"))
+        body.addView(text("Connection: $p2pStatus"))
+        body.addView(button("CONFIGURE / CONNECT P2P PEER") { showP2PConnectDialog() })
+        body.addView(text("Direct TCP only. No central server is used. Enter the exact network identity supplied by your BTCN node operator.", 14f))
+        body.addView(text("ADDRESS FORMAT"))
+        body.addView(text("Current development address encoding is temporary. The dedicated BTCN mainnet address prefix and checksum specification must be finalized before mainnet use.", 14f))
+        body.addView(text("SECURITY"))
+        body.addView(text("Never share your private key. This build does not encrypt or persist the key as a production wallet.", 14f))
+        body.addView(button("BACK TO WALLET") { showDashboard() })
+    }
+
+    private fun showSideMenu() {
+        val menu = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(24, 24, 24, 24)
+        }
+        val dialog = AlertDialog.Builder(this).setView(menu).create()
+        menu.addView(text("BITCOIN NETWORK", 18f))
+        listOf(
+            "Wallet" to { showDashboard() },
+            "Send" to { showSend() },
+            "Receive" to { showReceive() },
+            "Settings" to { showSettings() },
+            "Lock wallet" to { currentAddress = ""; privateKey = ""; showAccessScreen() }
+        ).forEach { (label, action) ->
+            menu.addView(button(label) { dialog.dismiss(); action() })
+        }
+        dialog.show()
+    }
+
+
+    private fun copyText(label: String, value: String) {
+        if (value.isBlank()) return
+        val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+        clipboard.setPrimaryClip(ClipData.newPlainText(label, value))
+        showMessage("$label copied.")
+    }
+
+    private fun showMessage(message: String) {
+        AlertDialog.Builder(this).setMessage(message).setPositiveButton("OK", null).show()
     }
 }

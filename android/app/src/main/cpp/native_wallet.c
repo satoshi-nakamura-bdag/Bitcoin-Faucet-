@@ -142,3 +142,49 @@ Java_org_bitcoinfaucet_wallet_MainActivity_nativeExportWif(
     (*env)->ReleaseStringUTFChars(env, path, path_utf);
     return result;
 }
+
+
+JNIEXPORT jstring JNICALL
+Java_org_bitcoinfaucet_wallet_MainActivity_nativeGeneratePrivateKey(
+    JNIEnv *env, jobject self, jint version) {
+    uint8_t private_key[32] = {0};
+    char wif[BTCF_WIF_BUFFER_SIZE] = {0};
+    jstring result = NULL;
+    (void)self;
+    if (version < 0 || version > 255) return NULL;
+    if (btcF_secp256k1_generate_private_key(private_key) &&
+        btcF_wif_encode(private_key, (uint8_t)version, wif, sizeof(wif))) {
+        result = (*env)->NewStringUTF(env, wif);
+    }
+    OPENSSL_cleanse(private_key, sizeof(private_key));
+    OPENSSL_cleanse(wif, sizeof(wif));
+    return result;
+}
+
+JNIEXPORT jstring JNICALL
+Java_org_bitcoinfaucet_wallet_MainActivity_nativeOpenPrivateKey(
+    JNIEnv *env, jobject self, jstring wif, jint wif_version,
+    jint address_version) {
+    uint8_t private_key[32] = {0};
+    uint8_t public_key[BTCF_SECP256K1_COMPRESSED_PUBLIC_KEY_SIZE] = {0};
+    char address[BTCF_ADDRESS_BUFFER_SIZE] = {0};
+    const char *wif_utf = NULL;
+    jstring result = NULL;
+    (void)self;
+    if (wif == NULL || wif_version < 0 || wif_version > 255 ||
+        address_version < 0 || address_version > 255) return NULL;
+    wif_utf = (*env)->GetStringUTFChars(env, wif, NULL);
+    if (wif_utf == NULL) goto done;
+    if (btcF_wif_decode(wif_utf, (uint8_t)wif_version, private_key) &&
+        btcF_secp256k1_public_key(private_key, public_key) &&
+        btcF_address_from_public_key(public_key, (uint8_t)address_version,
+                                      address, sizeof(address))) {
+        result = (*env)->NewStringUTF(env, address);
+    }
+done:
+    if (wif_utf != NULL) (*env)->ReleaseStringUTFChars(env, wif, wif_utf);
+    OPENSSL_cleanse(private_key, sizeof(private_key));
+    OPENSSL_cleanse(public_key, sizeof(public_key));
+    OPENSSL_cleanse(address, sizeof(address));
+    return result;
+}

@@ -3,17 +3,50 @@
 ## Approved product direction
 
 Bitcoin Network supports an optional catalogue of virtual participation devices.
-Users may purchase device entitlements with **BTC** or **USDT**. An active,
-verified entitlement increases a participant's bounded participation weight,
-which can improve that participant's relative share of an eligible reward
-distribution.
+Users may purchase device entitlements with **BTC** or **USDT** only after the
+payment networks, custody, confirmation, refund, and entitlement-verification
+rules have been finalized and reviewed.
 
-A purchase is not a purchase of BTC, a guaranteed return, a guaranteed reward,
-or a right to create blocks.
+An active, verified paid-device entitlement may increase a participant's
+bounded virtual participation weight. It does not purchase BTC, a guaranteed
+return, a guaranteed reward, a guaranteed block, or a right to create blocks.
+
+## Free device policy
+
+Every account may use one free participation device. The free device is
+limited to **at most one successfully attributed block in each rolling
+24-hour period per account**. The 24-hour interval is measured by canonical
+network/consensus time and accepted chain state, never by the phone's local
+clock. The cooldown is enforced by validating nodes and is replay-protected.
+
+This is an eligibility/attribution limit, not a promise that the account will
+produce a block every 24 hours. Block production remains subject to the
+network-wide schedule, verifiable proposer selection, block validation, and
+BFT finality. The free device cannot create an extra block or bypass consensus.
+The exact canonical timestamp/height rule and account anti-Sybil credential
+remain protocol parameters to be specified before activation.
+
+## Paid device profiles and virtual power
+
+The application may present several paid device models with different
+published virtual participation power levels, visually inspired by real
+ASIC/mining hardware. Each model must clearly distinguish its **virtual
+VFH/s or participation weight** from physical SHA-256 hashrate. The UI may
+show a real-hardware-style comparison as an explicitly illustrative display,
+but must not claim the phone or virtual device performs the displayed number
+of SHA-256 hashes per second.
+
+Paid-device power may affect only a bounded, deterministic PoNP participation
+weight or reward-share calculation after that formula is approved and
+implemented. It must not grant BFT voting power, validator status, proposer
+authority, guaranteed blocks, or guaranteed rewards. Purchasing a device must
+not create synthetic verified events or bypass eligibility, replay protection,
+or anti-Sybil controls.
 
 ## Consensus boundaries
 
 - The target block interval is 5 minutes (an average target of 288 blocks/day).
+- Free-device cooldown does not alter the network-wide block interval.
 - Paid devices do not increase the network block rate or create extra blocks.
 - Paid devices do not grant validator status, proposer authority, voting power,
   finality control, or permission to mint.
@@ -35,7 +68,8 @@ economic promise. Higher catalogue tiers, including any proposed 5x, 10x, or
 20x weights, are not approved or implemented. Device catalogue tiers, prices,
 entitlement duration, per-account limits, renewal rules, refund handling, and
 final multipliers must be published and ratified before any sale or consensus
-activation.
+activation. The free-device 24-hour rule does not approve any paid-device
+multiplier or price.
 
 The multiplier affects only the participant's weight in a future deterministic
 reward-share calculation. It does not increase the total reward budget. The
@@ -47,8 +81,7 @@ accounting remain protocol specification work.
 BTC and USDT are the approved payment options. The exact USDT network(s),
 confirmation thresholds, BTC confirmation policy, payment address custody,
 underpayment/overpayment handling, refunds, and treasury controls are not yet
-selected. Do not accept production payments until these are specified and
-independently reviewed.
+selected. Do not accept production payments until these are specified.
 
 A payment processor or backend may observe deposits, but a single backend must
 not be able to mint BTC or unilaterally alter consensus state. Entitlements
@@ -60,6 +93,8 @@ embedded in the mobile application.
 
 Before launch, specify and test:
 - Sybil resistance that does not rely only on a spoofable device identifier.
+- How one account is bound to one free-device cooldown without exposing
+  unnecessary personal information.
 - Per-account and per-epoch weight caps.
 - Device transfer, account recovery, expiration, and revocation semantics.
 - Duplicate payment detection and chain-reorganization handling.
@@ -72,13 +107,15 @@ Before launch, specify and test:
 The current C module only validates and calculates a bounded effective
 participation weight. It does not process payments, issue entitlements, select
 block proposers, validate claims, distribute rewards, or implement consensus.
-Those features remain unimplemented and must not be advertised as operational.
+The free-device 24-hour policy is an approved product rule in this document,
+not yet an enforced consensus rule. Those features remain unimplemented and
+must not be advertised as operational.
 
 ## Signed entitlement verifier scaffold
 
-The C core now includes a canonical, domain-separated Ed25519 signature
-verification primitive for device entitlement records. Its signed payload binds
-the chain ID, unique entitlement ID, participant ID, product ID, payment
+The C core includes a canonical, domain-separated Ed25519 signature
+verification primitive for device entitlement records. Its signed payload
+binds the chain ID, unique entitlement ID, participant ID, product ID, payment
 reference, activation epoch, expiry epoch, revocation version, and multiplier.
 Integer fields use fixed-width little-endian encoding.
 

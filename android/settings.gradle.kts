@@ -12,5 +12,5 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "BitcoinNetworkWallet"
-include(":app")
+rootProject.name = "BitcoinNetwork"
+include(":app", ":miner")

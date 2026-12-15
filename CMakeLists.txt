@@ -5,7 +5,8 @@ set(CMAKE_C_STANDARD 11)
 set(CMAKE_C_STANDARD_REQUIRED ON)
 set(CMAKE_C_EXTENSIONS OFF)
 
-find_package(OpenSSL REQUIRED COMPONENTS Crypto)
+find_package(OpenSSL REQUIRED COMPONENTS Crypto SSL)
+find_package(Threads REQUIRED)
 
 add_library(btcF_core
     src/supply.c
@@ -34,6 +35,11 @@ add_library(btcF_core
     src/bft.c
     src/bft_hybrid.c
     src/pof_participation.c
+    src/btcn_participation_event_v2.c
+    src/btcn_p2p_sync_v2.c
+    src/btcn_peer_discovery_v1.c
+    src/btcn_bft_commit.c
+    src/btcn_header_store.c
 )
 target_include_directories(btcF_core PUBLIC include)
 target_link_libraries(btcF_core PUBLIC OpenSSL::Crypto)
@@ -245,3 +251,60 @@ if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
     target_compile_options(btcF_p2p_session_tests PRIVATE -Wall -Wextra -Wpedantic -Werror)
 endif()
 add_test(NAME p2p_session_lifecycle COMMAND btcF_p2p_session_tests)
+
+add_executable(btcn_protocol_identity_v2_tests tests/test_btcn_protocol_identity_v2.c)
+target_include_directories(btcn_protocol_identity_v2_tests PRIVATE include)
+if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
+    target_compile_options(btcn_protocol_identity_v2_tests PRIVATE -Wall -Wextra -Wpedantic -Werror)
+endif()
+add_test(NAME btcn_protocol_identity_v2 COMMAND btcn_protocol_identity_v2_tests)
+
+add_executable(btcn_p2p_sync_v2_tests tests/test_btcn_p2p_sync_v2.c)
+target_link_libraries(btcn_p2p_sync_v2_tests PRIVATE btcF_core)
+if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
+    target_compile_options(btcn_p2p_sync_v2_tests PRIVATE -Wall -Wextra -Wpedantic -Werror)
+endif()
+add_test(NAME btcn_p2p_getheaders_v2_codec COMMAND btcn_p2p_sync_v2_tests)
+
+add_executable(btcn_peer_discovery_v1_tests tests/test_btcn_peer_discovery_v1.c)
+target_link_libraries(btcn_peer_discovery_v1_tests PRIVATE btcF_core)
+if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
+    target_compile_options(btcn_peer_discovery_v1_tests PRIVATE -Wall -Wextra -Wpedantic -Werror)
+endif()
+add_test(NAME btcn_peer_discovery_v1_codec COMMAND btcn_peer_discovery_v1_tests)
+
+add_executable(btcn_participation_event_v2_tests tests/test_btcn_participation_event_v2.c)
+target_link_libraries(btcn_participation_event_v2_tests PRIVATE btcF_core)
+if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
+    target_compile_options(btcn_participation_event_v2_tests PRIVATE -Wall -Wextra -Wpedantic -Werror)
+endif()
+add_test(NAME btcn_v2_participation_event_commitment COMMAND btcn_participation_event_v2_tests)
+
+
+add_executable(btcn_node apps/node/main.c)
+target_link_libraries(btcn_node PRIVATE btcF_core OpenSSL::SSL Threads::Threads)
+if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
+    target_compile_options(btcn_node PRIVATE -Wall -Wextra -Wpedantic -Werror)
+endif()
+
+add_test(
+    NAME btcn_three_node_transport_smoke
+    COMMAND sh ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_btcn_three_node_transport.sh $<TARGET_FILE:btcn_node>
+)
+set_tests_properties(btcn_three_node_transport_smoke PROPERTIES TIMEOUT 45)
+
+
+add_executable(btcn_bft_commit_tests tests/test_btcn_bft_commit.c)
+target_link_libraries(btcn_bft_commit_tests PRIVATE btcF_core)
+if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
+    target_compile_options(btcn_bft_commit_tests PRIVATE -Wall -Wextra -Wpedantic -Werror)
+endif()
+add_test(NAME btcn_bft_commit_gate COMMAND btcn_bft_commit_tests)
+# Keep the commit-gate and three-node TLS smoke tests in the strict-C11 CI matrix.
+
+add_executable(btcn_header_store_tests tests/test_btcn_header_store.c)
+target_link_libraries(btcn_header_store_tests PRIVATE btcF_core)
+if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
+    target_compile_options(btcn_header_store_tests PRIVATE -Wall -Wextra -Wpedantic -Werror)
+endif()
+add_test(NAME btcn_header_store_persistence COMMAND btcn_header_store_tests)

@@ -1,0 +1,52 @@
+name: BTCN P2P Testnet Bootstrap
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, 'protocol/btcn-v2-foundation']
+    paths:
+      - "apps/node/**"
+      - "include/**"
+      - "src/**"
+      - "tests/test_btcn_three_node_transport.sh"
+      - "CMakeLists.txt"
+      - ".github/workflows/testnet-bootstrap.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  three-node-bootstrap:
+    name: Three-node P2P bootstrap (not consensus Testnet)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download source archive
+        run: |
+          curl --fail --location --retry 3 \
+            https://codeload.github.com/satoshi-nakamura-bdag/Bitcoin-Network/tar.gz/refs/heads/protocol/btcn-v2-foundation \
+            --output source.tar.gz
+          tar -xzf source.tar.gz --strip-components=1
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes cmake ninja-build libssl-dev
+
+      - name: Configure
+        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug
+
+      - name: Build node and protocol tests
+        run: cmake --build build --parallel 2
+
+      - name: Run complete CTest suite including three-node P2P smoke
+        run: ctest --test-dir build --output-on-failure
+
+      - name: Upload diagnostic logs on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: btcn-p2p-testnet-bootstrap-diagnostics
+          path: |
+            build/Testing/Temporary/LastTest.log
+          if-no-files-found: ignore
+          retention-days: 14

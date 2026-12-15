@@ -1,8 +1,9 @@
 name: C CI
 
 on:
+  workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, 'protocol/btcn-v2-foundation']
   pull_request:
     branches: [main]
 
@@ -50,7 +51,7 @@ jobs:
             -DCMAKE_EXE_LINKER_FLAGS="${{ matrix.linker_flags }}"
       - name: Build
         working-directory: source
-        run: cmake --build build --parallel 2
+        run: cmake --build build --parallel 3
       - name: Test
         working-directory: source
         env:

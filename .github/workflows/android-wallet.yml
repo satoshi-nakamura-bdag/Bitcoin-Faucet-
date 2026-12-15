@@ -1,11 +1,12 @@
-name: Bitcoin Network Android Wallet APK
+name: Bitcoin Network Android Applications
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'protocol/btcn-v2-foundation']
     paths:
       - "android/**"
-      - "src/wallet.c"
+      - "src/**"
+      - "include/**"
       - "src/wallet_keys.c"
       - "include/btcF_wallet.h"
       - "include/btcF_wallet_keys.h"
@@ -72,10 +73,47 @@ jobs:
           file android/app/build/outputs/apk/debug/app-debug.apk
           sha256sum android/app/build/outputs/apk/debug/app-debug.apk
 
-      - name: Upload debug APK
+      - name: Upload wallet debug APK
         uses: actions/upload-artifact@v4
         with:
-          name: BTC-Android-Wallet-arm64-debug
+          name: Bitcoin-Network-Wallet-arm64-debug
           path: source/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 30
+
+  build-miner-arm64-apk:
+    name: Build Bitcoin Network Miner arm64 APK
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download source
+        run: |
+          curl --fail --location --retry 3 "https://codeload.github.com/${GITHUB_REPOSITORY}/tar.gz/${GITHUB_SHA}" --output source.tar.gz
+          mkdir source && tar -xzf source.tar.gz --strip-components=1 -C source
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: "platform-tools platforms;android-35 build-tools;35.0.0"
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+      - name: Build miner debug APK
+        working-directory: source/android
+        run: gradle --no-daemon :miner:assembleDebug
+      - name: Verify miner APK
+        working-directory: source
+        run: |
+          test -s android/miner/build/outputs/apk/debug/miner-debug.apk
+          sha256sum android/miner/build/outputs/apk/debug/miner-debug.apk
+      - name: Upload miner debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Bitcoin-Network-Miner-arm64-debug
+          path: source/android/miner/build/outputs/apk/debug/miner-debug.apk
           if-no-files-found: error
           retention-days: 30
