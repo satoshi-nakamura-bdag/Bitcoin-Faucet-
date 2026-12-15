@@ -14,6 +14,7 @@ add_library(btcF_core
     src/device_entitlement.c
     src/amount.c
     src/block.c
+    src/block_v1.c
     src/merkle.c
     src/crypto.c
     src/post_quantum.c
@@ -84,6 +85,13 @@ if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
     target_compile_options(btcF_block_tests PRIVATE -Wall -Wextra -Wpedantic -Werror)
 endif()
 add_test(NAME block_header_invariants COMMAND btcF_block_tests)
+
+add_executable(btcF_block_v1_tests tests/test_block_v1.c)
+target_link_libraries(btcF_block_v1_tests PRIVATE btcF_core)
+if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
+    target_compile_options(btcF_block_v1_tests PRIVATE -Wall -Wextra -Wpedantic -Werror)
+endif()
+add_test(NAME full_block_v1_envelope COMMAND btcF_block_v1_tests)
 
 add_executable(btcF_merkle_tests tests/test_merkle.c)
 target_link_libraries(btcF_merkle_tests PRIVATE btcF_core)
