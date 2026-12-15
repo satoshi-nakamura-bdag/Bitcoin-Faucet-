@@ -22,6 +22,8 @@ class MainActivity : Activity() {
     private lateinit var content: LinearLayout
     private lateinit var connectionButton: Button
     private var connected = false
+    private var p2pStatus = "P2P NOT CONNECTED"
+    private val networkPrefs by lazy { getSharedPreferences("btcn_p2p", Context.MODE_PRIVATE) }
     private var selectedDevice = "BTCN STARTER"
     private val executor = Executors.newSingleThreadExecutor()
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -34,6 +36,7 @@ class MainActivity : Activity() {
     }
 
     override fun onDestroy() {
+        BtcnP2PClient.disconnect()
         executor.shutdownNow()
         super.onDestroy()
     }
@@ -71,7 +74,7 @@ class MainActivity : Activity() {
         root.addView(label("BITCOIN NETWORK", 13f, true))
         root.addView(label("MINER", 30f, true))
         root.addView(label("Proof of Network Participation • V-SHA256"))
-        connectionButton = action("🔴 P2P NOT CONNECTED") { showNetworkSettings() }
+        connectionButton = action(if (connected) "🟢 P2P CONNECTED" else "🔴 P2P NOT CONNECTED") { showNetworkSettings() }
         connectionButton.setBackgroundColor(if (connected) 0xFF16834A.toInt() else 0xFFB3261E.toInt())
         connectionButton.setTextColor(0xFFFFFFFF.toInt())
         root.addView(connectionButton)
@@ -80,7 +83,7 @@ class MainActivity : Activity() {
         scroll.addView(content)
         root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
 
-        panel("P2P NETWORK", "Direct peer-to-peer connection is not integrated yet. This app does not depend on a central server.") { showNetworkSettings() }
+        panel("P2P NETWORK", p2pStatus) { showNetworkSettings() }
         panel("REWARD WALLET ADDRESS", if (rewardAddress.isBlank()) "No reward address set. Mining rewards cannot be assigned until an address is entered." else rewardAddress) { showRewardWallet() }
         panel("PARTICIPATION ENGINE", "V-SHA256 is a virtual participation scheduler, not physical SHA-256 proof-of-work. Live participation remains disabled until consensus verification and reward accounting are activated.")
         panel("DEVICE CATALOGUE", "Selected: $selectedDevice\nFree and paid virtual device profiles.",) { showDevices() }
@@ -114,9 +117,48 @@ class MainActivity : Activity() {
             }.show()
     }
 
+
     private fun showNetworkSettings() {
-        showInfo("Bitcoin Network uses direct P2P connections between nodes and applications. The Miner currently has no P2P client handshake, so it must remain disconnected. No HTTPS health server or central server is required.")
+        val form = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(24, 8, 24, 0) }
+        fun field(key: String, hintText: String, numeric: Boolean = false): EditText {
+            val input = EditText(this).apply {
+                hint = hintText
+                isSingleLine = true
+                setText(networkPrefs.getString(key, ""))
+                if (numeric) inputType = 2
+            }
+            form.addView(input)
+            return input
+        }
+        form.addView(label("Direct TCP peer connection. No central server. Network identity must match the node.", 13f))
+        val host = field("host", "Peer host or IP")
+        val port = field("port", "P2P port", true)
+        val magic = field("magic", "Network magic — 8 hex characters")
+        val chain = field("chain", "Chain ID — 64 hex characters")
+        val genesis = field("genesis", "Genesis hash — 64 hex characters")
+        AlertDialog.Builder(this).setTitle("Connect to BTCN Peer").setView(form)
+            .setNegativeButton("CANCEL", null)
+            .setPositiveButton("CONNECT") { _, _ ->
+                val h = host.text.toString().trim()
+                val p = port.text.toString().trim().toIntOrNull() ?: 0
+                val m = magic.text.toString().trim()
+                val c = chain.text.toString().trim()
+                val g = genesis.text.toString().trim()
+                networkPrefs.edit().putString("host", h).putString("port", port.text.toString().trim())
+                    .putString("magic", m).putString("chain", c).putString("genesis", g).apply()
+                connected = false
+                p2pStatus = "P2P CONNECTING…"
+                renderDashboard()
+                BtcnP2PClient.connect(h, p, m, c, g) { status ->
+                    mainHandler.post {
+                        p2pStatus = status
+                        connected = status.startsWith("CONNECTED")
+                        renderDashboard()
+                    }
+                }
+            }.show()
     }
+
 
     private fun showDevices() {
         val names = arrayOf("BTCN STARTER — FREE", "BTCN ASIC S1 — PAID PROFILE", "BTCN ASIC S3 — PAID PROFILE", "BTCN ASIC S5 — PAID PROFILE", "BTCN ASIC X — ENTERPRISE")
