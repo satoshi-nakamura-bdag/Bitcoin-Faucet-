@@ -49,6 +49,16 @@ bool btcF_p2p_receive_frame_fd(
     const uint8_t **payload,
     size_t *payload_size);
 
+/* Send an 8-byte little-endian ping nonce and require a matching pong.
+ * The caller supplies a connected blocking socket and frame storage.
+ */
+bool btcF_p2p_ping_fd(
+    int socket_fd,
+    const uint8_t network_magic[BTCF_P2P_MAGIC_SIZE],
+    uint64_t nonce,
+    uint8_t *frame_buffer,
+    size_t frame_buffer_size);
+
 bool btcF_p2p_frame_decode(
     const uint8_t network_magic[BTCF_P2P_MAGIC_SIZE],
     const uint8_t *frame,
