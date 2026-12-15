@@ -8,6 +8,7 @@ static int seed_store(const char *path)
 {
     btcF_block_header genesis = btcn_testnet_v1_genesis_header();
     btcF_block_header child;
+    btcF_block_header parent;
     uint8_t parent_hash[BTCF_BLOCK_HASH_SIZE];
     btcn_header_store *store = btcn_header_store_open(path, &genesis);
     unsigned int index;
@@ -17,28 +18,17 @@ static int seed_store(const char *path)
         btcn_header_store_close(store);
         return 0;
     }
-    child = genesis;
     for (index = 1u; index <= 2u; ++index) {
+        if (!btcn_header_store_get(store, index - 1u, &parent) ||
+            !btcF_block_header_hash(&parent, parent_hash)) {
+            btcn_header_store_close(store);
+            return 0;
+        }
         memset(&child, 0, sizeof(child));
         child.version = BTCF_BLOCK_HEADER_V1_VERSION;
         child.height = index;
         child.timestamp = genesis.timestamp + index;
-        if (!btcF_block_header_hash(index == 1u ? &genesis : &child,
-                                    parent_hash)) {
-            btcn_header_store_close(store);
-            return 0;
-        }
-        if (index == 1u) {
-            memcpy(child.previous_block_hash, parent_hash, sizeof(parent_hash));
-        } else {
-            btcF_block_header previous;
-            if (!btcn_header_store_get(store, index - 1u, &previous) ||
-                !btcF_block_header_hash(&previous, parent_hash)) {
-                btcn_header_store_close(store);
-                return 0;
-            }
-            memcpy(child.previous_block_hash, parent_hash, sizeof(parent_hash));
-        }
+        memcpy(child.previous_block_hash, parent_hash, sizeof(parent_hash));
         if (!btcn_header_store_append(store, &child)) {
             btcn_header_store_close(store);
             return 0;
