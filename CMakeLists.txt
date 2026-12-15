@@ -260,3 +260,10 @@ if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
     target_compile_options(btcn_participation_event_v2_tests PRIVATE -Wall -Wextra -Wpedantic -Werror)
 endif()
 add_test(NAME btcn_v2_participation_event_commitment COMMAND btcn_participation_event_v2_tests)
+
+
+add_executable(btcn_node apps/node/main.c)
+target_link_libraries(btcn_node PRIVATE btcF_core)
+if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
+    target_compile_options(btcn_node PRIVATE -Wall -Wextra -Wpedantic -Werror)
+endif()
