@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(bitcoin_faucet VERSION 0.1.0 LANGUAGES C)
+project(bitcoin_network VERSION 0.2.0 LANGUAGES C)
 
 set(CMAKE_C_STANDARD 11)
 set(CMAKE_C_STANDARD_REQUIRED ON)
@@ -7,7 +7,7 @@ set(CMAKE_C_EXTENSIONS OFF)
 
 find_package(OpenSSL REQUIRED COMPONENTS Crypto)
 
-add_library(bnet_core
+add_library(btcn_core
     src/supply.c
     src/device.c
     src/device_entitlement.c
@@ -35,7 +35,7 @@ add_library(bnet_core
     src/bft_hybrid.c
     src/ponp_participation.c
 )
-target_include_directories(bnet_core PUBLIC include)
+target_include_directories(btcn_core PUBLIC include)
 target_link_libraries(bnet_core PUBLIC OpenSSL::Crypto)
 
 if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
