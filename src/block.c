@@ -95,14 +95,23 @@ bool btcF_block_header_hash(
     EVP_MD_CTX *context;
     bool success = false;
 
-    if (output_hash == NULL ||
-        !btcF_block_header_serialize(
+    if (output_hash == NULL) {
+        return false;
+    }
+    memset(output_hash, 0, BTCF_BLOCK_HASH_SIZE);
+    memset(serialized, 0, sizeof(serialized));
+    memset(first_hash, 0, sizeof(first_hash));
+    if (!btcF_block_header_serialize(
             header, serialized, sizeof(serialized))) {
+        OPENSSL_cleanse(serialized, sizeof(serialized));
+        OPENSSL_cleanse(first_hash, sizeof(first_hash));
         return false;
     }
 
     context = EVP_MD_CTX_new();
     if (context == NULL) {
+        OPENSSL_cleanse(serialized, sizeof(serialized));
+        OPENSSL_cleanse(first_hash, sizeof(first_hash));
         return false;
     }
 
@@ -118,6 +127,10 @@ bool btcF_block_header_hash(
     }
 
     EVP_MD_CTX_free(context);
+    if (!success) {
+        OPENSSL_cleanse(output_hash, BTCF_BLOCK_HASH_SIZE);
+    }
+    OPENSSL_cleanse(serialized, sizeof(serialized));
     OPENSSL_cleanse(first_hash, sizeof(first_hash));
     return success;
 }
