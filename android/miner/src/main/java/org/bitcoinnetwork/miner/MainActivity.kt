@@ -21,16 +21,22 @@ import java.util.concurrent.Executors
 class MainActivity : Activity() {
     private lateinit var content: LinearLayout
     private var connected = false
-    private val p2pStatus = "PEER DISCOVERY NOT AVAILABLE — TESTNET SEEDS NOT DEPLOYED"
-    private var selectedDevice = "BTCN STARTER"
+    private var p2pStatus = "NOT CONNECTED — configure a BTCN node peer"
+    private val networkMagic = "42544354"
+    private val chainId = "50ab5b32f3d1cdb39f02cb88dd2514f532e0803ef4a524ca22f1df37ea2a4ea9"
+    private val genesisHash = "b56ba9ee09f2f05318b822d75ac4650ac6e11bfbf583242bccc4e6a0accbcebb"
+    private val selectedDevice = "BTCN STARTER"
     private val executor = Executors.newSingleThreadExecutor()
     private val mainHandler = Handler(Looper.getMainLooper())
     private val prefs by lazy { getSharedPreferences("miner_preferences", Context.MODE_PRIVATE) }
     private val rewardAddress get() = prefs.getString("reward_wallet_address", "") ?: ""
+    private val peerHost get() = prefs.getString("btcn_peer_host", "") ?: ""
+    private val peerPort get() = prefs.getInt("btcn_peer_port", 19444)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         renderDashboard()
+        if (peerHost.isNotBlank()) connectToPeer(peerHost, peerPort)
     }
 
     override fun onDestroy() {
@@ -72,8 +78,8 @@ class MainActivity : Activity() {
         root.addView(label("BITCOIN NETWORK", 13f, true))
         root.addView(label("MINER", 30f, true))
         root.addView(label("Proof of Network Participation • V-SHA256"))
-        val networkButton = action("TESTNET DETAILS — NOT CONNECTED") { showNetworkInfo() }
-        networkButton.setBackgroundColor(0xFFB3261E.toInt())
+        val networkButton = action(if (p2pStatus.startsWith("CONNECTED")) "P2P CONNECTED" else "SET / CONNECT BTCN NODE") { showPeerDialog() }
+        networkButton.setBackgroundColor(if (connected) 0xFF147D54.toInt() else 0xFFB3261E.toInt())
         networkButton.setTextColor(0xFFFFFFFF.toInt())
         root.addView(networkButton)
         val scroll = ScrollView(this)
@@ -81,15 +87,50 @@ class MainActivity : Activity() {
         scroll.addView(content)
         root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
 
-        panel("P2P NETWORK", p2pStatus) { showNetworkInfo() }
+        panel("P2P NETWORK", p2pStatus) { showPeerDialog() }
         panel("REWARD WALLET ADDRESS", if (rewardAddress.isBlank()) "No reward address set. Mining rewards cannot be assigned until an address is entered." else rewardAddress) { showRewardWallet() }
         panel("PARTICIPATION ENGINE", "V-SHA256 is a virtual participation scheduler, not physical SHA-256 proof-of-work. Live participation remains disabled until consensus verification and reward accounting are activated.")
         panel("DEVICE CATALOGUE", "Selected: $selectedDevice\nFree and paid virtual device profiles.",) { showDevices() }
         panel("LIVE MINING DATA", if (connected) "Node reachable. Live VFH/s, VFD, VShare and reward data require the authenticated participation API." else "VFH/s: —   VFD: —   Accepted VShares: —   Blocks: —   Rewards: —")
         panel("DEPOSITS", "USDT-BEP20 and BTC-BEP20 deposit support is not activated. Deposit addresses must come from a verified BSC deposit service; do not send funds to an unverified address.") { showDepositInfo() }
+        root.addView(action("SET / CONNECT BTCN PEER") { showPeerDialog() })
         root.addView(action("NETWORK DETAILS") { showNetworkInfo() })
-        root.addView(action("SETTINGS") { showNetworkInfo() })
+        root.addView(action("SETTINGS") { showPeerDialog() })
         setContentView(root)
+    }
+
+    private fun showPeerDialog() {
+        val fields = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(24, 8, 24, 0) }
+        val host = EditText(this).apply { hint = "Node hostname or IP"; setText(peerHost); isSingleLine = true }
+        val port = EditText(this).apply { hint = "P2P port"; setText(peerPort.toString()); inputType = 2; isSingleLine = true }
+        fields.addView(host)
+        fields.addView(port)
+        AlertDialog.Builder(this).setTitle("Connect to BTCN P2P node")
+            .setMessage("Enter the address of an operator-run BTCN Testnet V1 node. The app verifies protocol, chain ID and genesis before reporting CONNECTED. Do not enter a website URL.")
+            .setView(fields).setNegativeButton("CANCEL", null)
+            .setPositiveButton("CONNECT") { _, _ ->
+                val h = host.text.toString().trim()
+                val p = port.text.toString().toIntOrNull()
+                if (h.isBlank() || p == null || p !in 1..65535) {
+                    showInfo("Enter a valid node hostname/IP and TCP port.")
+                } else {
+                    prefs.edit().putString("btcn_peer_host", h).putInt("btcn_peer_port", p).apply()
+                    connectToPeer(h, p)
+                }
+            }.show()
+    }
+
+    private fun connectToPeer(host: String, port: Int) {
+        connected = false
+        p2pStatus = "CONNECTING — $host:$port"
+        renderDashboard()
+        BtcnP2PClient.connect(host, port, networkMagic, chainId, genesisHash) { status ->
+            mainHandler.post {
+                p2pStatus = status
+                connected = status.startsWith("CONNECTED")
+                renderDashboard()
+            }
+        }
     }
 
     private fun showRewardWallet() {
@@ -115,7 +156,6 @@ class MainActivity : Activity() {
             }.show()
     }
 
-
     private fun showNetworkInfo() {
         AlertDialog.Builder(this)
             .setTitle("Bitcoin Network Testnet V1")
@@ -126,12 +166,11 @@ class MainActivity : Activity() {
                 "P2P port: 19444\n" +
                 "Genesis: b56ba9ee09f2f05318b822d75ac4650ac6e11bfbf583242bccc4e6a0accbcebb\n" +
                 "Chain ID: 50ab5b32f3d1cdb39f02cb88dd2514f532e0803ef4a524ca22f1df37ea2a4ea9\n\n" +
-                "No public bootstrap peers are deployed. Automatic peer discovery and authenticated PoNP participation remain unavailable. Mining is not active and no rewards are being earned."
+                "No public bootstrap peer is currently published. Configure a real reachable BTCN node address to connect. Mining is not active and no rewards are being earned."
             )
             .setPositiveButton("OK", null)
             .show()
     }
-
 
     private fun showDevices() {
         val names = arrayOf("BTCN STARTER — FREE", "BTCN ASIC S1 — PAID PROFILE", "BTCN ASIC S3 — PAID PROFILE", "BTCN ASIC S5 — PAID PROFILE", "BTCN ASIC X — ENTERPRISE")
@@ -151,7 +190,6 @@ class MainActivity : Activity() {
             textColumn.addView(label(name, 13f, true))
             textColumn.addView(label(details[index], 12f))
             textColumn.addView(action("SELECT") {
-                selectedDevice = name.substringBefore(" —")
                 dialog.dismiss()
                 renderDashboard()
             })
