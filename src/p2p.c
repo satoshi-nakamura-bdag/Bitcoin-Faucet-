@@ -91,6 +91,7 @@ bool btcF_p2p_frame_encode(const uint8_t network_magic[4],
 {
     size_t command_size, required;
     uint8_t checksum[4];
+    if (written_size != NULL) *written_size = 0u;
     if (network_magic == NULL || output == NULL || written_size == NULL ||
         (payload == NULL && payload_size != 0u) ||
         payload_size > BTCF_P2P_MAX_PAYLOAD_SIZE ||
