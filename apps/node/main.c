@@ -2,6 +2,7 @@
 #include "btcF_p2p.h"
 #include "btcF_p2p_handshake.h"
 #include "btcn_protocol_identity_v2.h"
+#include "btcn_testnet_v1.h"
 
 #include <openssl/rand.h>
 #include <errno.h>
@@ -367,15 +368,15 @@ static void usage(const char *program)
 {
     (void)fprintf(stderr,
         "Bitcoin Network Node bootstrap (experimental)\n"
-        "Usage: %s --listen PORT --network-magic HEX8 --chain-id HEX64 --genesis-hash HEX64 [--connect HOST:PORT ...] [--rpc-listen PORT --tls-cert FILE --tls-key FILE]\n"
-        "All network identity values are explicit; no Mainnet/Testnet defaults exist.\n",
+        "Usage: %s [--listen PORT] [--connect HOST:PORT ...] [--rpc-listen PORT --tls-cert FILE --tls-key FILE]\n"
+        "Bitcoin Network Testnet V1 identity is built in.\n",
         program);
 }
 
 int main(int argc, char **argv)
 {
-    uint8_t network_magic[4] = {0}, chain_id[32] = {0}, genesis_hash[32] = {0};
-    char port[6] = {0}, rpc_port[6] = {0};
+    uint8_t network_magic[4], chain_id[32], genesis_hash[32];
+    char port[6] = "19444", rpc_port[6] = {0};
     char *tls_certificate = NULL, *tls_private_key = NULL;
     char peer_targets[16][256];
     size_t peer_count = 0u, peer_index;
@@ -383,16 +384,13 @@ int main(int argc, char **argv)
     int i, listener;
 
     memset(&local, 0, sizeof(local));
+    if (!decode_hex(BTCN_TESTNET_V1_NETWORK_MAGIC_HEX, network_magic, sizeof(network_magic)) ||
+        !decode_hex(BTCN_TESTNET_V1_CHAIN_ID_HEX, chain_id, sizeof(chain_id)) ||
+        !decode_hex(BTCN_TESTNET_V1_GENESIS_HASH_HEX, genesis_hash, sizeof(genesis_hash))) return EXIT_FAILURE;
     if ((argc - 1) % 2 != 0) { usage(argv[0]); return EXIT_FAILURE; }
     for (i = 1; i + 1 < argc; i += 2) {
         if (strcmp(argv[i], "--listen") == 0) {
             if (!parse_port(argv[i + 1], port)) { usage(argv[0]); return EXIT_FAILURE; }
-        } else if (strcmp(argv[i], "--network-magic") == 0) {
-            if (!decode_hex(argv[i + 1], network_magic, sizeof(network_magic))) { usage(argv[0]); return EXIT_FAILURE; }
-        } else if (strcmp(argv[i], "--chain-id") == 0) {
-            if (!decode_hex(argv[i + 1], chain_id, sizeof(chain_id))) { usage(argv[0]); return EXIT_FAILURE; }
-        } else if (strcmp(argv[i], "--genesis-hash") == 0) {
-            if (!decode_hex(argv[i + 1], genesis_hash, sizeof(genesis_hash))) { usage(argv[0]); return EXIT_FAILURE; }
         } else if (strcmp(argv[i], "--rpc-listen") == 0) {
             if (!parse_port(argv[i + 1], rpc_port)) { usage(argv[0]); return EXIT_FAILURE; }
         } else if (strcmp(argv[i], "--tls-cert") == 0) {
@@ -409,10 +407,7 @@ int main(int argc, char **argv)
             return EXIT_FAILURE;
         }
     }
-    if (port[0] == '\0' ||
-        memcmp(network_magic, "\0\0\0\0", 4u) == 0 ||
-        memcmp(chain_id, "\0\0\0\0", 4u) == 0 ||
-        memcmp(genesis_hash, "\0\0\0\0", 4u) == 0) {
+    if (port[0] == '\0') {
         usage(argv[0]);
         return EXIT_FAILURE;
     }
