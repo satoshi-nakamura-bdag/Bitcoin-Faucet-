@@ -18,6 +18,10 @@ cleanup() {
     [ -z "$PID_A" ] || kill "$PID_A" 2>/dev/null || true
     [ -z "$PID_B" ] || kill "$PID_B" 2>/dev/null || true
     [ -z "$PID_C" ] || kill "$PID_C" 2>/dev/null || true
+    sleep 1
+    [ -z "$PID_A" ] || kill -KILL "$PID_A" 2>/dev/null || true
+    [ -z "$PID_B" ] || kill -KILL "$PID_B" 2>/dev/null || true
+    [ -z "$PID_C" ] || kill -KILL "$PID_C" 2>/dev/null || true
     [ -z "$PID_A" ] || wait "$PID_A" 2>/dev/null || true
     [ -z "$PID_B" ] || wait "$PID_B" 2>/dev/null || true
     [ -z "$PID_C" ] || wait "$PID_C" 2>/dev/null || true
