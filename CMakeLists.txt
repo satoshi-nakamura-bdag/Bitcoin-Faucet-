@@ -142,6 +142,13 @@ if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
 endif()
 add_test(NAME p2p_inventory_codec COMMAND btcF_p2p_inventory_tests)
 
+add_executable(btcF_p2p_messages_tests tests/test_p2p_messages.c)
+target_link_libraries(btcF_p2p_messages_tests PRIVATE btcF_core)
+if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
+    target_compile_options(btcF_p2p_messages_tests PRIVATE -Wall -Wextra -Wpedantic -Werror)
+endif()
+add_test(NAME p2p_inventory_messages COMMAND btcF_p2p_messages_tests)
+
 add_executable(btcF_eligibility_tests tests/test_eligibility.c)
 target_link_libraries(btcF_eligibility_tests PRIVATE btcF_core)
 if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
