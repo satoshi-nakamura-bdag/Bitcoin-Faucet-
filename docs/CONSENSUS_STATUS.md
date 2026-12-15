@@ -43,3 +43,20 @@ in the architecture document.
 ## Virtual PoF units
 
 The approved design direction now includes VFH/VFH/s, VFD, and accepted VShares for proposer eligibility/weighting and network-node participation assessment. These are virtual participation accounting units, not physical mining hashes. VFH does not grant BFT voting power. Numeric formulas, event proofs, retargeting, node metrics, and thresholds remain unspecified. The design is documented in [`VIRTUAL_POF_UNITS_V1.md`](VIRTUAL_POF_UNITS_V1.md); no implementation or live dashboard is claimed.
+
+
+## Hybrid BFT cryptography status
+
+BFT V1 remains an experimental Ed25519 vote/certificate primitive. A separate
+BTCFBFT2 experimental module now encodes hybrid Ed25519 + ML-DSA-65 votes and
+verifies same-target certificates against a caller-supplied validator set.
+Both signatures are mandatory in V2, and validator membership binds the
+validator ID to both public keys. The V2 module has codec and certificate tests,
+but it is not a complete BFT state machine and is not activated for any network.
+Quorum policy, validator governance, >2/3 weighted quorum arithmetic,
+timeouts, view changes, locking, equivocation handling, persistence, and
+multi-node safety/liveness tests remain protocol blockers.
+
+The latest CI run for commit `c0a10f7` passed all four compiler/sanitizer jobs
+and all 28 tests. This is software test evidence, not a security audit or
+Mainnet readiness claim.
