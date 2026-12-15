@@ -31,6 +31,22 @@ bool btcF_block_header_serialize(
     uint8_t *output,
     size_t output_size);
 
+/* Verify that candidate is the direct child of parent by height and parent hash. */
+bool btcF_block_header_extends(
+    const btcF_block_header *parent,
+    const btcF_block_header *candidate);
+
+/* Verify the ordered transaction-ID list against the header Merkle commitment.
+ * transaction_ids contains transaction_count contiguous 32-byte IDs.
+ * Scratch space must be at least transaction_count * 32 bytes.
+ */
+bool btcF_block_transaction_root_matches(
+    const btcF_block_header *header,
+    const uint8_t *transaction_ids,
+    size_t transaction_count,
+    uint8_t *scratch,
+    size_t scratch_size);
+
 /* Calculate SHA256(SHA256(serialized_header)). */
 bool btcF_block_header_hash(
     const btcF_block_header *header,
