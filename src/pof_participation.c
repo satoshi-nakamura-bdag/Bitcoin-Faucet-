@@ -1,5 +1,5 @@
 #define _POSIX_C_SOURCE 200809L
-#include "btcF_pof_participation.h"
+#include "bnet_ponp_participation.h"
 
 #include <openssl/crypto.h>
 #include <openssl/evp.h>
@@ -12,12 +12,12 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
-#define BTCF_POF_PARTICIPATION_INITIAL_CAPACITY 16u
-#define BTCF_POF_PARTICIPATION_MAX_RECORDS 1000000u
-#define BTCF_POF_SNAPSHOT_HEADER_SIZE 16u
-#define BTCF_POF_SNAPSHOT_RECORD_SIZE 137u
-#define BTCF_POF_SNAPSHOT_CHECKSUM_SIZE 32u
-#define BTCF_POF_SNAPSHOT_MAX_SIZE (160u * 1024u * 1024u)
+#define BNET_PONP_PARTICIPATION_INITIAL_CAPACITY 16u
+#define BNET_PONP_PARTICIPATION_MAX_RECORDS 1000000u
+#define BNET_PONP_SNAPSHOT_HEADER_SIZE 16u
+#define BNET_PONP_SNAPSHOT_RECORD_SIZE 137u
+#define BNET_PONP_SNAPSHOT_CHECKSUM_SIZE 32u
+#define BNET_PONP_SNAPSHOT_MAX_SIZE (160u * 1024u * 1024u)
 
 static const uint8_t snapshot_magic[8] = {'B','T','C','F','P','O','F','1'};
 
@@ -30,7 +30,7 @@ typedef struct {
     uint8_t role;
 } participation_record;
 
-struct btcF_pof_participation_registry {
+struct bnet_ponp_participation_registry {
     participation_record *records;
     size_t count;
     size_t capacity;
@@ -44,17 +44,17 @@ static bool bytes_are_nonzero(const uint8_t *bytes, size_t size)
     return aggregate != 0u;
 }
 
-static bool event_is_valid(const btcF_pof_participation_event *event)
+static bool event_is_valid(const bnet_ponp_participation_event *event)
 {
     return event != NULL &&
            bytes_are_nonzero(event->chain_id, 32u) &&
            bytes_are_nonzero(event->subject_id, 32u) &&
            bytes_are_nonzero(event->event_id, 32u) &&
            bytes_are_nonzero(event->nonce, 32u) &&
-           (event->role == BTCF_POF_ROLE_PARTICIPANT ||
-            event->role == BTCF_POF_ROLE_NETWORK_NODE) &&
+           (event->role == BNET_PONP_ROLE_PARTICIPANT ||
+            event->role == BNET_PONP_ROLE_NETWORK_NODE) &&
            event->proof != NULL && event->proof_size != 0u &&
-           event->proof_size <= BTCF_POF_PARTICIPATION_MAX_PROOF_SIZE;
+           event->proof_size <= BNET_PONP_PARTICIPATION_MAX_PROOF_SIZE;
 }
 
 static void write_u64(uint8_t *p, uint64_t value)
@@ -102,7 +102,7 @@ static bool same_scope(const participation_record *a,
 }
 
 static bool record_matches(const participation_record *record,
-                           const btcF_pof_participation_event *event)
+                           const bnet_ponp_participation_event *event)
 {
     bool scope = record->epoch == event->epoch &&
                  CRYPTO_memcmp(record->chain_id, event->chain_id, 32u) == 0;
@@ -113,14 +113,14 @@ static bool record_matches(const participation_record *record,
     return scope && (same_event || same_subject_nonce);
 }
 
-btcF_pof_participation_registry *btcF_pof_participation_registry_create(void)
+bnet_ponp_participation_registry *bnet_ponp_participation_registry_create(void)
 {
-    return (btcF_pof_participation_registry *)calloc(
-        1u, sizeof(btcF_pof_participation_registry));
+    return (bnet_ponp_participation_registry *)calloc(
+        1u, sizeof(bnet_ponp_participation_registry));
 }
 
-void btcF_pof_participation_registry_destroy(
-    btcF_pof_participation_registry *registry)
+void bnet_ponp_participation_registry_destroy(
+    bnet_ponp_participation_registry *registry)
 {
     if (registry == NULL) return;
     if (registry->records != NULL) {
@@ -132,10 +132,10 @@ void btcF_pof_participation_registry_destroy(
     free(registry);
 }
 
-bool btcF_pof_participation_verify_and_record(
-    btcF_pof_participation_registry *registry,
-    const btcF_pof_participation_event *event,
-    btcF_pof_participation_verifier verifier,
+bool bnet_ponp_participation_verify_and_record(
+    bnet_ponp_participation_registry *registry,
+    const bnet_ponp_participation_event *event,
+    bnet_ponp_participation_verifier verifier,
     void *verifier_context)
 {
     size_t i, new_capacity;
@@ -144,14 +144,14 @@ bool btcF_pof_participation_verify_and_record(
         return false;
     for (i = 0u; i < registry->count; ++i)
         if (record_matches(&registry->records[i], event)) return false;
-    if (registry->count >= BTCF_POF_PARTICIPATION_MAX_RECORDS) return false;
+    if (registry->count >= BNET_PONP_PARTICIPATION_MAX_RECORDS) return false;
     if (!verifier(event, verifier_context)) return false;
     if (registry->count == registry->capacity) {
         new_capacity = registry->capacity == 0u
-                           ? BTCF_POF_PARTICIPATION_INITIAL_CAPACITY
+                           ? BNET_PONP_PARTICIPATION_INITIAL_CAPACITY
                            : registry->capacity * 2u;
-        if (new_capacity > BTCF_POF_PARTICIPATION_MAX_RECORDS)
-            new_capacity = BTCF_POF_PARTICIPATION_MAX_RECORDS;
+        if (new_capacity > BNET_PONP_PARTICIPATION_MAX_RECORDS)
+            new_capacity = BNET_PONP_PARTICIPATION_MAX_RECORDS;
         if (new_capacity > SIZE_MAX / sizeof(*registry->records)) return false;
         grown = (participation_record *)realloc(
             registry->records, new_capacity * sizeof(*registry->records));
@@ -169,8 +169,8 @@ bool btcF_pof_participation_verify_and_record(
     return true;
 }
 
-size_t btcF_pof_participation_registry_count(
-    const btcF_pof_participation_registry *registry)
+size_t bnet_ponp_participation_registry_count(
+    const bnet_ponp_participation_registry *registry)
 {
     return registry == NULL ? 0u : registry->count;
 }
@@ -213,8 +213,8 @@ static bool write_all(int fd, const uint8_t *data, size_t size)
     return true;
 }
 
-bool btcF_pof_participation_registry_save(
-    const btcF_pof_participation_registry *registry, const char *path)
+bool bnet_ponp_participation_registry_save(
+    const bnet_ponp_participation_registry *registry, const char *path)
 {
     participation_record *ordered = NULL;
     uint8_t *buffer = NULL, checksum[32];
@@ -223,14 +223,14 @@ bool btcF_pof_participation_registry_save(
     int fd = -1;
     bool ok = false;
     if (registry == NULL || path == NULL || path[0] == '\0' ||
-        registry->count > BTCF_POF_PARTICIPATION_MAX_RECORDS) return false;
-    if (registry->count > (SIZE_MAX - BTCF_POF_SNAPSHOT_HEADER_SIZE -
-                           BTCF_POF_SNAPSHOT_CHECKSUM_SIZE) /
-                          BTCF_POF_SNAPSHOT_RECORD_SIZE) return false;
-    total = BTCF_POF_SNAPSHOT_HEADER_SIZE +
-            registry->count * BTCF_POF_SNAPSHOT_RECORD_SIZE +
-            BTCF_POF_SNAPSHOT_CHECKSUM_SIZE;
-    if (total > BTCF_POF_SNAPSHOT_MAX_SIZE) return false;
+        registry->count > BNET_PONP_PARTICIPATION_MAX_RECORDS) return false;
+    if (registry->count > (SIZE_MAX - BNET_PONP_SNAPSHOT_HEADER_SIZE -
+                           BNET_PONP_SNAPSHOT_CHECKSUM_SIZE) /
+                          BNET_PONP_SNAPSHOT_RECORD_SIZE) return false;
+    total = BNET_PONP_SNAPSHOT_HEADER_SIZE +
+            registry->count * BNET_PONP_SNAPSHOT_RECORD_SIZE +
+            BNET_PONP_SNAPSHOT_CHECKSUM_SIZE;
+    if (total > BNET_PONP_SNAPSHOT_MAX_SIZE) return false;
     if (registry->count != 0u) {
         ordered = (participation_record *)malloc(
             registry->count * sizeof(*ordered));
@@ -242,7 +242,7 @@ bool btcF_pof_participation_registry_save(
     if (buffer == NULL) goto done;
     memcpy(buffer, snapshot_magic, 8u);
     write_u64(buffer + 8u, (uint64_t)registry->count);
-    offset = BTCF_POF_SNAPSHOT_HEADER_SIZE;
+    offset = BNET_PONP_SNAPSHOT_HEADER_SIZE;
     for (i = 0u; i < registry->count; ++i) {
         memcpy(buffer + offset, ordered[i].chain_id, 32u); offset += 32u;
         memcpy(buffer + offset, ordered[i].subject_id, 32u); offset += 32u;
@@ -276,14 +276,14 @@ done:
     return ok;
 }
 
-btcF_pof_participation_registry *btcF_pof_participation_registry_load(
+bnet_ponp_participation_registry *bnet_ponp_participation_registry_load(
     const char *path)
 {
     FILE *file = NULL;
     long file_length = -1L;
     uint8_t *buffer = NULL, checksum[32];
     participation_record *event_keys = NULL;
-    btcF_pof_participation_registry *registry = NULL;
+    bnet_ponp_participation_registry *registry = NULL;
     size_t size, expected, offset, i;
     uint64_t count = 0u;
     if (path == NULL || path[0] == '\0') return NULL;
@@ -291,9 +291,9 @@ btcF_pof_participation_registry *btcF_pof_participation_registry_load(
     if (file == NULL) return NULL;
     if (fseek(file, 0L, SEEK_END) != 0) goto fail;
     file_length = ftell(file);
-    if (file_length < (long)(BTCF_POF_SNAPSHOT_HEADER_SIZE +
-                             BTCF_POF_SNAPSHOT_CHECKSUM_SIZE) ||
-        (unsigned long)file_length > BTCF_POF_SNAPSHOT_MAX_SIZE ||
+    if (file_length < (long)(BNET_PONP_SNAPSHOT_HEADER_SIZE +
+                             BNET_PONP_SNAPSHOT_CHECKSUM_SIZE) ||
+        (unsigned long)file_length > BNET_PONP_SNAPSHOT_MAX_SIZE ||
         fseek(file, 0L, SEEK_SET) != 0) goto fail;
     size = (size_t)file_length;
     buffer = (uint8_t *)malloc(size);
@@ -305,13 +305,13 @@ btcF_pof_participation_registry *btcF_pof_participation_registry_load(
         !hash_snapshot(buffer, size - 32u, checksum) ||
         CRYPTO_memcmp(checksum, buffer + size - 32u, 32u) != 0) goto fail;
     count = read_u64(buffer + 8u);
-    if (count > BTCF_POF_PARTICIPATION_MAX_RECORDS ||
-        count > (SIZE_MAX - 48u) / BTCF_POF_SNAPSHOT_RECORD_SIZE) goto fail;
-    expected = BTCF_POF_SNAPSHOT_HEADER_SIZE +
-               (size_t)count * BTCF_POF_SNAPSHOT_RECORD_SIZE +
-               BTCF_POF_SNAPSHOT_CHECKSUM_SIZE;
+    if (count > BNET_PONP_PARTICIPATION_MAX_RECORDS ||
+        count > (SIZE_MAX - 48u) / BNET_PONP_SNAPSHOT_RECORD_SIZE) goto fail;
+    expected = BNET_PONP_SNAPSHOT_HEADER_SIZE +
+               (size_t)count * BNET_PONP_SNAPSHOT_RECORD_SIZE +
+               BNET_PONP_SNAPSHOT_CHECKSUM_SIZE;
     if (expected != size) goto fail;
-    registry = btcF_pof_participation_registry_create();
+    registry = bnet_ponp_participation_registry_create();
     if (registry == NULL) goto fail;
     if (count != 0u) {
         registry->records = (participation_record *)calloc(
@@ -321,7 +321,7 @@ btcF_pof_participation_registry *btcF_pof_participation_registry_load(
         if (registry->records == NULL || event_keys == NULL) goto fail;
         registry->capacity = (size_t)count;
     }
-    offset = BTCF_POF_SNAPSHOT_HEADER_SIZE;
+    offset = BNET_PONP_SNAPSHOT_HEADER_SIZE;
     for (i = 0u; i < (size_t)count; ++i) {
         participation_record *record = &registry->records[i];
         memcpy(record->chain_id, buffer + offset, 32u); offset += 32u;
@@ -334,8 +334,8 @@ btcF_pof_participation_registry *btcF_pof_participation_registry_load(
             !bytes_are_nonzero(record->subject_id, 32u) ||
             !bytes_are_nonzero(record->event_id, 32u) ||
             !bytes_are_nonzero(record->nonce, 32u) ||
-            (record->role != BTCF_POF_ROLE_PARTICIPANT &&
-             record->role != BTCF_POF_ROLE_NETWORK_NODE)) goto fail;
+            (record->role != BNET_PONP_ROLE_PARTICIPANT &&
+             record->role != BNET_PONP_ROLE_NETWORK_NODE)) goto fail;
         if (i != 0u) {
             const participation_record *previous = &registry->records[i - 1u];
             if (compare_records(previous, record) >= 0) goto fail;
@@ -363,11 +363,11 @@ btcF_pof_participation_registry *btcF_pof_participation_registry_load(
 fail:
     if (file != NULL) (void)fclose(file);
     if (event_keys != NULL) {
-        OPENSSL_cleanse(event_keys, (size_t)(count <= BTCF_POF_PARTICIPATION_MAX_RECORDS ? count : 0u) *
+        OPENSSL_cleanse(event_keys, (size_t)(count <= BNET_PONP_PARTICIPATION_MAX_RECORDS ? count : 0u) *
                         sizeof(*event_keys));
         free(event_keys);
     }
-    if (registry != NULL) btcF_pof_participation_registry_destroy(registry);
+    if (registry != NULL) bnet_ponp_participation_registry_destroy(registry);
     if (buffer != NULL) { OPENSSL_cleanse(buffer, (size_t)(file_length > 0 ? file_length : 0)); free(buffer); }
     OPENSSL_cleanse(checksum, sizeof(checksum));
     return NULL;
