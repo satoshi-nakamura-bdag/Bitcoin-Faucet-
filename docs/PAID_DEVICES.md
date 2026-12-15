@@ -83,12 +83,17 @@ reference, activation epoch, expiry epoch, revocation version, and multiplier.
 Integer fields use fixed-width little-endian encoding.
 
 The verifier rejects empty identifiers, invalid epoch ranges, multipliers
-outside the current prototype bounds, and invalid signatures. It does not issue
+outside the current prototype bounds, and invalid signatures. The active-policy
+entry point additionally checks the expected chain ID, activation/expiry window,
+a caller-configured multiplier ceiling, and a caller-supplied revocation
+predicate. The trusted issuer public key and revocation state must come from
+node-controlled, authenticated configuration/state; the caller must also
+validate payment finality and product authorization. It does not issue
 entitlements and contains no issuer private key.
 
 This is not yet a production entitlement system. Consensus integration,
-payment-finality proofs, issuer-key governance and rotation, revocation
-registry/state proofs, product catalogue authorization, entitlement
+payment-finality proofs, issuer-key governance and rotation, a consensus-backed
+revocation registry/state proof, product catalogue authorization, entitlement
 persistence, API service, and end-to-end tests remain outstanding. Nodes must
 not treat a client-supplied signed record as sufficient evidence of a settled
 payment until those rules are implemented and ratified.
