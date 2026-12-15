@@ -294,6 +294,13 @@ if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
     target_compile_options(btcn_node PRIVATE -Wall -Wextra -Wpedantic -Werror)
 endif()
 
+# Standalone server distribution target built from the BTCN core node engine.
+add_executable(btcn_network_server apps/node/main.c)
+target_link_libraries(btcn_network_server PRIVATE btcF_core OpenSSL::SSL Threads::Threads)
+if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
+    target_compile_options(btcn_network_server PRIVATE -Wall -Wextra -Wpedantic -Werror)
+endif()
+
 add_executable(btcn_header_store_fixture tests/btcn_header_store_fixture.c)
 target_link_libraries(btcn_header_store_fixture PRIVATE btcF_core)
 if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
