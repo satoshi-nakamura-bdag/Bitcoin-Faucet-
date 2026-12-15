@@ -14,6 +14,19 @@ on:
       - "include/btcF_wallet.h"
       - "include/btcF_wallet_keys.h"
       - ".github/workflows/android-wallet.yml"
+  pull_request:
+    branches: [main, 'protocol/btcn-v2-foundation']
+    paths:
+      - "android/**"
+      - "src/**"
+      - "include/**"
+      - "tests/**"
+      - "CMakeLists.txt"
+      - "docs/**"
+      - "src/wallet_keys.c"
+      - "include/btcF_wallet.h"
+      - "include/btcF_wallet_keys.h"
+      - ".github/workflows/android-wallet.yml"
   workflow_dispatch:
 
 permissions:
