@@ -57,7 +57,7 @@ internal object BtcnP2PClient {
                     "No compatible P2P protocol version."
                 }
                 require(remoteNonce != 0L && remoteNonce != localNonce) { "Invalid peer nonce." }
-                require(kotlin.math.abs((System.currentTimeMillis() / 1000L) - remoteTimestamp) <= 300L) {
+                require(remoteTimestamp > 0L && kotlin.math.abs((System.currentTimeMillis() / 1000L) - remoteTimestamp) <= 300L) {
                     "Peer clock differs by more than 300 seconds."
                 }
                 require(payload.copyOfRange(40, 72).contentEquals(chain)) { "Peer chain ID mismatch." }
