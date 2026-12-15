@@ -118,3 +118,32 @@ bool btcF_p2p_version_negotiate(
     *selected_version = maximum;
     return true;
 }
+
+bool btcF_p2p_version_validate_peer(
+    const btcF_p2p_version_message *local,
+    const btcF_p2p_version_message *remote,
+    uint64_t now_timestamp,
+    uint64_t maximum_clock_skew_seconds,
+    btcF_p2p_nonce_seen_callback nonce_seen,
+    void *nonce_context,
+    uint32_t *selected_version)
+{
+    uint64_t difference;
+    if (selected_version != NULL) *selected_version = 0u;
+    if (!valid(local) || !valid(remote) || nonce_seen == NULL ||
+        selected_version == NULL || local->nonce == remote->nonce) {
+        return false;
+    }
+    difference = remote->timestamp > now_timestamp
+        ? remote->timestamp - now_timestamp
+        : now_timestamp - remote->timestamp;
+    if (difference > maximum_clock_skew_seconds ||
+        !btcF_p2p_version_negotiate(local, remote, selected_version)) {
+        return false;
+    }
+    if (nonce_seen(remote->nonce, nonce_context)) {
+        *selected_version = 0u;
+        return false;
+    }
+    return true;
+}
