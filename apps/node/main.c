@@ -34,7 +34,9 @@ static SSL_CTX *rpc_ssl_context;
 static btcn_header_store *header_store;
 static pthread_mutex_t header_store_mutex = PTHREAD_MUTEX_INITIALIZER;
 static pthread_mutex_t inbound_peer_mutex = PTHREAD_MUTEX_INITIALIZER;
+static pthread_cond_t peer_worker_condition = PTHREAD_COND_INITIALIZER;
 static size_t inbound_peer_workers;
+static size_t reconnect_peer_workers;
 
 static void stop_node(int signal_number)
 {
@@ -257,6 +259,15 @@ static void release_inbound_peer_slot(void)
 {
     (void)pthread_mutex_lock(&inbound_peer_mutex);
     if (inbound_peer_workers > 0u) --inbound_peer_workers;
+    (void)pthread_cond_broadcast(&peer_worker_condition);
+    (void)pthread_mutex_unlock(&inbound_peer_mutex);
+}
+
+static void release_reconnect_peer_slot(void)
+{
+    (void)pthread_mutex_lock(&inbound_peer_mutex);
+    if (reconnect_peer_workers > 0u) --reconnect_peer_workers;
+    (void)pthread_cond_broadcast(&peer_worker_condition);
     (void)pthread_mutex_unlock(&inbound_peer_mutex);
 }
 
@@ -502,6 +513,7 @@ static void *reconnect_peer_worker(void *opaque)
         }
     }
     free(args);
+    release_reconnect_peer_slot();
     return NULL;
 }
 
@@ -520,8 +532,12 @@ static int start_reconnect_peer(const char *target,
     memcpy(args->target, target, strlen(target) + 1u);
     memcpy(args->network_magic, network_magic, 4u);
     args->local = *local;
+    (void)pthread_mutex_lock(&inbound_peer_mutex);
+    ++reconnect_peer_workers;
+    (void)pthread_mutex_unlock(&inbound_peer_mutex);
     if (pthread_create(&thread, NULL, reconnect_peer_worker, args) != 0) {
         free(args);
+        release_reconnect_peer_slot();
         return 0;
     }
     (void)pthread_detach(thread);
@@ -683,6 +699,11 @@ int main(int argc, char **argv)
         (void)spawn_peer_worker(peer_fd, network_magic, &local);
     }
     (void)close(listener);
+    /* Detached peer workers must finish before the shared header store closes. */
+    (void)pthread_mutex_lock(&inbound_peer_mutex);
+    while (inbound_peer_workers != 0u || reconnect_peer_workers != 0u)
+        (void)pthread_cond_wait(&peer_worker_condition, &inbound_peer_mutex);
+    (void)pthread_mutex_unlock(&inbound_peer_mutex);
     btcn_header_store_close(header_store);
     header_store = NULL;
     return EXIT_SUCCESS;
