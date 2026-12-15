@@ -110,6 +110,29 @@ int main(void)
                                        payload, sizeof(payload));
     }
 
+    /* Reject malformed commands from the header without waiting for payload bytes. */
+    {
+        int sockets[2];
+        uint8_t header[BTCF_P2P_HEADER_SIZE] = {0};
+        uint8_t receive_buffer[BTCF_P2P_HEADER_SIZE + 8u];
+        const uint8_t *received = (const uint8_t *)1;
+        size_t received_size = 99u;
+        char received_command[BTCF_P2P_COMMAND_BUFFER_SIZE] = "stale";
+        memcpy(header, magic, sizeof(magic));
+        memcpy(header + 4u, "bad!", 4u);
+        header[16u] = 1u;
+        assert(socketpair(AF_UNIX, SOCK_STREAM, 0, sockets) == 0);
+        assert(send(sockets[0], header, sizeof(header), 0) ==
+               (ssize_t)sizeof(header));
+        assert(!btcF_p2p_receive_frame_fd(
+            sockets[1], magic, receive_buffer, sizeof(receive_buffer),
+            received_command, &received, &received_size));
+        assert(received == NULL && received_size == 0u);
+        assert(received_command[0] == '\\0');
+        close(sockets[0]);
+        close(sockets[1]);
+    }
+
     /* Reject an oversized length immediately after reading the fixed header. */
     {
         int sockets[2];
