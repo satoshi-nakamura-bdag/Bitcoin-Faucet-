@@ -51,6 +51,12 @@ int main(void)
     assert(!btcF_merkle_root(ids, 3u, scratch, 95u, root));
     assert(!btcF_merkle_root(ids, 3u, NULL, sizeof(scratch), root));
     assert(!btcF_merkle_root(ids, 3u, scratch, sizeof(scratch), NULL));
+    memset(root, 0xA5, sizeof(root));
+    assert(!btcF_merkle_root(ids, 3u, scratch, 95u, root));
+    {
+        uint8_t zero_root[BTCF_MERKLE_HASH_SIZE] = {0};
+        assert(memcmp(root, zero_root, sizeof(root)) == 0);
+    }
 
     return 0;
 }
