@@ -128,6 +128,13 @@ if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
 endif()
 add_test(NAME utxo_transaction_application COMMAND btcF_utxo_apply_tests)
 
+add_executable(btcF_utxo_block_apply_tests tests/test_utxo_block_apply.c)
+target_link_libraries(btcF_utxo_block_apply_tests PRIVATE btcF_core)
+if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
+    target_compile_options(btcF_utxo_block_apply_tests PRIVATE -Wall -Wextra -Wpedantic -Werror)
+endif()
+add_test(NAME utxo_atomic_block_application COMMAND btcF_utxo_block_apply_tests)
+
 add_executable(btcF_utxo_snapshot_tests tests/test_utxo_snapshot.c)
 target_link_libraries(btcF_utxo_snapshot_tests PRIVATE btcF_core)
 if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
