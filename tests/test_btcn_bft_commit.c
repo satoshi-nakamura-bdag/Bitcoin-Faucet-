@@ -65,6 +65,18 @@ int main(void)
     memcpy(block1.previous_block_hash, block_hash, 32u);
     assert(btcF_block_header_hash(&block1, block_hash));
     make_votes(votes, seeds, validators, chain_id, 1u, block_hash);
+    {
+        size_t nil_index;
+        for (nil_index = 0u; nil_index < 3u; ++nil_index) {
+            memset(votes[nil_index].block_id, 0,
+                   sizeof(votes[nil_index].block_id));
+            assert(btcF_bft_vote_sign(&votes[nil_index], seeds[nil_index]));
+        }
+        assert(!btcn_bft_commit_gate_verify_and_commit(gate, &block1, votes, 3u));
+        assert(btcn_bft_commit_gate_get_tip(gate, &tip, tip_hash));
+        assert(tip.height == 0u);
+    }
+    make_votes(votes, seeds, validators, chain_id, 1u, block_hash);
     assert(!btcn_bft_commit_gate_verify_and_commit(gate, &block1, votes, 2u));
     assert(btcn_bft_commit_gate_verify_and_commit(gate, &block1, votes, 3u));
 
