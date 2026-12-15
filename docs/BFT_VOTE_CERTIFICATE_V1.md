@@ -7,7 +7,7 @@ complete BFT consensus engine and must not be used to finalize Mainnet blocks.
 
 ## Vote binding
 
-The fixed-width vote fields serialize to 209 bytes: chain ID (32), height (8), round (8), step (1), block ID (32), validator ID (32), public key (32), and signature (64). This size describes the field encoding only; a dedicated wire serializer and decoder are not implemented yet.
+The fixed-width vote fields serialize to 209 bytes: chain ID (32), height (8), round (8), step (1), block ID (32), validator ID (32), public key (32), and signature (64). The canonical wire serializer and decoder now implement this exact field order and reject any payload whose length is not exactly 209 bytes. Decoding also verifies the Ed25519 signature and clears the destination structure on failure.
 
 Vote signing and verification reject zero chain IDs, block IDs, validator IDs,
 and public keys. A failed signing attempt clears the vote signature output.
