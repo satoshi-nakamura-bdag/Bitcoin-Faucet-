@@ -65,10 +65,14 @@ handshake, persistence, and restart behavior.
 
 ## 4. Limitations
 
-- Outbound peers configured with `--connect HOST:19444` are retried
-  automatically after failed dials or disconnected sessions.
-- No public seed peer is currently deployed, so there is no real public peer
-  address to configure yet. Do not invent or publish a placeholder address.
+- The standalone server reads outbound peers from `/etc/btcn/peers.conf`
+  (one `HOST:19444` per line, comments begin with `#`). It retries each
+  configured peer after failed dials or disconnected sessions.
+- No public seed peer is currently deployed, so the file is intentionally
+  empty until a real peer has completed the BTCN V1 handshake. Do not invent
+  or publish a placeholder address.
+- To add a verified peer, edit `/etc/btcn/peers.conf`, then run
+  `sudo systemctl restart btcn-node`.
 - After a real peer is independently verified, add it to systemd:
   
       sudo systemctl edit btcn-node
