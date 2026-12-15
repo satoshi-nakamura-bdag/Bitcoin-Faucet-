@@ -109,8 +109,6 @@ btcn_header_store *btcn_header_store_open(
     if (fstat(fd, &info) != 0 || !S_ISREG(info.st_mode) ||
         info.st_size < (off_t)(BTCN_HEADER_STORE_FILE_HEADER_SIZE +
                                BTCF_BLOCK_HEADER_V1_SIZE) ||
-        (info.st_size - (off_t)BTCN_HEADER_STORE_FILE_HEADER_SIZE) %
-            (off_t)BTCF_BLOCK_HEADER_V1_SIZE != 0 ||
         !btcF_block_header_serialize(expected_genesis, expected_genesis_bytes,
                                      sizeof(expected_genesis_bytes)) ||
         !read_exact_at(fd, prefix, sizeof(prefix), 0) ||
@@ -121,9 +119,22 @@ btcn_header_store *btcn_header_store_open(
         return NULL;
     }
 
-    count = (uint64_t)((info.st_size -
-        (off_t)BTCN_HEADER_STORE_FILE_HEADER_SIZE) /
-        (off_t)BTCF_BLOCK_HEADER_V1_SIZE);
+    {
+        off_t data_size = info.st_size -
+            (off_t)BTCN_HEADER_STORE_FILE_HEADER_SIZE;
+        off_t complete_size = data_size -
+            (data_size % (off_t)BTCF_BLOCK_HEADER_V1_SIZE);
+        if (complete_size != data_size) {
+            off_t recovered_size =
+                (off_t)BTCN_HEADER_STORE_FILE_HEADER_SIZE + complete_size;
+            if (ftruncate(fd, recovered_size) != 0 || fsync(fd) != 0) {
+                (void)close(fd);
+                return NULL;
+            }
+        }
+        count = (uint64_t)(complete_size /
+            (off_t)BTCF_BLOCK_HEADER_V1_SIZE);
+    }
     memset(&previous, 0, sizeof(previous));
     for (uint64_t index = 0u; index < count; ++index) {
         offset = (off_t)BTCN_HEADER_STORE_FILE_HEADER_SIZE +
@@ -172,10 +183,16 @@ bool btcn_header_store_append(
 
     expected_end = (off_t)BTCN_HEADER_STORE_FILE_HEADER_SIZE +
         (off_t)store->count * (off_t)BTCF_BLOCK_HEADER_V1_SIZE;
-    if (lseek(store->fd, expected_end, SEEK_SET) != expected_end ||
-        !write_exact(store->fd, encoded, sizeof(encoded)) ||
-        fsync(store->fd) != 0)
+    if (lseek(store->fd, expected_end, SEEK_SET) != expected_end)
         return false;
+    if (!write_exact(store->fd, encoded, sizeof(encoded)) ||
+        fsync(store->fd) != 0) {
+        int saved_errno = errno;
+        (void)ftruncate(store->fd, expected_end);
+        (void)fsync(store->fd);
+        errno = saved_errno;
+        return false;
+    }
 
     store->tip = *header;
     ++store->count;
