@@ -16,9 +16,9 @@ BTCF must support cryptographic agility across wallet keys, transaction authoriz
 - A versioned hybrid signature envelope requiring both Ed25519 and ML-DSA-65 signatures, with domain separation and strict rejection of classical-only/downgraded envelopes.
 - Hybrid envelope tests for valid verification, altered-message rejection, and algorithm-ID downgrade rejection.
 - A self-test that performs key generation, signature verification, and altered-message rejection when the active OpenSSL provider supports ML-DSA-65.
-- On older OpenSSL/provider builds without ML-DSA-65, the capability test reports unavailable instead of pretending that PQ protection is active.
+- OpenSSL's built-in ML-DSA and ML-KEM providers require OpenSSL 3.5 or newer. On older OpenSSL/provider builds, capability probes report unavailable instead of pretending that PQ protection is active.
 
-The implementation is an isolated cryptographic primitive. It is not yet wired into wallet address derivation, transaction authorization, P2P handshakes, BFT votes, or consensus serialization.
+The implementation is an isolated cryptographic primitive. The experimental hybrid envelope currently pairs Ed25519 with ML-DSA-65, matching the existing BFT prototype's classical signature family; it is not yet wired into BFT votes or consensus serialization. It is also not a wallet signature format: the wallet's selected WIF key is secp256k1, which requires a separately specified secp256k1 + ML-DSA hybrid spend format. No PQ address derivation, transaction authorization, or P2P handshake integration is active.
 
 ## Algorithm choices under implementation
 
@@ -28,6 +28,10 @@ The implementation is an isolated cryptographic primitive. It is not yet wired i
 | Key encapsulation | ML-KEM-768 (FIPS 203) | Primitive wrapper implemented; provider-dependent; integration pending |
 | Transition | Ed25519 + ML-DSA-65 hybrid envelope | Experimental primitive implemented; not integrated into consensus or wallet formats |
 | Legacy wallet compatibility | secp256k1/WIF | Existing prototype; not quantum-resistant |
+
+## Verified CI status
+
+The GitHub Actions run for commit `d1c5284` completed successfully with GCC release, Clang release, GCC AddressSanitizer/UndefinedBehaviorSanitizer, and Clang AddressSanitizer/UndefinedBehaviorSanitizer jobs. The test suite reported 26/26 passing. The runner used OpenSSL 3.5.5, which provides the ML-DSA and ML-KEM provider implementations. This verifies the repository's current test suite on that CI environment; it is not an independent cryptographic audit or Android device validation.
 
 ## Required next stages
 
