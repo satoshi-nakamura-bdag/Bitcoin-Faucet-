@@ -2,7 +2,7 @@ name: Bitcoin Network Android Applications
 
 on:
   push:
-    branches: [main, 'protocol/btcn-v2-foundation']
+    branches: [main, 'protocol/btcn-v2-foundation', 'testnet/identity-v1']
     paths:
       - "android/**"
       - "src/**"
