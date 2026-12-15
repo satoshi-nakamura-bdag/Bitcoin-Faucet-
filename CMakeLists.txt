@@ -257,6 +257,13 @@ if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
 endif()
 add_test(NAME btcn_protocol_identity_v2 COMMAND btcn_protocol_identity_v2_tests)
 
+add_executable(btcn_p2p_sync_v2_tests tests/test_btcn_p2p_sync_v2.c src/btcn_p2p_sync_v2.c)
+target_include_directories(btcn_p2p_sync_v2_tests PRIVATE include)
+if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
+    target_compile_options(btcn_p2p_sync_v2_tests PRIVATE -Wall -Wextra -Wpedantic -Werror)
+endif()
+add_test(NAME btcn_p2p_getheaders_v2_codec COMMAND btcn_p2p_sync_v2_tests)
+
 add_executable(btcn_participation_event_v2_tests tests/test_btcn_participation_event_v2.c)
 target_link_libraries(btcn_participation_event_v2_tests PRIVATE btcF_core)
 if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
