@@ -22,6 +22,8 @@ jobs:
     steps:
       - name: Checkout source
         uses: actions/checkout@v4
+        with:
+          ref: protocol/btcn-v2-foundation
 
       - name: Install build dependencies
         run: |
