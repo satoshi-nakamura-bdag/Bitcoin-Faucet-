@@ -20,6 +20,8 @@ The maximum payload is 4 MiB. The decoder requires exactly one complete frame, r
 
 BTCF Mainnet and Testnet magic values remain unset. This API requires the caller to supply the expected magic and does not define or imply official network identifiers.
 
+Protocol version payload encoding and version/chain negotiation are specified separately in [`P2P_VERSION_HANDSHAKE_V1.md`](P2P_VERSION_HANDSHAKE_V1.md). This is a codec and negotiation primitive only; it does not establish an authenticated peer session.
+
 ## Remaining network work
 
 Peer sockets, connection lifecycle, handshake/version negotiation, peer identity and bans, rate limits, inventory/getdata, block and transaction relay, sync state machine, eclipse resistance, and adversarial network testing remain unimplemented. Framing success is not evidence of a working decentralized network.
