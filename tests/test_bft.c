@@ -6,6 +6,9 @@
 #include <stdio.h>
 #include <string.h>
 
+_Static_assert(BTCF_BFT_VOTE_V1_SIZE == 209u,
+               "BFT V1 vote field encoding size must remain canonical");
+
 int main(void)
 {
     uint8_t seeds[3][32], chain[32], block[32];
