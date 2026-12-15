@@ -48,15 +48,15 @@ The health endpoint reports process availability only. It is not a peer-discover
 
 ## What the current CI proves
 
-The three-node transport smoke test starts three local node processes, checks that their TCP version/verack handshakes converge, and checks the optional HTTPS health response. The C CI matrix also compiles the code and runs the repository's CTest suite, including codec, persistence, and protocol invariant tests.
+The P2P integration test starts two independent node processes. It seeds one node with the Testnet genesis plus two linked headers, starts the second with an empty header store, connects the second node directly to the first over TCP, and verifies that the second node persistently imports both headers through the live `getheaders`/`headers` exchange. It also checks both peer handshakes and the optional HTTPS health endpoint. The C CI matrix compiles the code and runs the complete CTest suite.
 
-A passing transport smoke test proves local transport interoperability only. It does not prove chain synchronization, block or transaction relay, consensus safety/liveness, reward correctness, or public internet reachability.
+A passing test proves local direct-P2P transport and this limited header-transfer path. Header linkage is not consensus validation. It does not prove block download/validation, transactions, fork choice/reorganizations, BFT finality, PoNP rewards, or public-internet reachability.
 
 ## Current limitations and required next work
 
 - No peer discovery is wired into the node. Outbound connections still require an explicitly configured peer. No public seed peers are published or assumed.
 - The peer-discovery V1 address codec is a bounded serialization primitive; it is not yet a live `getaddr`/`addr` exchange, peer database, gossip system, or automatic dialer.
-- The `getheaders` V2 codec and persistent append-only header store are groundwork only. The node does not yet serve or request headers over P2P, validate header consensus rules, select/reorganize competing chains, or synchronize blocks.
+- The node now serves and requests bounded `getheaders`/ `headers` batches and persists a linear header extension. This is header transport only: it does not validate consensus rules, select/reorganize competing chains, download blocks, or establish canonical finality.
 - There is no complete block-import pipeline, persistent validated chainstate, mempool, transaction relay, or wallet RPC.
 - The BFT commit gate is not yet integrated into a complete block validation/import pipeline. PoNP participation attribution and reward accounting are not active.
 - Android Wallet and Miner clients can perform the V1 transport handshake, but do not yet provide peer discovery, multi-peer management, synchronization, wallet RPC, or authenticated participation.
