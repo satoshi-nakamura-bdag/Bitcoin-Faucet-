@@ -26,7 +26,7 @@ permissions:
 
 jobs:
   three-node-bootstrap:
-    name: Three-node P2P bootstrap (transport smoke only)
+    name: Direct P2P header synchronization integration
     runs-on: ubuntu-latest
     steps:
       - name: Download exact tested source revision
