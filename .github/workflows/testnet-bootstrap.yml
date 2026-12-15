@@ -55,7 +55,7 @@ jobs:
         run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug
 
       - name: Build node and protocol tests
-        run: cmake --build build --parallel 2
+        run: cmake --build build --parallel 2 --target btcn_node btcn_network_server
 
       - name: Run complete CTest suite including direct P2P header synchronization
         run: ctest --test-dir build --output-on-failure
@@ -63,6 +63,7 @@ jobs:
       - name: Package tested Linux node
         run: |
           mkdir -p dist/btcn-testnet-node
+          install -m 0755 build/btcn_network_server dist/btcn-testnet-node/btcn_network_server
           install -m 0755 build/btcn_node dist/btcn-testnet-node/btcn_node
           cp docs/BTCN_NODE_TRANSPORT_BOOTSTRAP_V1.md dist/btcn-testnet-node/README.md
           cat > dist/btcn-testnet-node/RUN.txt <<'EOF'
@@ -71,10 +72,10 @@ jobs:
           Runtime dependency: OpenSSL 3 shared libraries
 
           Start:
-            ./btcn_node --listen 19444
+            ./btcn_network_server --listen 19444
 
           Connect to an independently operated peer:
-            ./btcn_node --listen 19445 --connect HOST:19444
+            ./btcn_network_server --listen 19445 --connect HOST:19444
 
           The current node supports direct TCP peer handshake and bounded
           linear header exchange only. It is NOT a full blockchain node:
@@ -82,7 +83,7 @@ jobs:
           PoNP rewards, or automatic peer discovery are active.
           No public bootstrap peers are currently deployed.
           EOF
-          sha256sum dist/btcn-testnet-node/btcn_node > dist/btcn-testnet-node/SHA256SUMS
+          sha256sum dist/btcn-testnet-node/btcn_node dist/btcn-testnet-node/btcn_network_server > dist/btcn-testnet-node/SHA256SUMS
           tar -czf dist/btcn-testnet-node-linux-x86_64.tar.gz -C dist btcn-testnet-node
 
       - name: Upload tested Linux node artifact
