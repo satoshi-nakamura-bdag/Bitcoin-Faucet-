@@ -6,6 +6,14 @@
 
 #define DOMAIN "BTCF-BFT-VOTE-V1"
 
+static bool bytes_nonzero(const uint8_t *bytes, size_t size)
+{
+    size_t i;
+    uint8_t aggregate = 0u;
+    for (i = 0u; i < size; ++i) aggregate |= bytes[i];
+    return aggregate != 0u;
+}
+
 static void put_u64(uint8_t *p, uint64_t v)
 {
     size_t i;
@@ -18,7 +26,11 @@ static bool vote_message(const btcF_bft_vote *v, uint8_t out[129])
     static const uint8_t domain[] = DOMAIN;
     if (v == NULL || out == NULL ||
         (v->step != BTCF_BFT_PREVOTE && v->step != BTCF_BFT_PRECOMMIT) ||
-        v->height == 0u) return false;
+        v->height == 0u ||
+        !bytes_nonzero(v->chain_id, sizeof(v->chain_id)) ||
+        !bytes_nonzero(v->block_id, sizeof(v->block_id)) ||
+        !bytes_nonzero(v->validator_id, sizeof(v->validator_id)) ||
+        !bytes_nonzero(v->public_key, sizeof(v->public_key))) return false;
     memcpy(out + o, domain, sizeof(domain) - 1u); o += sizeof(domain) - 1u;
     memcpy(out + o, v->chain_id, 32u); o += 32u;
     put_u64(out + o, v->height); o += 8u;
@@ -33,7 +45,9 @@ bool btcF_bft_vote_sign(btcF_bft_vote *vote, const uint8_t private_seed[32])
 {
     uint8_t message[129], derived[32];
     bool ok;
-    if (vote == NULL || private_seed == NULL ||
+    if (vote == NULL) return false;
+    OPENSSL_cleanse(vote->signature, sizeof(vote->signature));
+    if (private_seed == NULL ||
         !vote_message(vote, message) ||
         !btcF_ed25519_public_key(private_seed, derived) ||
         CRYPTO_memcmp(derived, vote->public_key, 32u) != 0) return false;
@@ -46,9 +60,12 @@ bool btcF_bft_vote_sign(btcF_bft_vote *vote, const uint8_t private_seed[32])
 
 bool btcF_bft_vote_verify(const btcF_bft_vote *vote)
 {
-    uint8_t message[129];
+    uint8_t message[129] = {0};
     bool ok;
-    if (vote == NULL || !vote_message(vote, message)) return false;
+    if (vote == NULL || !vote_message(vote, message)) {
+        OPENSSL_cleanse(message, sizeof(message));
+        return false;
+    }
     ok = btcF_ed25519_verify(vote->public_key, message, sizeof(message),
                              vote->signature);
     OPENSSL_cleanse(message, sizeof(message));
