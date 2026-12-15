@@ -133,6 +133,32 @@ int main(void)
         close(sockets[1]);
     }
 
+    /* Truncated payloads must fail and leave all decoded outputs empty. */
+    {
+        int sockets[2];
+        uint8_t partial_frame[BTCF_P2P_HEADER_SIZE + sizeof(payload)];
+        uint8_t receive_buffer[BTCF_P2P_HEADER_SIZE + sizeof(payload)];
+        const uint8_t *received = (const uint8_t *)1;
+        size_t received_size = 77u, encoded_size = 0u;
+        char received_command[BTCF_P2P_COMMAND_BUFFER_SIZE] = "stale";
+        assert(btcF_p2p_frame_encode(magic, "ping", payload, sizeof(payload),
+                                     partial_frame, sizeof(partial_frame),
+                                     &encoded_size));
+        assert(encoded_size == sizeof(partial_frame));
+        assert(socketpair(AF_UNIX, SOCK_STREAM, 0, sockets) == 0);
+        assert(send(sockets[0], partial_frame,
+                    BTCF_P2P_HEADER_SIZE + 2u, 0) ==
+               (ssize_t)(BTCF_P2P_HEADER_SIZE + 2u));
+        assert(shutdown(sockets[0], SHUT_WR) == 0);
+        assert(!btcF_p2p_receive_frame_fd(
+            sockets[1], magic, receive_buffer, sizeof(receive_buffer),
+            received_command, &received, &received_size));
+        assert(received == NULL && received_size == 0u);
+        assert(received_command[0] == '\\0');
+        close(sockets[0]);
+        close(sockets[1]);
+    }
+
     /* Reject an oversized length immediately after reading the fixed header. */
     {
         int sockets[2];
