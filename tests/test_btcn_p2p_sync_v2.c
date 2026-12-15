@@ -1,7 +1,10 @@
+#define _POSIX_C_SOURCE 200809L
 #include "btcn_p2p_sync_v2.h"
 
 #include <assert.h>
+#include <stdio.h>
 #include <string.h>
+#include <unistd.h>
 
 int main(void)
 {
@@ -28,5 +31,57 @@ int main(void)
     assert(decoded.start_height == 0u && decoded.max_headers == 0u);
     assert(!btcn_getheaders_v2_decode(payload, sizeof(payload) - 1u, &decoded));
     assert(!btcn_getheaders_v2_decode(NULL, sizeof(payload), &decoded));
+
+    {
+        btcF_block_header genesis, one, two, collected[2];
+        btcn_header_store *store;
+        uint8_t hash[BTCF_BLOCK_HASH_SIZE];
+        size_t count = 0u;
+        char path[128];
+
+        memset(&genesis, 0, sizeof(genesis));
+        genesis.version = BTCF_BLOCK_HEADER_V1_VERSION;
+        genesis.timestamp = 100u;
+        assert(btcF_block_header_hash(&genesis, hash));
+        (void)snprintf(path, sizeof(path), "/tmp/btcn_sync_%ld.dat",
+                       (long)getpid());
+        (void)unlink(path);
+        store = btcn_header_store_open(path, &genesis);
+        assert(store != NULL);
+
+        one = genesis;
+        one.height = 1u;
+        one.timestamp = 101u;
+        memcpy(one.previous_block_hash, hash, sizeof(hash));
+        assert(btcn_header_store_append(store, &one));
+        assert(btcF_block_header_hash(&one, hash));
+
+        two = one;
+        two.height = 2u;
+        two.timestamp = 102u;
+        memcpy(two.previous_block_hash, hash, sizeof(hash));
+        assert(btcn_header_store_append(store, &two));
+
+        request.start_height = 1u;
+        request.max_headers = 2u;
+        assert(btcn_getheaders_v2_collect(
+            &request, store, collected, 2u, &count));
+        assert(count == 2u);
+        assert(collected[0].height == 1u);
+        assert(collected[1].height == 2u);
+
+        request.start_height = 3u;
+        assert(btcn_getheaders_v2_collect(
+            &request, store, collected, 2u, &count));
+        assert(count == 0u);
+
+        request.start_height = 0u;
+        request.max_headers = 3u;
+        assert(!btcn_getheaders_v2_collect(
+            &request, store, collected, 2u, &count));
+        assert(count == 0u);
+        btcn_header_store_close(store);
+        assert(unlink(path) == 0);
+    }
     return 0;
 }
