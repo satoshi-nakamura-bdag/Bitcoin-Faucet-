@@ -30,11 +30,11 @@ trap cleanup EXIT INT TERM
 openssl req -x509 -newkey rsa:2048 -nodes -keyout "$WORK_DIR/node.key" \
     -out "$WORK_DIR/node.crt" -days 1 -subj "/CN=localhost" >/dev/null 2>&1
 
-"$NODE_BIN" --listen "$PORT_A" --connect "127.0.0.1:$PORT_B" --rpc-listen "$RPC_PORT" --tls-cert "$WORK_DIR/node.crt" --tls-key "$WORK_DIR/node.key" >"$WORK_DIR/a.log" 2>&1 &
+"$NODE_BIN" --listen "$PORT_A" --headers-file "$WORK_DIR/a.headers" --connect "127.0.0.1:$PORT_B" --rpc-listen "$RPC_PORT" --tls-cert "$WORK_DIR/node.crt" --tls-key "$WORK_DIR/node.key" >"$WORK_DIR/a.log" 2>&1 &
 PID_A=$!
-"$NODE_BIN" --listen "$PORT_B" --connect "127.0.0.1:$PORT_C" >"$WORK_DIR/b.log" 2>&1 &
+"$NODE_BIN" --listen "$PORT_B" --headers-file "$WORK_DIR/b.headers" --connect "127.0.0.1:$PORT_C" >"$WORK_DIR/b.log" 2>&1 &
 PID_B=$!
-"$NODE_BIN" --listen "$PORT_C" --connect "127.0.0.1:$PORT_A" >"$WORK_DIR/c.log" 2>&1 &
+"$NODE_BIN" --listen "$PORT_C" --headers-file "$WORK_DIR/c.headers" --connect "127.0.0.1:$PORT_A" >"$WORK_DIR/c.log" 2>&1 &
 PID_C=$!
 
 attempt=0
