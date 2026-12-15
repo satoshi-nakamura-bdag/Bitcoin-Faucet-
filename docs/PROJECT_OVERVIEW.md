@@ -18,7 +18,7 @@ The project aims to make blockchain participation accessible without requiring c
 
 The long-term goals are:
 - An independently verifiable Layer 1 blockchain with BTC as its native asset.
-- A formally specified Proof of Network Participation participation and reward model.
+- A formally specified Proof of Network Participation (PoNP) eligibility, proposer-selection, and reward model.
 - Transparent, deterministic monetary accounting with a hard supply ceiling.
 - Free participation, with optional paid participation entitlements only if their effects are fair, bounded, and consensus-verifiable.
 - Secure node and wallet software, followed by mobile applications.
@@ -50,7 +50,7 @@ The current design targets:
 
 These are design parameters, not yet a complete issuance algorithm. The protocol must still define whether the 50 BTC value is a block budget, an epoch budget, or another quantity; how epoch boundaries are calculated; how rewards are divided; and how rounding, unused allocations, and the supply cap are enforced.
 
-**Important supply finding:** Under a simplified model of exactly 120 days per epoch, 288 blocks per day, and a per-block reward beginning at 50 BTC and halving each epoch, the theoretical sum of all block rewards is approximately 3,456,000 BTC. That does not distribute the full 18,900,000 BTC faucet allocation. The difference is unresolved and must not be silently filled by extra issuance. The 21 million figure is a maximum, not a requirement to issue the entire amount.
+**Important supply finding:** Under a simplified model of exactly 120 days per epoch, 288 blocks per day, and a per-block reward beginning at 50 BTC and halving each epoch, the theoretical sum of all block rewards is approximately 3,456,000 BTC. That does not distribute the full 18,900,000 BTC network participation allocation. The difference is unresolved and must not be silently filled by extra issuance. The 21 million figure is a maximum, not a requirement to issue the entire amount.
 
 ## 5. Proof of Network Participation: intended role
 
@@ -133,7 +133,7 @@ No unresolved item in this list should be treated as an implemented or approved 
 
 ## 12. Decentralized digital economy and AI Marketplace
 
-Bitcoin Network's long-term mission is to develop a decentralized digital economy in which BTC is the network's native payment and service-fee asset. The Faucet is a distribution and user-acquisition mechanism; it is not the ultimate purpose of the project. BTC utility is intended to arise from real payments, services, applications, and network activity—not from a promised market price or guaranteed appreciation.
+Bitcoin Network's long-term mission is to develop a decentralized digital economy in which BTC is the network's native payment and service-fee asset. The participation mechanism is an onboarding and distribution layer; it is not the ultimate purpose of the project. BTC utility is intended to arise from real payments, services, applications, and network activity—not from a promised market price or guaranteed appreciation.
 
 A core economic application is the **BTC AI Marketplace**, a planned marketplace connecting users and businesses with independent AI service providers.
 
@@ -178,11 +178,11 @@ The AI Marketplace is an approved project direction and part of the intended eco
 
 ## 13. Virtual PoNP participation units
 
-The approved design introduces VNH (Virtual Network Hash), VFH/s (Virtual Network Hashrate), VND (Virtual Network Difficulty), and VShare (accepted virtual participation share). These are virtual protocol accounting units, not physical hashes or CPU/GPU proof-of-work.
+The current engineering scaffold retains the legacy VFH (Virtual Faucet Hash), VFH/s (Virtual Faucet Hashrate), and VFD (Virtual Faucet Difficulty) identifiers. The proposed project-facing terminology is VNH (Virtual Network Hash), VNH/s (Virtual Network Hashrate), VND (Virtual Network Difficulty), and VShare (accepted virtual participation share). These are virtual protocol accounting units, not physical hashes or CPU/GPU proof-of-work.
 
-Verified VFH-derived participation is intended to inform block-proposer eligibility/weighting and assessment of network-node participation. VFD defines the qualification threshold for participation events. Nodes must independently validate all consensus-relevant records. A client dashboard may present pool-style statistics, but cannot authoritatively create or modify them.
+Verified virtual participation is intended to inform block-proposer eligibility/weighting and assessment of network-node participation. The virtual difficulty parameter defines the qualification threshold for participation events. Nodes must independently validate all consensus-relevant records. A client dashboard may present pool-style statistics, but cannot authoritatively create or modify them.
 
-VFH does not independently confer BFT voting power or validator membership. It does not create per-account blocks, change network block cadence, or guarantee a reward or block time. Formulas, scales, thresholds, node metrics, retargeting, caps, and paid-weight effects remain unset. See `VIRTUAL_POF_UNITS_V1.md`.
+Virtual participation units do not independently confer BFT voting power or validator membership. It does not create per-account blocks, change network block cadence, or guarantee a reward or block time. Formulas, scales, thresholds, node metrics, retargeting, caps, and paid-weight effects remain unset. See `VIRTUAL_POF_UNITS_V1.md`.
 
 
 ## 15. V-SHA256 virtual mining concept
