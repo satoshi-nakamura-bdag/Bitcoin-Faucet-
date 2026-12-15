@@ -37,6 +37,7 @@ add_library(btcF_core
     src/pof_participation.c
     src/btcn_participation_event_v2.c
     src/btcn_bft_commit.c
+    src/btcn_header_store.c
 )
 target_include_directories(btcF_core PUBLIC include)
 target_link_libraries(btcF_core PUBLIC OpenSSL::Crypto)
@@ -284,3 +285,10 @@ if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
 endif()
 add_test(NAME btcn_bft_commit_gate COMMAND btcn_bft_commit_tests)
 # Keep the commit-gate and three-node TLS smoke tests in the strict-C11 CI matrix.
+
+add_executable(btcn_header_store_tests tests/test_btcn_header_store.c)
+target_link_libraries(btcn_header_store_tests PRIVATE btcF_core)
+if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
+    target_compile_options(btcn_header_store_tests PRIVATE -Wall -Wextra -Wpedantic -Werror)
+endif()
+add_test(NAME btcn_header_store_persistence COMMAND btcn_header_store_tests)
