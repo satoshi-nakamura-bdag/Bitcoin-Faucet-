@@ -26,6 +26,22 @@ The btcF_utxo_ledger_apply_transaction function performs a preflight phase befor
 
 The callback is an integration boundary, not a built-in script engine. It must not be replaced with unconditional approval in production. Transaction signature-hash format, script language, signature verification policy, coinbase/PoF reward path, and consensus rules remain unspecified.
 
+## Atomic ordinary-transaction block application
+
+The experimental `btcF_utxo_ledger_apply_block` API accepts a structurally valid
+BTCF block-envelope V1 and applies its transactions in block order to a deep
+copy of the current in-memory ledger. This permits a later transaction in the
+same block to spend an output created by an earlier transaction. The original
+ledger is replaced only after every transaction and authorization callback
+succeeds; a failure in a later transaction leaves the original ledger and
+reported fee output unchanged.
+
+This API deliberately handles ordinary fee-paying transactions only. It has
+no coinbase or PoNP issuance path, reward/subsidy checks, script engine,
+persistent block/undo journal, BFT certificate verification, or consensus
+activation. It is a tested atomic state-transition primitive, not a complete
+block connector or Mainnet validation rule.
+
 ## Snapshot format and durability
 
 Snapshot V1 uses the eight-byte magic BTCFUTX1, a little-endian 64-bit entry count, and entries sorted lexicographically by transaction ID then output index. Each entry contains the 32-byte transaction ID, 32-bit output index, 64-bit amount, 32-bit locking-data length, and locking-data bytes. A 32-byte double-SHA-256 checksum covers the header and all entries.
