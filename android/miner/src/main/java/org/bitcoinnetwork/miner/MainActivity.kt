@@ -90,8 +90,7 @@ class MainActivity : Activity() {
         panel("NETWORK", if (connected) "Verified BTCN health response received from configured node." else "Offline. Configure a trusted HTTPS BTCN node endpoint to check network availability.") { showNetworkSettings() }
         panel("REWARD WALLET ADDRESS", if (rewardAddress.isBlank()) "No reward address set. Mining rewards cannot be assigned until an address is entered." else rewardAddress) { showRewardWallet() }
         panel("PARTICIPATION ENGINE", "V-SHA256 is a virtual participation scheduler, not physical SHA-256 proof-of-work. Live participation remains disabled until consensus verification and reward accounting are activated.")
-        panel("DEVICE CATALOGUE", "Selected: $selectedDevice
-Free and paid virtual device profiles.",) { showDevices() }
+        panel("DEVICE CATALOGUE", "Selected: $selectedDevice\nFree and paid virtual device profiles.",) { showDevices() }
         panel("LIVE MINING DATA", if (connected) "Node reachable. Live VFH/s, VFD, VShare and reward data require the authenticated participation API." else "VFH/s: —   VFD: —   Accepted VShares: —   Blocks: —   Rewards: —")
         panel("DEPOSITS", "USDT-BEP20 and BTC-BEP20 deposit support is not activated. Deposit addresses must come from a verified BSC deposit service; do not send funds to an unverified address.") { showDepositInfo() }
         root.addView(action("REFRESH NETWORK STATUS") { checkNetwork() })
