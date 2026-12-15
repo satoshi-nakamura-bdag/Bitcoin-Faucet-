@@ -8,12 +8,13 @@ This is the first Android application shell around the repository's native C wal
 - Create an encrypted local wallet file in Android's app-private no-backup directory.
 - Unlock the wallet and derive its provisional Base58Check address.
 - Change the wallet passphrase.
+- Export and restore an encrypted wallet backup using Android's document picker; restore validates the passphrase before importing.
 - No private key or WIF is sent to a server.
 - The application requests no network permission.
 
 ## Explicit development-only status
 
-BTCF Mainnet/Testnet network parameters are not finalized. This app currently uses address version byte `0x42` solely to exercise local key and address derivation. It is not an official BTCF address prefix. WIF export is disabled because the official BTCF WIF prefix has not been approved. The app does not connect to a node and does not provide balance, transaction construction, send, receive, or synchronization features. Do not use it to store funds.
+BTCF Mainnet/Testnet network parameters are not finalized. This app currently uses address version byte `0x42` solely to exercise local key and address derivation. It is not an official BTCF address prefix. WIF export is disabled because the official BTCF WIF prefix has not been approved. The app does not connect to a node and does not provide balance, transaction construction, send, receive, or synchronization features. WIF export/import is not exposed until BTCF's official WIF version byte and wallet migration policy are approved. Do not use it to store funds.
 
 The app is currently built for `arm64-v8a`, matching modern 64-bit Android devices. Android Keystore/hardware-backed key protection, audited backup/recovery, biometric gating, and independent security review remain outstanding.
 
