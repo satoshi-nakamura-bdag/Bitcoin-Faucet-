@@ -116,65 +116,15 @@ class MainActivity : Activity() {
         body.addView(text("TOTAL BALANCE", 13f))
         body.addView(text("Unavailable", 34f))
         body.addView(text("Node connection required. No real BTCN balance is being reported.", 14f))
-        body.addView(button("MINING DEVICES") { showMiningDevices() })
         body.addView(button("SEND") { showSend() })
         body.addView(button("RECEIVE") { showReceive() })
         body.addView(text("WALLET ADDRESS", 13f))
         body.addView(text(currentAddress, 14f))
         body.addView(button("COPY ADDRESS") { copyText("Bitcoin Network address", currentAddress) })
-        body.addView(text("Network status: Not connected", 13f))
+        body.addView(text("NETWORK CONNECTION", 13f))
+        body.addView(text("🔴 OFFLINE — verified node endpoint is not configured", 15f))
     }
 
-
-    private fun showMiningDevices() {
-        base("Mining Center", "Virtual participation devices for Bitcoin Network")
-        val body = addScrollContent()
-        body.addView(text("V-SHA256 PARTICIPATION ENGINE", 13f))
-        body.addView(text("Ready for device selection", 24f))
-        body.addView(text("Device power is virtual PoNP participation weight (VFH/s), not measured SHA-256 hashrate. Live eligibility and rewards require network verification.", 14f))
-
-        body.addView(text("FREE DEVICE", 18f))
-        val free = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(18, 18, 18, 18)
-            setBackgroundColor(0xFFE8F5E9.toInt())
-        }
-        free.addView(text("BTCN STARTER", 22f))
-        free.addView(text("FREE • One attributed block at most per rolling 24 hours per account", 14f))
-        free.addView(text("Daily limit is a protocol rule and is not yet enforced by this development build.", 13f))
-        free.addView(button("ACTIVATE FREE DEVICE") {
-            showMessage("Free device selected. The 24-hour limit will only be active after consensus-side account verification is implemented. No block or reward is guaranteed.")
-        })
-        body.addView(free)
-
-        body.addView(text("PREMIUM DEVICE CATALOGUE", 18f))
-        body.addView(text("Illustrative device classes. Prices, exact virtual power, duration and payment checkout are not yet approved; purchases are disabled.", 13f))
-        val devices = listOf(
-            Triple("BTCN ASIC S1", "Entry virtual device • 1.0x illustrative weight", "ENTRY"),
-            Triple("BTCN ASIC S3", "Advanced virtual device • 1.5x illustrative weight", "ADVANCED"),
-            Triple("BTCN ASIC S5", "Professional virtual device • 2.0x illustrative weight", "PRO"),
-            Triple("BTCN ASIC X", "Enterprise device profile • configuration pending", "ENTERPRISE")
-        )
-        devices.forEach { device ->
-            val panel = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                setPadding(18, 16, 18, 16)
-                setBackgroundColor(0xFFECEFF1.toInt())
-            }
-            panel.addView(text(device.first, 20f))
-            panel.addView(text(device.second, 14f))
-            panel.addView(text(device.third + "  •  PURCHASE DISABLED", 12f))
-            panel.addView(button("VIEW DEVICE") {
-                showMessage(device.first + "\nVirtual participation profile only. Final VFH/s, price, entitlement duration and reward formula require protocol approval. No guaranteed blocks or rewards.")
-            })
-            body.addView(panel, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 14 })
-        }
-
-        body.addView(text("PARTICIPATION MONITOR", 18f))
-        body.addView(text("Network connection: OFFLINE\nAccepted VShares: Not available\nVerified virtual power: Not available\nBlocks attributed today: Not available\nNext free-device eligibility: Requires network verification", 14f))
-        body.addView(text("This screen is a user-interface prototype. It does not run mining, submit claims, create blocks, process payments, or credit BTC.", 13f))
-        body.addView(button("BACK TO WALLET") { showDashboard() })
-    }
 
     private fun showSend() {
         base("Send", "Transfer BTCN to another Bitcoin Network address")
