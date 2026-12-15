@@ -12,6 +12,9 @@ extern "C" {
 #define BTCF_BFT_HYBRID_MAX_VOTE_SIZE (226u + 4096u + 4096u)
 #define BTCF_BFT_HYBRID_MAX_VALIDATORS 4096u
 typedef enum { BTCF_BFT_HYBRID_PREVOTE = 1, BTCF_BFT_HYBRID_PRECOMMIT = 2 } btcF_bft_hybrid_step;
+/* An all-zero block_id is the canonical NIL target for PREVOTE or
+ * PRECOMMIT. It can be certified but does not itself finalize a block.
+ */
 typedef struct {
     uint8_t chain_id[32];
     uint64_t height;
