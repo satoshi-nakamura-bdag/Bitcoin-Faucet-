@@ -2,6 +2,7 @@
 #define BTCF_UTXO_H
 
 #include "btcF_transaction.h"
+#include "btcF_block_v1.h"
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -66,6 +67,18 @@ bool btcF_utxo_ledger_apply_transaction(
     btcF_utxo_authorize_input_fn authorize_input,
     void *context,
     uint64_t *fee);
+
+/* Apply all transactions in a structurally valid block to a cloned
+ * in-memory ledger, then swap state only if every transaction succeeds.
+ * This supports ordinary fee-paying transactions only: there is no coinbase,
+ * subsidy, PoNP reward, script engine, persistence, or consensus finality.
+ */
+bool btcF_utxo_ledger_apply_block(
+    btcF_utxo_ledger *ledger,
+    const btcF_block_v1 *block,
+    btcF_utxo_authorize_input_fn authorize_input,
+    void *context,
+    uint64_t *total_fees);
 
 size_t btcF_utxo_ledger_count(const btcF_utxo_ledger *ledger);
 
