@@ -36,6 +36,12 @@ int main(void)
                                   &received_count));
     assert(received_count == 2u);
     assert(memcmp(sent, received, sizeof(sent)) == 0);
+    {
+        btcF_block_header tip = sent[0];
+        assert(btcF_p2p_headers_extend_tip(&tip, &received[1], 1u) == true);
+        tip.timestamp += 1u;
+        assert(!btcF_p2p_headers_extend_tip(&tip, &received[1], 1u));
+    }
 
     sent[1].height = 2u;
     assert(!btcF_p2p_headers_encode(sent, 2u, payload, sizeof(payload),
