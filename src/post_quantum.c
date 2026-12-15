@@ -260,3 +260,155 @@ done:
     EVP_PKEY_free(key);
     return success;
 }
+
+
+static void btcF_pq_write_u16_le(uint8_t *output, uint16_t value)
+{
+    output[0] = (uint8_t)(value & 0xffu);
+    output[1] = (uint8_t)(value >> 8);
+}
+
+static void btcF_pq_write_u32_le(uint8_t *output, uint32_t value)
+{
+    output[0] = (uint8_t)(value & 0xffu);
+    output[1] = (uint8_t)((value >> 8) & 0xffu);
+    output[2] = (uint8_t)((value >> 16) & 0xffu);
+    output[3] = (uint8_t)(value >> 24);
+}
+
+static uint16_t btcF_pq_read_u16_le(const uint8_t *input)
+{
+    return (uint16_t)((uint16_t)input[0] | ((uint16_t)input[1] << 8));
+}
+
+static uint32_t btcF_pq_read_u32_le(const uint8_t *input)
+{
+    return (uint32_t)input[0] |
+           ((uint32_t)input[1] << 8) |
+           ((uint32_t)input[2] << 16) |
+           ((uint32_t)input[3] << 24);
+}
+
+static bool btcF_pq_hybrid_message(
+    const uint8_t *message, size_t message_size,
+    uint8_t **domain_message, size_t *domain_message_size)
+{
+    static const uint8_t domain[] = "BTCF-HYBRID-SIGNATURE-V1";
+    const size_t domain_size = sizeof(domain) - 1u;
+    uint8_t *buffer;
+
+    if ((message == NULL && message_size != 0u) ||
+        domain_message == NULL || domain_message_size == NULL ||
+        message_size > SIZE_MAX - domain_size) return false;
+
+    buffer = OPENSSL_malloc(domain_size + message_size);
+    if (buffer == NULL) return false;
+    memcpy(buffer, domain, domain_size);
+    if (message_size != 0u) memcpy(buffer + domain_size, message, message_size);
+    *domain_message = buffer;
+    *domain_message_size = domain_size + message_size;
+    return true;
+}
+
+bool btcF_hybrid_signature_sign(
+    const uint8_t ed25519_seed[BTCF_CRYPTO_SEED_SIZE],
+    const uint8_t *ml_dsa_private_der, size_t ml_dsa_private_der_size,
+    const uint8_t *message, size_t message_size,
+    uint8_t *hybrid_signature, size_t hybrid_signature_capacity,
+    size_t *hybrid_signature_size)
+{
+    static const uint8_t magic[8] = {'B','T','C','F','H','Y','B','1'};
+    uint8_t ed_signature[BTCF_CRYPTO_SIGNATURE_SIZE];
+    uint8_t *domain_message = NULL;
+    size_t domain_message_size = 0u, pq_signature_size = 0u;
+    size_t total_size;
+    bool success = false;
+
+    if (ed25519_seed == NULL || ml_dsa_private_der == NULL ||
+        ml_dsa_private_der_size == 0u || hybrid_signature == NULL ||
+        hybrid_signature_size == NULL) return false;
+    *hybrid_signature_size = 0u;
+    if (!btcF_pq_hybrid_message(message, message_size,
+                                &domain_message, &domain_message_size)) return false;
+
+    if (!btcF_ed25519_sign(ed25519_seed, domain_message,
+                           domain_message_size, ed_signature)) goto done;
+    if (hybrid_signature_capacity < BTCF_PQ_HYBRID_HEADER_SIZE +
+                                    BTCF_CRYPTO_SIGNATURE_SIZE) goto done;
+
+    memcpy(hybrid_signature, magic, sizeof(magic));
+    btcF_pq_write_u16_le(hybrid_signature + 8u, 1u);
+    btcF_pq_write_u16_le(hybrid_signature + 10u, 1u);
+    btcF_pq_write_u16_le(hybrid_signature + 12u, 1u);
+    btcF_pq_write_u16_le(hybrid_signature + 14u,
+                         BTCF_CRYPTO_SIGNATURE_SIZE);
+    btcF_pq_write_u32_le(hybrid_signature + 16u, 0u);
+    memcpy(hybrid_signature + BTCF_PQ_HYBRID_HEADER_SIZE,
+           ed_signature, sizeof(ed_signature));
+
+    if (!btcF_pq_ml_dsa_65_sign(
+            ml_dsa_private_der, ml_dsa_private_der_size,
+            domain_message, domain_message_size,
+            hybrid_signature + BTCF_PQ_HYBRID_HEADER_SIZE +
+                BTCF_CRYPTO_SIGNATURE_SIZE,
+            hybrid_signature_capacity - BTCF_PQ_HYBRID_HEADER_SIZE -
+                BTCF_CRYPTO_SIGNATURE_SIZE,
+            &pq_signature_size) ||
+        pq_signature_size == 0u || pq_signature_size > UINT32_MAX) goto done;
+
+    btcF_pq_write_u32_le(hybrid_signature + 16u, (uint32_t)pq_signature_size);
+    total_size = BTCF_PQ_HYBRID_HEADER_SIZE +
+                 BTCF_CRYPTO_SIGNATURE_SIZE + pq_signature_size;
+    *hybrid_signature_size = total_size;
+    success = true;
+done:
+    if (!success) OPENSSL_cleanse(hybrid_signature, hybrid_signature_capacity);
+    OPENSSL_cleanse(ed_signature, sizeof(ed_signature));
+    OPENSSL_clear_free(domain_message, domain_message_size);
+    return success;
+}
+
+bool btcF_hybrid_signature_verify(
+    const uint8_t ed25519_public_key[BTCF_CRYPTO_PUBLIC_KEY_SIZE],
+    const uint8_t *ml_dsa_public_der, size_t ml_dsa_public_der_size,
+    const uint8_t *message, size_t message_size,
+    const uint8_t *hybrid_signature, size_t hybrid_signature_size)
+{
+    static const uint8_t magic[8] = {'B','T','C','F','H','Y','B','1'};
+    const uint8_t *ed_signature, *pq_signature;
+    uint32_t pq_signature_size;
+    uint8_t *domain_message = NULL;
+    size_t domain_message_size = 0u;
+    bool success = false;
+
+    if (ed25519_public_key == NULL || ml_dsa_public_der == NULL ||
+        ml_dsa_public_der_size == 0u || hybrid_signature == NULL ||
+        hybrid_signature_size < BTCF_PQ_HYBRID_HEADER_SIZE +
+                                BTCF_CRYPTO_SIGNATURE_SIZE ||
+        memcmp(hybrid_signature, magic, sizeof(magic)) != 0 ||
+        btcF_pq_read_u16_le(hybrid_signature + 8u) != 1u ||
+        btcF_pq_read_u16_le(hybrid_signature + 10u) != 1u ||
+        btcF_pq_read_u16_le(hybrid_signature + 12u) != 1u ||
+        btcF_pq_read_u16_le(hybrid_signature + 14u) !=
+            BTCF_CRYPTO_SIGNATURE_SIZE) return false;
+
+    pq_signature_size = btcF_pq_read_u32_le(hybrid_signature + 16u);
+    if (pq_signature_size == 0u ||
+        pq_signature_size > BTCF_PQ_SIGNATURE_MAX ||
+        hybrid_signature_size != BTCF_PQ_HYBRID_HEADER_SIZE +
+            BTCF_CRYPTO_SIGNATURE_SIZE + (size_t)pq_signature_size) return false;
+
+    if (!btcF_pq_hybrid_message(message, message_size,
+                                &domain_message, &domain_message_size)) return false;
+    ed_signature = hybrid_signature + BTCF_PQ_HYBRID_HEADER_SIZE;
+    pq_signature = ed_signature + BTCF_CRYPTO_SIGNATURE_SIZE;
+
+    success = btcF_ed25519_verify(
+        ed25519_public_key, domain_message, domain_message_size, ed_signature) &&
+        btcF_pq_ml_dsa_65_verify(
+            ml_dsa_public_der, ml_dsa_public_der_size,
+            domain_message, domain_message_size,
+            pq_signature, (size_t)pq_signature_size);
+    OPENSSL_clear_free(domain_message, domain_message_size);
+    return success;
+}
