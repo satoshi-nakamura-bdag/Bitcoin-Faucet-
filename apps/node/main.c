@@ -9,6 +9,8 @@
 
 #include <openssl/rand.h>
 #include <errno.h>
+#include <fcntl.h>
+#include <poll.h>
 #include <openssl/ssl.h>
 #include <netdb.h>
 #include <pthread.h>
@@ -24,6 +26,7 @@
 #define BTCN_NODE_FRAME_SIZE (BTCF_P2P_HEADER_SIZE + BTCF_P2P_MAX_PAYLOAD_SIZE)
 #define BTCN_NODE_NONCE_CACHE_SIZE 1024u
 #define BTCN_NODE_MAX_INBOUND_PEERS 64u
+#define BTCN_NODE_MAX_TOTAL_PEER_SOCKETS 80u
 
 static volatile sig_atomic_t running = 1;
 static uint64_t nonce_cache[BTCN_NODE_NONCE_CACHE_SIZE];
@@ -37,6 +40,44 @@ static pthread_mutex_t inbound_peer_mutex = PTHREAD_MUTEX_INITIALIZER;
 static pthread_cond_t peer_worker_condition = PTHREAD_COND_INITIALIZER;
 static size_t inbound_peer_workers;
 static size_t reconnect_peer_workers;
+static int active_peer_sockets[BTCN_NODE_MAX_TOTAL_PEER_SOCKETS];
+static size_t active_peer_socket_count;
+static pthread_mutex_t active_peer_socket_mutex = PTHREAD_MUTEX_INITIALIZER;
+
+static int register_peer_socket(int peer_fd)
+{
+    int registered = 0;
+    (void)pthread_mutex_lock(&active_peer_socket_mutex);
+    if (active_peer_socket_count < BTCN_NODE_MAX_TOTAL_PEER_SOCKETS) {
+        active_peer_sockets[active_peer_socket_count++] = peer_fd;
+        registered = 1;
+    }
+    (void)pthread_mutex_unlock(&active_peer_socket_mutex);
+    return registered;
+}
+
+static void unregister_peer_socket(int peer_fd)
+{
+    size_t i;
+    (void)pthread_mutex_lock(&active_peer_socket_mutex);
+    for (i = 0u; i < active_peer_socket_count; ++i) {
+        if (active_peer_sockets[i] == peer_fd) {
+            --active_peer_socket_count;
+            active_peer_sockets[i] = active_peer_sockets[active_peer_socket_count];
+            break;
+        }
+    }
+    (void)pthread_mutex_unlock(&active_peer_socket_mutex);
+}
+
+static void shutdown_active_peer_sockets(void)
+{
+    size_t i;
+    (void)pthread_mutex_lock(&active_peer_socket_mutex);
+    for (i = 0u; i < active_peer_socket_count; ++i)
+        (void)shutdown(active_peer_sockets[i], SHUT_RDWR);
+    (void)pthread_mutex_unlock(&active_peer_socket_mutex);
+}
 
 static void stop_node(int signal_number)
 {
@@ -130,8 +171,14 @@ static void handle_peer(
     uint32_t negotiated = 0u;
     struct timeval timeout;
     bool ready = false;
+    bool socket_registered = false;
     btcF_p2p_version_message session_local = *local;
 
+    if (!register_peer_socket(peer_fd)) {
+        (void)close(peer_fd);
+        return;
+    }
+    socket_registered = true;
     session_local.timestamp = (uint64_t)time(NULL);
     if (RAND_bytes((unsigned char *)&session_local.nonce, sizeof(session_local.nonce)) != 1 ||
         session_local.nonce == 0u) goto done;
@@ -252,6 +299,7 @@ done:
         (void)fflush(stdout);
     }
     free(frame);
+    if (socket_registered) unregister_peer_socket(peer_fd);
     (void)close(peer_fd);
 }
 
@@ -699,6 +747,7 @@ int main(int argc, char **argv)
         (void)spawn_peer_worker(peer_fd, network_magic, &local);
     }
     (void)close(listener);
+    shutdown_active_peer_sockets();
     /* Detached peer workers must finish before the shared header store closes. */
     (void)pthread_mutex_lock(&inbound_peer_mutex);
     while (inbound_peer_workers != 0u || reconnect_peer_workers != 0u)
