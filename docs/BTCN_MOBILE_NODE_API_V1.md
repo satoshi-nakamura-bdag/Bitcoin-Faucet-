@@ -1,10 +1,10 @@
 # BTCN Mobile Node Health API V1
 
-Status: proposed integration contract; no production node endpoint is currently published.
+Status: experimental integration contract. The btcn_node executable now implements the HTTPS /health response when an operator supplies a TLS certificate and private key. No public production node endpoint is currently deployed.
 
 ## Health endpoint
 
-Each trusted Bitcoin Network node used by the Wallet and Miner apps must expose an HTTPS endpoint:
+The experimental node may expose the following HTTPS endpoint when explicitly enabled with --rpc-listen, --tls-cert, and --tls-key:
 
 `GET /health`
 
@@ -24,7 +24,7 @@ The apps may display a green Connected indicator only when:
 - the JSON body has `status = "ok"`;
 - the JSON body has `network = "BTCN"`.
 
-All other results, including timeout, invalid JSON, TLS errors, or a different network identifier, must display red Disconnected. A successful health check confirms node endpoint reachability only; it does not prove wallet synchronization, consensus finality, mining eligibility, or reward availability.
+All other results, including timeout, invalid JSON, TLS errors, or a different network identifier, must display red Disconnected. A successful health check confirms that the configured node process can serve the BTCN HTTPS health route only; it does not prove peer connectivity, chain synchronization, wallet synchronization, consensus finality, mining eligibility, or reward availability.
 
 ## Reward wallet address
 
