@@ -179,6 +179,11 @@ static void handle_peer(
         return;
     }
     socket_registered = true;
+    if (!running) {
+        unregister_peer_socket(peer_fd);
+        (void)close(peer_fd);
+        return;
+    }
     session_local.timestamp = (uint64_t)time(NULL);
     if (RAND_bytes((unsigned char *)&session_local.nonce, sizeof(session_local.nonce)) != 1 ||
         session_local.nonce == 0u) goto done;
