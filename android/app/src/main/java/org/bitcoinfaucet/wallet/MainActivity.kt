@@ -6,9 +6,6 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.os.Bundle
-import org.json.JSONObject
-import java.net.HttpURLConnection
-import java.net.URL
 import android.view.Gravity
 import android.view.View
 import android.widget.Button
@@ -28,14 +25,12 @@ class MainActivity : Activity() {
     private lateinit var root: LinearLayout
     private lateinit var currentAddress: String
     private lateinit var privateKey: String
-    private var nodeEndpoint = ""
-    private var networkConnected = false
+    private var p2pStatus = "P2P client integration is pending."
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         currentAddress = ""
         privateKey = ""
-        nodeEndpoint = getSharedPreferences("wallet_preferences", Context.MODE_PRIVATE).getString("node_endpoint", "") ?: ""
         showAccessScreen()
     }
 
@@ -110,7 +105,6 @@ class MainActivity : Activity() {
                     privateKey = key
                     currentAddress = address
                     showDashboard()
-                    checkNetwork()
                 }
             }
         })
@@ -129,7 +123,8 @@ class MainActivity : Activity() {
         body.addView(text(currentAddress, 14f))
         body.addView(button("COPY ADDRESS") { copyText("Bitcoin Network address", currentAddress) })
         body.addView(text("NETWORK CONNECTION", 13f))
-        body.addView(button(if (networkConnected) "🟢 NETWORK CONNECTED" else "🔴 NETWORK DISCONNECTED") { showNetworkSettings() })
+        body.addView(text("P2P NETWORK: NOT CONNECTED", 14f))
+        body.addView(text(p2pStatus, 13f))
     }
 
 
@@ -161,8 +156,8 @@ class MainActivity : Activity() {
         val body = addScrollContent()
         body.addView(text("NETWORK"))
         body.addView(text("Bitcoin Network — development environment"))
-        body.addView(text(if (networkConnected) "Connection: Connected (health endpoint verified)" else "Connection: Disconnected"))
-        body.addView(button("NETWORK CONNECTION SETTINGS") { showNetworkSettings() })
+        body.addView(text("Connection: Direct P2P client is not yet integrated."))
+        body.addView(text("The wallet will connect directly to BTCN peers over TCP after the native P2P handshake and chain identity configuration are integrated.", 14f))
         body.addView(text("ADDRESS FORMAT"))
         body.addView(text("Current development address encoding is temporary. The dedicated BTCN mainnet address prefix and checksum specification must be finalized before mainnet use.", 14f))
         body.addView(text("SECURITY"))
@@ -189,55 +184,6 @@ class MainActivity : Activity() {
         dialog.show()
     }
 
-
-    private fun showNetworkSettings() {
-        val input = EditText(this).apply {
-            hint = "https://node.example/health"
-            setText(nodeEndpoint)
-            isSingleLine = true
-        }
-        AlertDialog.Builder(this)
-            .setTitle("Bitcoin Network Node")
-            .setMessage("Enter the trusted HTTPS BTCN health endpoint. Green appears only after a valid BTCN health response.")
-            .setView(input)
-            .setNegativeButton("CANCEL", null)
-            .setNeutralButton("CHECK") { _, _ -> nodeEndpoint = input.text.toString().trim(); checkNetwork() }
-            .setPositiveButton("SAVE") { _, _ ->
-                nodeEndpoint = input.text.toString().trim()
-                getSharedPreferences("wallet_preferences", Context.MODE_PRIVATE).edit().putString("node_endpoint", nodeEndpoint).apply()
-                checkNetwork()
-            }.show()
-    }
-
-    private fun checkNetwork() {
-        if (nodeEndpoint.isBlank() || !nodeEndpoint.startsWith("https://")) {
-            networkConnected = false
-            showDashboard()
-            return
-        }
-        Thread {
-            var ok = false
-            try {
-                val connection = (URL(nodeEndpoint).openConnection() as HttpURLConnection).apply {
-                    requestMethod = "GET"
-                    connectTimeout = 5000
-                    readTimeout = 5000
-                    setRequestProperty("Accept", "application/json")
-                }
-                try {
-                    if (connection.responseCode == 200) {
-                        val body = connection.inputStream.bufferedReader().use { it.readText() }
-                        val json = JSONObject(body)
-                        ok = json.optString("status") == "ok" && json.optString("network") == "BTCN"
-                    }
-                } finally { connection.disconnect() }
-            } catch (_: Exception) { ok = false }
-            runOnUiThread {
-                networkConnected = ok
-                showDashboard()
-            }
-        }.start()
-    }
 
     private fun copyText(label: String, value: String) {
         if (value.isBlank()) return
