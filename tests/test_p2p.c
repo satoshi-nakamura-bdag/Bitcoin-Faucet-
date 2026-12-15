@@ -49,6 +49,54 @@ static void test_fragmented_stream_receive(
     assert(WIFEXITED(status) && WEXITSTATUS(status) == 0);
 }
 
+
+static void test_ping_pong_exchange(bool matching_nonce)
+{
+    const uint8_t magic[4] = {0x42u, 0x54u, 0x43u, 0x46u};
+    const uint64_t nonce = UINT64_C(0x1020304050607080);
+    int sockets[2];
+    pid_t child;
+    int status = 0;
+    uint8_t frame[BTCF_P2P_HEADER_SIZE + 8u];
+    char command[BTCF_P2P_COMMAND_BUFFER_SIZE];
+    const uint8_t *payload = NULL;
+    size_t payload_size = 0u;
+    uint64_t response_nonce;
+    size_t i;
+
+    assert(socketpair(AF_UNIX, SOCK_STREAM, 0, sockets) == 0);
+    child = fork();
+    assert(child >= 0);
+    if (child == 0) {
+        close(sockets[0]);
+        if (!btcF_p2p_receive_frame_fd(
+                sockets[1], magic, frame, sizeof(frame),
+                command, &payload, &payload_size) ||
+            strcmp(command, "ping") != 0 || payload_size != 8u)
+            _exit(2);
+        response_nonce = 0u;
+        for (i = 0u; i < 8u; ++i)
+            response_nonce |= (uint64_t)payload[i] << (8u * i);
+        if (!matching_nonce) response_nonce++;
+        for (i = 0u; i < 8u; ++i)
+            frame[BTCF_P2P_HEADER_SIZE + i] =
+                (uint8_t)(response_nonce >> (8u * i));
+        if (!btcF_p2p_send_frame_fd(
+                sockets[1], magic, "pong",
+                frame + BTCF_P2P_HEADER_SIZE, 8u,
+                frame, sizeof(frame)))
+            _exit(3);
+        close(sockets[1]);
+        _exit(0);
+    }
+    close(sockets[1]);
+    assert(btcF_p2p_ping_fd(sockets[0], magic, nonce,
+                            frame, sizeof(frame)) == matching_nonce);
+    close(sockets[0]);
+    assert(waitpid(child, &status, 0) == child);
+    assert(WIFEXITED(status) && WEXITSTATUS(status) == 0);
+}
+
 int main(void)
 {
     const uint8_t magic[4] = {0xf9u, 0xbeu, 0xb4u, 0xd9u};
@@ -206,7 +254,10 @@ int main(void)
         close(sockets[1]);
     }
 
-    puts("BTCF P2P frame and stream tests passed.");
+    test_ping_pong_exchange(true);
+    test_ping_pong_exchange(false);
+
+    puts("BTCF P2P frame, stream, and keepalive tests passed.");
         {
         size_t written = 999u;
         assert(!btcF_p2p_frame_encode(magic, "bad-command!", NULL, 0u,
