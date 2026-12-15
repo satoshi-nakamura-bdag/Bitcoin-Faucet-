@@ -85,6 +85,56 @@ bool btcF_block_header_serialize(
     return offset + BTCF_BLOCK_HASH_SIZE == BTCF_BLOCK_HEADER_V1_SIZE;
 }
 
+static uint32_t btcF_read_u32_le(const uint8_t *input)
+{
+    return (uint32_t)input[0] |
+        ((uint32_t)input[1] << 8u) |
+        ((uint32_t)input[2] << 16u) |
+        ((uint32_t)input[3] << 24u);
+}
+
+static uint64_t btcF_read_u64_le(const uint8_t *input)
+{
+    uint64_t value = 0u;
+    size_t index;
+    for (index = 0u; index < 8u; ++index)
+        value |= (uint64_t)input[index] << (8u * index);
+    return value;
+}
+
+bool btcF_block_header_deserialize(
+    const uint8_t *input,
+    size_t input_size,
+    btcF_block_header *header)
+{
+    btcF_block_header decoded;
+    size_t offset = 0u;
+    if (header == NULL) return false;
+    memset(header, 0, sizeof(*header));
+    if (input == NULL || input_size != BTCF_BLOCK_HEADER_V1_SIZE)
+        return false;
+    memset(&decoded, 0, sizeof(decoded));
+    decoded.version = btcF_read_u32_le(input + offset);
+    offset += 4u;
+    decoded.height = btcF_read_u64_le(input + offset);
+    offset += 8u;
+    decoded.timestamp = btcF_read_u64_le(input + offset);
+    offset += 8u;
+    memcpy(decoded.previous_block_hash, input + offset, BTCF_BLOCK_HASH_SIZE);
+    offset += BTCF_BLOCK_HASH_SIZE;
+    memcpy(decoded.transaction_merkle_root, input + offset, BTCF_BLOCK_HASH_SIZE);
+    offset += BTCF_BLOCK_HASH_SIZE;
+    memcpy(decoded.pof_commitment, input + offset, BTCF_BLOCK_HASH_SIZE);
+    if (offset + BTCF_BLOCK_HASH_SIZE != input_size ||
+        !btcF_block_header_is_valid(&decoded)) {
+        OPENSSL_cleanse(&decoded, sizeof(decoded));
+        return false;
+    }
+    memcpy(header, &decoded, sizeof(decoded));
+    OPENSSL_cleanse(&decoded, sizeof(decoded));
+    return true;
+}
+
 bool btcF_block_header_hash(
     const btcF_block_header *header,
     uint8_t output_hash[BTCF_BLOCK_HASH_SIZE])
