@@ -1,6 +1,8 @@
 #include "btcF_p2p_handshake.h"
+#include "btcF_p2p.h"
 
 #include <string.h>
+#include <openssl/crypto.h>
 
 static bool nonzero(const uint8_t *bytes, size_t size)
 {
@@ -146,4 +148,53 @@ bool btcF_p2p_version_validate_peer(
         return false;
     }
     return true;
+}
+
+bool btcF_p2p_handshake_fd(
+    int socket_fd,
+    const uint8_t network_magic[4],
+    const btcF_p2p_version_message *local,
+    uint64_t now_timestamp,
+    uint64_t maximum_clock_skew_seconds,
+    btcF_p2p_nonce_seen_callback nonce_seen,
+    void *nonce_context,
+    uint32_t *selected_version,
+    uint8_t *frame_buffer,
+    size_t frame_buffer_size)
+{
+    uint8_t version_payload[BTCF_P2P_VERSION_PAYLOAD_SIZE];
+    char command[BTCF_P2P_COMMAND_BUFFER_SIZE];
+    const uint8_t *remote_payload = NULL;
+    size_t remote_payload_size = 0u;
+    btcF_p2p_version_message remote;
+    bool ok = false;
+
+    if (selected_version != NULL) *selected_version = 0u;
+    if (socket_fd < 0 || network_magic == NULL || !valid(local) ||
+        nonce_seen == NULL || selected_version == NULL ||
+        frame_buffer == NULL ||
+        frame_buffer_size < BTCF_P2P_HANDSHAKE_FRAME_BUFFER_SIZE ||
+        !btcF_p2p_version_encode(local, version_payload,
+                                 sizeof(version_payload)))
+        return false;
+
+    if (!btcF_p2p_send_frame_fd(
+            socket_fd, network_magic, "version", version_payload,
+            sizeof(version_payload), frame_buffer, frame_buffer_size) ||
+        !btcF_p2p_receive_frame_fd(
+            socket_fd, network_magic, frame_buffer, frame_buffer_size,
+            command, &remote_payload, &remote_payload_size) ||
+        strcmp(command, "version") != 0 ||
+        !btcF_p2p_version_decode(remote_payload, remote_payload_size, &remote))
+        goto done;
+
+    ok = btcF_p2p_version_validate_peer(
+        local, &remote, now_timestamp, maximum_clock_skew_seconds,
+        nonce_seen, nonce_context, selected_version);
+
+done:
+    OPENSSL_cleanse(version_payload, sizeof(version_payload));
+    OPENSSL_cleanse(&remote, sizeof(remote));
+    if (!ok) *selected_version = 0u;
+    return ok;
 }
