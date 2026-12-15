@@ -10,6 +10,7 @@ int main(void)
 {
     const char passphrase[] = "correct horse battery";
     const char wrong_passphrase[] = "incorrect horse battery";
+    const char new_passphrase[] = "new correct horse battery";
     const char known_wif[] =
         "KwDiBf89QgGbjEhKnhXJuH7LrciVrZi3qYjgd9M7rFU73sVHnoWn";
     char path[128], create_path[128], address[BTCF_ADDRESS_BUFFER_SIZE];
@@ -50,6 +51,21 @@ int main(void)
         path, wrong_passphrase, sizeof(wrong_passphrase) - 1u, 0x00u,
         restored_address, sizeof(restored_address)));
     assert(restored_address[0] == '\0');
+
+    assert(!btcF_wallet_change_passphrase_file(
+        path, wrong_passphrase, sizeof(wrong_passphrase) - 1u,
+        new_passphrase, sizeof(new_passphrase) - 1u));
+    assert(btcF_wallet_change_passphrase_file(
+        path, passphrase, sizeof(passphrase) - 1u,
+        new_passphrase, sizeof(new_passphrase) - 1u));
+    assert(!btcF_wallet_get_address_file(
+        path, passphrase, sizeof(passphrase) - 1u, 0x00u,
+        restored_address, sizeof(restored_address)));
+    assert(restored_address[0] == '\0');
+    assert(btcF_wallet_get_address_file(
+        path, new_passphrase, sizeof(new_passphrase) - 1u, 0x00u,
+        restored_address, sizeof(restored_address)));
+    assert(strcmp(address, restored_address) == 0);
 
     assert(unlink(path) == 0);
     puts("BTCF wallet manager tests passed.");
