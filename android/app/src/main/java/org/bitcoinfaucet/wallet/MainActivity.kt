@@ -6,7 +6,8 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.os.Bundle
-import android.view.ViewGroup
+import android.view.Gravity
+import android.view.View
 import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
@@ -21,111 +22,171 @@ class MainActivity : Activity() {
 
     private external fun nativeGeneratePrivateKey(version: Int): String?
     private external fun nativeOpenPrivateKey(wif: String, wifVersion: Int, addressVersion: Int): String?
-    private lateinit var keyInput: EditText
-    private lateinit var status: TextView
-    private lateinit var address: TextView
+    private lateinit var root: LinearLayout
+    private lateinit var currentAddress: String
+    private lateinit var privateKey: String
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val page = LinearLayout(this).apply {
+        currentAddress = ""
+        privateKey = ""
+        showAccessScreen()
+    }
+
+    private fun text(value: String, size: Float = 16f): TextView =
+        TextView(this).apply { text = value; textSize = size; setPadding(0, 8, 0, 8) }
+
+    private fun button(label: String, action: () -> Unit): Button =
+        Button(this).apply { text = label; setOnClickListener { action() } }
+
+    private fun base(title: String, subtitle: String? = null) {
+        root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(28, 32, 28, 24)
+            setPadding(22, 18, 22, 18)
         }
-        val scroll = ScrollView(this)
-        val content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        content.addView(TextView(this).apply {
+        val top = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        top.addView(button("☰") { showSideMenu() }, LinearLayout.LayoutParams(56, -2))
+        top.addView(TextView(this).apply {
             text = "BITCOIN NETWORK"
-            textSize = 13f
-            letterSpacing = .18f
+            textSize = 15f
+            letterSpacing = .16f
+            setPadding(12, 8, 0, 8)
         })
-        content.addView(TextView(this).apply {
-            text = "Bitcoin Network Wallet"
-            textSize = 29f
-            setPadding(0, 12, 0, 18)
+        root.addView(top)
+        root.addView(text(title, 28f))
+        if (subtitle != null) root.addView(text(subtitle, 14f))
+        setContentView(root)
+    }
+
+    private fun addScrollContent(): LinearLayout {
+        val scroll = ScrollView(this)
+        val body = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(0, 10, 0, 18)
+        }
+        scroll.addView(body)
+        root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
+        return body
+    }
+
+    private fun showAccessScreen() {
+        base("Bitcoin Network Wallet", "Development build only. Do not use this build to store real funds.")
+        val body = addScrollContent()
+        body.addView(button("GENERATE PRIVATE KEY") {
+            val generated = nativeGeneratePrivateKey(DEV_VERSION)
+            if (generated == null) {
+                showMessage("Key generation failed.")
+            } else {
+                privateKey = generated
+                val input = body.findViewWithTag<EditText>("private_key")
+                input?.setText(generated)
+                showMessage("A development private key was generated. Keep it offline and never share it.")
+            }
         })
-        content.addView(TextView(this).apply {
-            text = "Development build only. Mainnet address and private-key formats are not approved. Never send funds to this wallet."
-            textSize = 14f
-            setPadding(0, 0, 0, 20)
-        })
-        content.addView(Button(this).apply {
-            text = "GENERATE PRIVATE KEY"
-            setOnClickListener { generateKey() }
-        })
-        keyInput = EditText(this).apply {
-            hint = "Enter your private key (WIF)"
+        val keyInput = EditText(this).apply {
+            hint = "Enter private key (WIF)"
             isSingleLine = true
+            tag = "private_key"
             setPadding(0, 18, 0, 18)
         }
-        content.addView(keyInput)
-        content.addView(Button(this).apply {
-            text = "OPEN WALLET"
-            setOnClickListener { openWallet() }
-        })
-        status = TextView(this).apply {
-            textSize = 14f
-            setPadding(0, 22, 0, 10)
-        }
-        address = TextView(this).apply {
-            textSize = 16f
-            setTextIsSelectable(true)
-            setPadding(0, 8, 0, 12)
-        }
-        content.addView(status)
-        content.addView(address)
-        content.addView(Button(this).apply {
-            text = "COPY ADDRESS"
-            setOnClickListener {
-                val value = address.text.toString()
-                if (value.isNotBlank()) {
-                    val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                    clipboard.setPrimaryClip(ClipData.newPlainText("Development address", value))
-                    status.text = "Development address copied."
+        body.addView(keyInput)
+        body.addView(button("OPEN WALLET") {
+            val key = keyInput.text.toString().trim()
+            if (key.isEmpty()) {
+                showMessage("Enter a private key first.")
+            } else {
+                val address = nativeOpenPrivateKey(key, DEV_VERSION, DEV_VERSION)
+                if (address == null) showMessage("Invalid development private key.")
+                else {
+                    privateKey = key
+                    currentAddress = address
+                    showDashboard()
                 }
             }
         })
-        content.addView(TextView(this).apply {
-            text = "Keep your private key offline and secret. Anyone who obtains it can control the wallet. This build does not connect to a node and cannot send, receive, or display real BTC balances."
-            textSize = 13f
-            setPadding(0, 28, 0, 12)
-        })
-        scroll.addView(content)
-        page.addView(scroll, LinearLayout.LayoutParams(-1, -1))
-        setContentView(page)
+        body.addView(text("This development build has no node connection. Balance, transfers and network receipts are not active.", 14f))
     }
 
-    private fun generateKey() {
-        val key = nativeGeneratePrivateKey(DEV_VERSION)
-        if (key == null) {
-            status.text = "Key generation failed. No key was created."
-            return
-        }
-        keyInput.setText(key)
-        AlertDialog.Builder(this)
-            .setTitle("Your private key")
-            .setMessage("$key\n\nWrite it down and keep it offline. Never share it. This is a development-only key.")
-            .setPositiveButton("COPY PRIVATE KEY") { _, _ ->
-                val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                clipboard.setPrimaryClip(ClipData.newPlainText("Private key", key))
-                status.text = "Private key copied. Keep it secret and clear the clipboard."
-            }
-            .setNegativeButton("CLOSE", null)
-            .show()
+    private fun showDashboard() {
+        base("Wallet", "Your Bitcoin Network account")
+        val body = addScrollContent()
+        body.addView(text("TOTAL BALANCE", 13f))
+        body.addView(text("Unavailable", 34f))
+        body.addView(text("Node connection required. No real BTCN balance is being reported.", 14f))
+        body.addView(button("SEND") { showSend() })
+        body.addView(button("RECEIVE") { showReceive() })
+        body.addView(text("WALLET ADDRESS", 13f))
+        body.addView(text(currentAddress, 14f))
+        body.addView(button("COPY ADDRESS") { copyText("Bitcoin Network address", currentAddress) })
+        body.addView(text("Network status: Not connected", 13f))
     }
 
-    private fun openWallet() {
-        val key = keyInput.text.toString().trim()
-        if (key.isEmpty()) {
-            status.text = "Enter a private key first."
-            return
+    private fun showSend() {
+        base("Send", "Transfer BTCN to another Bitcoin Network address")
+        val body = addScrollContent()
+        val recipient = EditText(this).apply { hint = "Recipient address"; isSingleLine = true }
+        val amount = EditText(this).apply { hint = "Amount (BTCN)"; inputType = 8194 }
+        body.addView(text("RECIPIENT ADDRESS"))
+        body.addView(recipient)
+        body.addView(text("AMOUNT"))
+        body.addView(amount)
+        body.addView(text("Sending is unavailable until a verified Bitcoin Network node and transaction broadcast service are connected.", 14f))
+        body.addView(button("BACK TO WALLET") { showDashboard() })
+    }
+
+    private fun showReceive() {
+        base("Receive", "Share this address to receive BTCN")
+        val body = addScrollContent()
+        body.addView(text("YOUR RECEIVING ADDRESS"))
+        body.addView(text(currentAddress, 16f))
+        body.addView(button("COPY ADDRESS") { copyText("Bitcoin Network address", currentAddress) })
+        body.addView(text("Receiving will become active when the wallet is connected to the Bitcoin Network. Do not send real funds to this development address.", 14f))
+        body.addView(button("BACK TO WALLET") { showDashboard() })
+    }
+
+    private fun showSettings() {
+        base("Settings", "Bitcoin Network Wallet preferences")
+        val body = addScrollContent()
+        body.addView(text("NETWORK"))
+        body.addView(text("Bitcoin Network — development environment"))
+        body.addView(text("Connection: Not configured"))
+        body.addView(text("ADDRESS FORMAT"))
+        body.addView(text("Current development address encoding is temporary. The dedicated BTCN mainnet address prefix and checksum specification must be finalized before mainnet use.", 14f))
+        body.addView(text("SECURITY"))
+        body.addView(text("Never share your private key. This build does not encrypt or persist the key as a production wallet.", 14f))
+        body.addView(button("BACK TO WALLET") { showDashboard() })
+    }
+
+    private fun showSideMenu() {
+        val menu = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(24, 24, 24, 24)
         }
-        val result = nativeOpenPrivateKey(key, DEV_VERSION, DEV_VERSION)
-        if (result == null) {
-            address.text = ""
-            status.text = "Invalid private key or unsupported development format."
-        } else {
-            address.text = result
-            status.text = "Wallet opened. Development address:"
+        val dialog = AlertDialog.Builder(this).setView(menu).create()
+        menu.addView(text("BITCOIN NETWORK", 18f))
+        listOf(
+            "Wallet" to { showDashboard() },
+            "Send" to { showSend() },
+            "Receive" to { showReceive() },
+            "Settings" to { showSettings() },
+            "Lock wallet" to { currentAddress = ""; privateKey = ""; showAccessScreen() }
+        ).forEach { (label, action) ->
+            menu.addView(button(label) { dialog.dismiss(); action() })
         }
+        dialog.show()
+    }
+
+    private fun copyText(label: String, value: String) {
+        if (value.isBlank()) return
+        val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+        clipboard.setPrimaryClip(ClipData.newPlainText(label, value))
+        showMessage("$label copied.")
+    }
+
+    private fun showMessage(message: String) {
+        AlertDialog.Builder(this).setMessage(message).setPositiveButton("OK", null).show()
     }
 }
