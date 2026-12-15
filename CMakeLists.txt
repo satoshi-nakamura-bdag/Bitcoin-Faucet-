@@ -34,6 +34,7 @@ add_library(btcF_core
     src/bft.c
     src/bft_hybrid.c
     src/pof_participation.c
+    src/btcn_participation_event_v2.c
 )
 target_include_directories(btcF_core PUBLIC include)
 target_link_libraries(btcF_core PUBLIC OpenSSL::Crypto)
@@ -252,3 +253,10 @@ if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
     target_compile_options(btcn_protocol_identity_v2_tests PRIVATE -Wall -Wextra -Wpedantic -Werror)
 endif()
 add_test(NAME btcn_protocol_identity_v2 COMMAND btcn_protocol_identity_v2_tests)
+
+add_executable(btcn_participation_event_v2_tests tests/test_btcn_participation_event_v2.c)
+target_link_libraries(btcn_participation_event_v2_tests PRIVATE btcF_core)
+if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
+    target_compile_options(btcn_participation_event_v2_tests PRIVATE -Wall -Wextra -Wpedantic -Werror)
+endif()
+add_test(NAME btcn_v2_participation_event_commitment COMMAND btcn_participation_event_v2_tests)
