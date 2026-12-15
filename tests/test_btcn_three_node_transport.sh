@@ -69,8 +69,28 @@ while [ "$attempt" -lt 30 ]; do
              "https://127.0.0.1:$RPC_PORT/health" >"$WORK_DIR/health.json" &&
            grep -q '"status":"ok"' "$WORK_DIR/health.json" &&
            grep -q '"network":"BTCN"' "$WORK_DIR/health.json"; then
-            echo "BTCN P2P header sync passed: empty node imported heights 1-2 from peer."
-            exit 0
+            # Prove automatic outbound reconnection after the remote peer restarts.
+            kill "$PID_SOURCE"
+            wait "$PID_SOURCE" 2>/dev/null || true
+            PID_SOURCE=""
+            "$NODE_BIN" --listen "$SOURCE_PORT" --headers-file "$WORK_DIR/source.headers" \
+                --rpc-listen "$RPC_PORT" --tls-cert "$WORK_DIR/node.crt" \
+                --tls-key "$WORK_DIR/node.key" >"$WORK_DIR/source-restarted.log" 2>&1 &
+            PID_SOURCE=$!
+            reconnect_attempt=0
+            while [ "$reconnect_attempt" -lt 20 ]; do
+                reconnect_count="$(grep -c "outbound peer connected" "$WORK_DIR/sync.log" || true)"
+                if [ "$reconnect_count" -ge 2 ] &&
+                   grep -q "peer handshake complete" "$WORK_DIR/source-restarted.log"; then
+                    echo "BTCN P2P sync and automatic outbound reconnection passed."
+                    exit 0
+                fi
+                reconnect_attempt=$((reconnect_attempt + 1))
+                sleep 1
+            done
+            cat "$WORK_DIR/source-restarted.log" "$WORK_DIR/sync.log"
+            echo "BTCN outbound peer did not reconnect after remote restart." >&2
+            exit 1
         fi
     fi
     attempt=$((attempt + 1))
