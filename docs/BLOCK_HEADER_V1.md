@@ -28,7 +28,7 @@ The implementation uses OpenSSL EVP SHA-256 and hashes the exact 116-byte canoni
 
 ## Scope and limitations
 
-This module implements deterministic header serialization, basic structural invariants, and header hashing. It does not yet validate transactions, compute or verify a transaction Merkle tree, validate PoF evidence, enforce timestamp drift rules, select a chain, resolve forks, or provide finality.
+This module implements deterministic header serialization, basic structural invariants, header hashing, direct-parent linkage verification (height increment plus parent-header hash), and verification that an ordered transaction-ID list matches the header's Merkle commitment. These helpers do not execute or authorize transactions, validate PoF evidence, enforce timestamp drift rules, select a chain, resolve forks, persist chainstate, or provide finality.
 
 The PoF commitment is an opaque 32-byte field at this stage. Its construction and validation rules remain unresolved. Genesis timestamp and genesis header values must be fixed in a separate chain-parameters specification before a network can launch.
 
