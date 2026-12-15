@@ -31,6 +31,10 @@ bool btcF_block_header_serialize(
     uint8_t *output,
     size_t output_size);
 
+/* Decode exactly one canonical V1 header; destination is cleared on failure. */
+bool btcF_block_header_deserialize(
+    const uint8_t *input, size_t input_size, btcF_block_header *header);
+
 /* Verify that candidate is the direct child of parent by height and parent hash. */
 bool btcF_block_header_extends(
     const btcF_block_header *parent,
