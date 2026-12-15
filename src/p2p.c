@@ -226,3 +226,50 @@ bool btcF_p2p_receive_frame_fd(
     return btcF_p2p_frame_decode(network_magic, frame_buffer, frame_size,
                                  command, payload, payload_size);
 }
+
+static void p2p_write_u64_le(uint8_t output[8], uint64_t value)
+{
+    size_t i;
+    for (i = 0u; i < 8u; ++i) {
+        output[i] = (uint8_t)value;
+        value >>= 8u;
+    }
+}
+
+static uint64_t p2p_read_u64_le(const uint8_t input[8])
+{
+    uint64_t value = 0u;
+    size_t i;
+    for (i = 0u; i < 8u; ++i)
+        value |= (uint64_t)input[i] << (8u * i);
+    return value;
+}
+
+bool btcF_p2p_ping_fd(
+    int socket_fd, const uint8_t network_magic[BTCF_P2P_MAGIC_SIZE],
+    uint64_t nonce, uint8_t *frame_buffer, size_t frame_buffer_size)
+{
+    uint8_t payload[8];
+    char command[BTCF_P2P_COMMAND_BUFFER_SIZE];
+    const uint8_t *response = NULL;
+    size_t response_size = 0u;
+    bool ok = false;
+
+    if (socket_fd < 0 || network_magic == NULL || frame_buffer == NULL ||
+        frame_buffer_size < BTCF_P2P_HEADER_SIZE + sizeof(payload) ||
+        nonce == 0u) return false;
+    p2p_write_u64_le(payload, nonce);
+    if (!btcF_p2p_send_frame_fd(socket_fd, network_magic, "ping",
+                                payload, sizeof(payload),
+                                frame_buffer, frame_buffer_size) ||
+        !btcF_p2p_receive_frame_fd(socket_fd, network_magic,
+                                   frame_buffer, frame_buffer_size,
+                                   command, &response, &response_size))
+        goto done;
+    ok = strcmp(command, "pong") == 0 &&
+         response_size == sizeof(payload) &&
+         p2p_read_u64_le(response) == nonce;
+done:
+    OPENSSL_cleanse(payload, sizeof(payload));
+    return ok;
+}
