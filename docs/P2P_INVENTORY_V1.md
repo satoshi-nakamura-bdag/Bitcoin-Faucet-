@@ -1,0 +1,16 @@
+# BTCF P2P Inventory Payload V1
+
+## Wire format
+
+An inventory payload begins with a canonical Bitcoin-style CompactSize item count, followed by exactly that many fixed-width 36-byte entries:
+
+- Type: unsigned 32-bit little-endian integer.
+- Hash: 32-byte transaction ID or block ID.
+
+Supported type values are 1 for transaction and 2 for block. The current maximum is 50,000 items per message. Empty inventories, unknown types, duplicate (type, hash) pairs, non-minimal CompactSize encodings, truncation, trailing bytes, and insufficient caller capacity are rejected.
+
+The same payload codec can be used by inv and getdata command handlers. This module does not define request scheduling, outstanding-request limits, not-found behavior, orphan handling, block ordering, or relay policy.
+
+## Security boundary
+
+Inventory entries are untrusted identifiers, not proof that the object exists or is valid. A node must apply per-peer request limits, deduplicate outstanding requests, validate returned objects independently, and avoid allocating based solely on an advertised count. This codec uses caller-owned bounded arrays and imposes the 50,000-item cap.
