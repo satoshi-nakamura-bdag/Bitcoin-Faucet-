@@ -6,7 +6,8 @@ Status: experimental Testnet V1 transport milestone. This is not a complete node
 
 - `btcn_node` accepts inbound TCP peers and can dial outbound peers loaded from a bounded local `--peers-file` registry or explicit `--connect` arguments.
 - Peer registry entries are operator-provided `HOST:PORT` endpoints; they are not discovered or authenticated by a central service.
-- Each peer session is handled by a worker thread.
+- Each peer session is handled by a worker thread; inbound worker creation is
+  bounded to 64 concurrent sessions to limit unbounded thread growth.
 - The node uses the repository's compiled Testnet V1 identity from `btcn_testnet_v1.h`; operators do not supply network magic, chain ID, or genesis hash as command-line overrides.
 - P2P version handshake checks network magic, negotiated protocol version, chain ID, genesis hash, timestamp skew, and a bounded process-local nonce replay cache.
 - A `verack` exchange completes the transport handshake.
