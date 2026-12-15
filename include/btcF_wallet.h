@@ -39,6 +39,16 @@ bool btcF_wallet_get_address_file(
     char *address,
     size_t address_size);
 
+/* Re-encrypt the same wallet key under a new passphrase and atomically replace
+ * the encrypted file. The old file remains intact if validation or writing fails.
+ */
+bool btcF_wallet_change_passphrase_file(
+    const char *path,
+    const char *current_passphrase,
+    size_t current_passphrase_size,
+    const char *new_passphrase,
+    size_t new_passphrase_size);
+
 /* Export WIF only when explicitly requested by the caller. The caller must
  * protect the returned plaintext secret and clear the output buffer.
  */
