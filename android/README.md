@@ -1,4 +1,4 @@
-# BTCF Android Wallet (Development Build)
+# BTC Android Wallet (Development Build)
 
 This is the first Android application shell around the repository's native C wallet manager. It uses the same secp256k1 key generation and scrypt/AES-256-GCM encrypted keystore implementation as the native wallet library.
 
@@ -14,7 +14,7 @@ This is the first Android application shell around the repository's native C wal
 
 ## Explicit development-only status
 
-BTCF Mainnet/Testnet network parameters are not finalized. This app currently uses address version byte `0x42` solely to exercise local key and address derivation. It is not an official BTCF address prefix. WIF export is disabled because the official BTCF WIF prefix has not been approved. The app does not connect to a node and does not provide balance, transaction construction, send, receive, or synchronization features. WIF import/export in this development build uses temporary version byte 0x42 and is not compatible with a future official BTCF WIF prefix. Do not use it to store funds.
+BTC Mainnet/Testnet network parameters are not finalized. This app currently uses address version byte `0x42` solely to exercise local key and address derivation. It is not an official BTC address prefix. WIF export is disabled because the official BTC WIF prefix has not been approved. The app does not connect to a node and does not provide balance, transaction construction, send, receive, or synchronization features. WIF import/export in this development build uses temporary version byte 0x42 and is not compatible with a future official BTC WIF prefix. Do not use it to store funds.
 
 The app is currently built for `arm64-v8a`, matching modern 64-bit Android devices. Android Keystore/hardware-backed key protection, audited backup/recovery, biometric gating, and independent security review remain outstanding.
 
