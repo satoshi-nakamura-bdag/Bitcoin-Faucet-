@@ -116,3 +116,20 @@ The following remain **UNSET** and must not be silently guessed:
 This document records an approved design direction only. It does not claim that VFH, VFD, VShare validation, node scoring, proposer weighting, or a live mining-style dashboard has been implemented. The existing device-weight and proposer-selection code are preliminary scaffolding and must not be treated as a complete implementation of this specification.
 
 Implementation must follow a normative formula specification, deterministic test vectors, adversarial tests, multi-node simulation, and independent security review.
+
+
+## 10. Free-device daily attribution limit (approved product rule)
+
+The free participation device is limited to at most one successfully
+attributed block per account in each rolling 24-hour period. The cooldown must
+be derived from canonical network/consensus state and independently enforced
+by validating nodes; a participant's device clock or a centralized API
+response is not authoritative.
+
+This is a cap on free-device block attribution, not a promise of one block or
+one reward per day. The network-wide block schedule, verifiable proposer
+selection, independent block validation, and BFT finality remain controlling.
+The account credential, privacy-preserving Sybil controls, and exact canonical
+time/height representation for the cooldown remain to be specified before
+consensus activation. The rule does not yet have an active consensus
+implementation.
