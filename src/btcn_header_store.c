@@ -189,8 +189,10 @@ bool btcn_header_store_append(
     if (!write_exact(store->fd, encoded, sizeof(encoded)) ||
         fsync(store->fd) != 0) {
         int saved_errno = errno;
-        (void)ftruncate(store->fd, expected_end);
-        (void)fsync(store->fd);
+        int rollback_result = ftruncate(store->fd, expected_end);
+        int rollback_sync_result = fsync(store->fd);
+        if (rollback_result != 0 || rollback_sync_result != 0)
+            saved_errno = EIO;
         errno = saved_errno;
         return false;
     }
