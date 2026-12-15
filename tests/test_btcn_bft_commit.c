@@ -98,6 +98,31 @@ int main(void)
     assert(!btcn_bft_commit_gate_load_snapshot(recovered, snapshot_path));
     btcn_bft_commit_gate_destroy(recovered);
 
+    /* A snapshot must not be accepted under a different validator set. */
+    {
+        btcF_bft_validator changed_validators[3];
+        memcpy(changed_validators, validators, sizeof(changed_validators));
+        changed_validators[1].public_key[0] ^= 0x80u;
+        recovered = btcn_bft_commit_gate_create(
+            chain_id, &genesis, changed_validators, 3u);
+        assert(recovered != NULL);
+        assert(!btcn_bft_commit_gate_load_snapshot(recovered, snapshot_path));
+        btcn_bft_commit_gate_destroy(recovered);
+
+        /* Validator order is committed too; a reordered set is not equivalent. */
+        memcpy(changed_validators, validators, sizeof(changed_validators));
+        {
+            btcF_bft_validator temporary = changed_validators[0];
+            changed_validators[0] = changed_validators[1];
+            changed_validators[1] = temporary;
+        }
+        recovered = btcn_bft_commit_gate_create(
+            chain_id, &genesis, changed_validators, 3u);
+        assert(recovered != NULL);
+        assert(!btcn_bft_commit_gate_load_snapshot(recovered, snapshot_path));
+        btcn_bft_commit_gate_destroy(recovered);
+    }
+
     recovered = btcn_bft_commit_gate_create(chain_id, &genesis, validators, 3u);
     assert(recovered != NULL);
     assert(btcn_bft_commit_gate_load_snapshot(recovered, snapshot_path));
