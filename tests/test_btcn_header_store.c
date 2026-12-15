@@ -68,6 +68,16 @@ int main(void)
         assert(btcn_header_store_get_tip(batch_store, &tip));
         assert(tip.height == 2u);
         btcn_header_store_close(batch_store);
+
+        /* The committed batch must survive a full close/reopen replay. */
+        batch_store = btcn_header_store_open(batch_path, &genesis);
+        assert(batch_store != NULL);
+        assert(btcn_header_store_count(batch_store) == 3u);
+        assert(btcn_header_store_get_tip(batch_store, &tip));
+        assert(tip.height == 2u);
+        assert(btcn_header_store_get(batch_store, 2u, &loaded));
+        assert(loaded.height == 2u);
+        btcn_header_store_close(batch_store);
         assert(unlink(batch_path) == 0);
     }
     assert(btcn_header_store_get(store, 1u, &loaded));
