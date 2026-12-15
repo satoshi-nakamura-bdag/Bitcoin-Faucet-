@@ -25,6 +25,7 @@ add_library(btcF_core
     src/p2p_messages.c
     src/p2p_requests.c
     src/p2p_peers.c
+    src/p2p_session.c
     src/eligibility.c
     src/proposer.c
     src/bft.c
@@ -199,3 +200,10 @@ if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
     target_compile_options(btcF_p2p_peers_tests PRIVATE -Wall -Wextra -Wpedantic -Werror)
 endif()
 add_test(NAME p2p_peer_registry COMMAND btcF_p2p_peers_tests)
+
+add_executable(btcF_p2p_session_tests tests/test_p2p_session.c)
+target_link_libraries(btcF_p2p_session_tests PRIVATE btcF_core)
+if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
+    target_compile_options(btcF_p2p_session_tests PRIVATE -Wall -Wextra -Wpedantic -Werror)
+endif()
+add_test(NAME p2p_session_lifecycle COMMAND btcF_p2p_session_tests)
