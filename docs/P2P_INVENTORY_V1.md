@@ -14,3 +14,7 @@ The same payload codec can be used by inv and getdata command handlers. This mod
 ## Security boundary
 
 Inventory entries are untrusted identifiers, not proof that the object exists or is valid. A node must apply per-peer request limits, deduplicate outstanding requests, validate returned objects independently, and avoid allocating based solely on an advertised count. This codec uses caller-owned bounded arrays and imposes the 50,000-item cap.
+
+## Command integration
+
+The canonical payload is now exposed through the `inv`, `getdata`, and `notfound` command helpers documented in [P2P_INVENTORY_MESSAGES_V1.md](P2P_INVENTORY_MESSAGES_V1.md). This does not implement request scheduling or object serving.
