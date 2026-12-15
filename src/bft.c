@@ -114,3 +114,58 @@ bool btcF_bft_certificate_verify(
     }
     return matched >= required_votes;
 }
+
+bool btcF_bft_vote_encode(
+    const btcF_bft_vote *vote, uint8_t *output, size_t output_size)
+{
+    size_t offset = 0u;
+    if (vote == NULL || output == NULL ||
+        output_size < BTCF_BFT_VOTE_V1_SIZE ||
+        !btcF_bft_vote_verify(vote)) return false;
+    memcpy(output + offset, vote->chain_id, 32u); offset += 32u;
+    put_u64(output + offset, vote->height); offset += 8u;
+    put_u64(output + offset, vote->round); offset += 8u;
+    output[offset++] = vote->step;
+    memcpy(output + offset, vote->block_id, 32u); offset += 32u;
+    memcpy(output + offset, vote->validator_id, 32u); offset += 32u;
+    memcpy(output + offset, vote->public_key, 32u); offset += 32u;
+    memcpy(output + offset, vote->signature, 64u); offset += 64u;
+    return offset == BTCF_BFT_VOTE_V1_SIZE;
+}
+
+bool btcF_bft_vote_decode(
+    const uint8_t *input, size_t input_size, btcF_bft_vote *vote)
+{
+    btcF_bft_vote decoded;
+    size_t offset = 0u;
+    if (vote == NULL) return false;
+    memset(vote, 0, sizeof(*vote));
+    if (input == NULL || input_size != BTCF_BFT_VOTE_V1_SIZE) return false;
+    memcpy(decoded.chain_id, input + offset, 32u); offset += 32u;
+    decoded.height = 0u;
+    {
+        size_t i;
+        for (i = 0u; i < 8u; ++i)
+            decoded.height |= (uint64_t)input[offset + i] << (8u * i);
+    }
+    offset += 8u;
+    decoded.round = 0u;
+    {
+        size_t i;
+        for (i = 0u; i < 8u; ++i)
+            decoded.round |= (uint64_t)input[offset + i] << (8u * i);
+    }
+    offset += 8u;
+    decoded.step = input[offset++];
+    memcpy(decoded.block_id, input + offset, 32u); offset += 32u;
+    memcpy(decoded.validator_id, input + offset, 32u); offset += 32u;
+    memcpy(decoded.public_key, input + offset, 32u); offset += 32u;
+    memcpy(decoded.signature, input + offset, 64u); offset += 64u;
+    if (offset != BTCF_BFT_VOTE_V1_SIZE || !btcF_bft_vote_verify(&decoded)) {
+        OPENSSL_cleanse(&decoded, sizeof(decoded));
+        return false;
+    }
+    *vote = decoded;
+    OPENSSL_cleanse(&decoded, sizeof(decoded));
+    return true;
+}
