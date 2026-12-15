@@ -222,6 +222,7 @@ bool btcF_pq_ml_kem_768_encapsulate(
     *ciphertext_size = output_ciphertext_size;
     success = true;
 done:
+    if (!success) OPENSSL_cleanse(shared_secret, BTCF_PQ_SHARED_SECRET_SIZE);
     EVP_PKEY_CTX_free(context);
     EVP_PKEY_free(key);
     return success;
@@ -253,6 +254,7 @@ bool btcF_pq_ml_kem_768_decapsulate(
         output_secret_size != BTCF_PQ_SHARED_SECRET_SIZE) goto done;
     success = true;
 done:
+    if (!success) OPENSSL_cleanse(shared_secret, BTCF_PQ_SHARED_SECRET_SIZE);
     EVP_PKEY_CTX_free(context);
     EVP_PKEY_free(key);
     return success;
