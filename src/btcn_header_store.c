@@ -78,6 +78,7 @@ btcn_header_store *btcn_header_store_open(
     struct stat info;
     uint8_t prefix[BTCN_HEADER_STORE_FILE_HEADER_SIZE];
     uint8_t encoded[BTCF_BLOCK_HEADER_V1_SIZE];
+    uint8_t expected_genesis_bytes[BTCF_BLOCK_HEADER_V1_SIZE];
     btcF_block_header current, previous;
     off_t offset;
     uint64_t count;
@@ -110,6 +111,8 @@ btcn_header_store *btcn_header_store_open(
                                BTCF_BLOCK_HEADER_V1_SIZE) ||
         (info.st_size - (off_t)BTCN_HEADER_STORE_FILE_HEADER_SIZE) %
             (off_t)BTCF_BLOCK_HEADER_V1_SIZE != 0 ||
+        !btcF_block_header_serialize(expected_genesis, expected_genesis_bytes,
+                                     sizeof(expected_genesis_bytes)) ||
         !read_exact_at(fd, prefix, sizeof(prefix), 0) ||
         memcmp(prefix, BTCN_HEADER_STORE_MAGIC, 8u) != 0 ||
         get_u32_le(prefix + 8u) != BTCN_HEADER_STORE_VERSION ||
@@ -128,7 +131,8 @@ btcn_header_store *btcn_header_store_open(
         if (!read_exact_at(fd, encoded, sizeof(encoded), offset) ||
             !btcF_block_header_deserialize(encoded, sizeof(encoded), &current) ||
             (index == 0u
-                ? memcmp(&current, expected_genesis, sizeof(current)) != 0
+                ? memcmp(encoded, expected_genesis_bytes,
+                         sizeof(expected_genesis_bytes)) != 0
                 : !btcF_block_header_extends(&previous, &current))) {
             (void)close(fd);
             return NULL;
