@@ -18,7 +18,7 @@ or a right to create blocks.
 - Paid devices do not grant validator status, proposer authority, voting power,
   finality control, or permission to mint.
 - All reward budgets remain subject to the 21,000,000 BTC supply cap and the
-  consensus-defined faucet emission budget.
+  consensus-defined network participation emission budget.
 - The mobile app is an interface. It cannot self-issue entitlements or rewards.
 - Paid and free participants must use the same claim validation, replay
   protection, identity/eligibility checks, and anti-abuse rules.
