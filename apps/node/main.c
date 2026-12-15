@@ -1,0 +1,225 @@
+#define _POSIX_C_SOURCE 200809L
+#include "btcF_p2p.h"
+#include "btcF_p2p_handshake.h"
+#include "btcn_protocol_identity_v2.h"
+
+#include <openssl/rand.h>
+#include <netdb.h>
+#include <signal.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/socket.h>
+#include <time.h>
+#include <unistd.h>
+
+#define BTCN_NODE_FRAME_SIZE (BTCF_P2P_HEADER_SIZE + BTCF_P2P_MAX_PAYLOAD_SIZE)
+#define BTCN_NODE_NONCE_CACHE_SIZE 1024u
+
+static volatile sig_atomic_t running = 1;
+static uint64_t nonce_cache[BTCN_NODE_NONCE_CACHE_SIZE];
+static size_t nonce_cache_count;
+static size_t nonce_cache_next;
+
+static void stop_node(int signal_number)
+{
+    (void)signal_number;
+    running = 0;
+}
+
+static int decode_hex(const char *text, uint8_t *output, size_t output_size)
+{
+    size_t i;
+    if (text == NULL || output == NULL || strlen(text) != output_size * 2u)
+        return 0;
+    for (i = 0u; i < output_size; ++i) {
+        unsigned int value;
+        if (sscanf(text + i * 2u, "%2x", &value) != 1) return 0;
+        output[i] = (uint8_t)value;
+    }
+    return 1;
+}
+
+static int parse_port(const char *text, char output[6])
+{
+    char *end = NULL;
+    long value;
+    if (text == NULL || text[0] == '\0') return 0;
+    value = strtol(text, &end, 10);
+    if (end == text || *end != '\0' || value < 1 || value > 65535)
+        return 0;
+    (void)snprintf(output, 6u, "%ld", value);
+    return 1;
+}
+
+static bool nonce_seen(uint64_t nonce, void *context)
+{
+    size_t i;
+    (void)context;
+    for (i = 0u; i < nonce_cache_count; ++i)
+        if (nonce_cache[i] == nonce) return true;
+    nonce_cache[nonce_cache_next] = nonce;
+    nonce_cache_next = (nonce_cache_next + 1u) % BTCN_NODE_NONCE_CACHE_SIZE;
+    if (nonce_cache_count < BTCN_NODE_NONCE_CACHE_SIZE) ++nonce_cache_count;
+    return false;
+}
+
+static int create_listener(const char *port)
+{
+    struct addrinfo hints, *addresses = NULL, *entry;
+    int listener = -1, enabled = 1;
+    memset(&hints, 0, sizeof(hints));
+    hints.ai_family = AF_UNSPEC;
+    hints.ai_socktype = SOCK_STREAM;
+    hints.ai_flags = AI_PASSIVE;
+    if (getaddrinfo(NULL, port, &hints, &addresses) != 0) return -1;
+    for (entry = addresses; entry != NULL; entry = entry->ai_next) {
+        listener = socket(entry->ai_family, entry->ai_socktype, entry->ai_protocol);
+        if (listener < 0) continue;
+        (void)setsockopt(listener, SOL_SOCKET, SO_REUSEADDR, &enabled, sizeof(enabled));
+        if (bind(listener, entry->ai_addr, entry->ai_addrlen) == 0 &&
+            listen(listener, 32) == 0) break;
+        (void)close(listener);
+        listener = -1;
+    }
+    freeaddrinfo(addresses);
+    return listener;
+}
+
+static void handle_peer(
+    int peer_fd,
+    const uint8_t network_magic[4],
+    const btcF_p2p_version_message *local)
+{
+    uint8_t *frame = NULL;
+    char command[BTCF_P2P_COMMAND_BUFFER_SIZE];
+    const uint8_t *payload = NULL;
+    size_t payload_size = 0u;
+    uint32_t negotiated = 0u;
+    struct timeval timeout;
+    bool ready = false;
+
+    timeout.tv_sec = 60;
+    timeout.tv_usec = 0;
+    (void)setsockopt(peer_fd, SOL_SOCKET, SO_RCVTIMEO, &timeout, sizeof(timeout));
+    (void)setsockopt(peer_fd, SOL_SOCKET, SO_SNDTIMEO, &timeout, sizeof(timeout));
+    frame = (uint8_t *)malloc(BTCN_NODE_FRAME_SIZE);
+    if (frame == NULL) goto done;
+
+    if (!btcF_p2p_handshake_fd(
+            peer_fd, network_magic, local, (uint64_t)time(NULL), 300u,
+            nonce_seen, NULL, &negotiated, frame, BTCN_NODE_FRAME_SIZE))
+        goto done;
+
+    if (!btcF_p2p_send_frame_fd(peer_fd, network_magic, "verack", NULL, 0u,
+                                frame, BTCN_NODE_FRAME_SIZE) ||
+        !btcF_p2p_receive_frame_fd(peer_fd, network_magic, frame,
+                                   BTCN_NODE_FRAME_SIZE, command,
+                                   &payload, &payload_size) ||
+        strcmp(command, "verack") != 0 || payload_size != 0u)
+        goto done;
+
+    ready = true;
+    (void)printf("BTCN peer handshake complete; protocol=%u\n", negotiated);
+    (void)fflush(stdout);
+
+    while (running &&
+           btcF_p2p_receive_frame_fd(peer_fd, network_magic, frame,
+                                     BTCN_NODE_FRAME_SIZE, command,
+                                     &payload, &payload_size)) {
+        if (strcmp(command, "ping") == 0 && payload_size == 8u) {
+            if (!btcF_p2p_send_frame_fd(peer_fd, network_magic, "pong",
+                                        payload, payload_size, frame,
+                                        BTCN_NODE_FRAME_SIZE))
+                break;
+        } else if (strcmp(command, "pong") == 0 && payload_size == 8u) {
+            continue;
+        } else {
+            break;
+        }
+    }
+
+done:
+    if (ready) {
+        (void)printf("BTCN peer disconnected\n");
+        (void)fflush(stdout);
+    }
+    free(frame);
+    (void)close(peer_fd);
+}
+
+static void usage(const char *program)
+{
+    (void)fprintf(stderr,
+        "Bitcoin Network Node bootstrap (experimental)\n"
+        "Usage: %s --listen PORT --network-magic HEX8 --chain-id HEX64 --genesis-hash HEX64\n"
+        "All network identity values are explicit; no Mainnet/Testnet defaults exist.\n",
+        program);
+}
+
+int main(int argc, char **argv)
+{
+    uint8_t network_magic[4] = {0}, chain_id[32] = {0}, genesis_hash[32] = {0};
+    char port[6] = {0};
+    btcF_p2p_version_message local;
+    int i, listener;
+
+    memset(&local, 0, sizeof(local));
+    for (i = 1; i + 1 < argc; i += 2) {
+        if (strcmp(argv[i], "--listen") == 0) {
+            if (!parse_port(argv[i + 1], port)) { usage(argv[0]); return EXIT_FAILURE; }
+        } else if (strcmp(argv[i], "--network-magic") == 0) {
+            if (!decode_hex(argv[i + 1], network_magic, sizeof(network_magic))) { usage(argv[0]); return EXIT_FAILURE; }
+        } else if (strcmp(argv[i], "--chain-id") == 0) {
+            if (!decode_hex(argv[i + 1], chain_id, sizeof(chain_id))) { usage(argv[0]); return EXIT_FAILURE; }
+        } else if (strcmp(argv[i], "--genesis-hash") == 0) {
+            if (!decode_hex(argv[i + 1], genesis_hash, sizeof(genesis_hash))) { usage(argv[0]); return EXIT_FAILURE; }
+        } else {
+            usage(argv[0]);
+            return EXIT_FAILURE;
+        }
+    }
+    if (port[0] == '\0' ||
+        memcmp(network_magic, "\0\0\0\0", 4u) == 0 ||
+        memcmp(chain_id, "\0\0\0\0", 4u) == 0 ||
+        memcmp(genesis_hash, "\0\0\0\0", 4u) == 0) {
+        usage(argv[0]);
+        return EXIT_FAILURE;
+    }
+
+    local.minimum_protocol_version = 2u;
+    local.maximum_protocol_version = 2u;
+    local.services = 1u;
+    local.timestamp = (uint64_t)time(NULL);
+    local.start_height = 0u;
+    memcpy(local.chain_id, chain_id, sizeof(chain_id));
+    memcpy(local.genesis_hash, genesis_hash, sizeof(genesis_hash));
+    if (RAND_bytes((unsigned char *)&local.nonce, sizeof(local.nonce)) != 1 ||
+        local.nonce == 0u) {
+        (void)fprintf(stderr, "Unable to create a secure node nonce.\n");
+        return EXIT_FAILURE;
+    }
+
+    listener = create_listener(port);
+    if (listener < 0) {
+        (void)fprintf(stderr, "Unable to bind BTCN P2P listener on port %s.\n", port);
+        return EXIT_FAILURE;
+    }
+    (void)signal(SIGINT, stop_node);
+    (void)signal(SIGTERM, stop_node);
+    (void)printf("%s node transport listening on port %s\n",
+                 BTCN_NETWORK_NAME, port);
+    (void)printf("Transport bootstrap only: block sync and consensus are not active.\n");
+    (void)fflush(stdout);
+
+    while (running) {
+        int peer_fd = accept(listener, NULL, NULL);
+        if (peer_fd < 0) {
+            if (!running) break;
+            continue;
+        }
+        handle_peer(peer_fd, network_magic, &local);
+    }
+    (void)close(listener);
+    return EXIT_SUCCESS;
+}
