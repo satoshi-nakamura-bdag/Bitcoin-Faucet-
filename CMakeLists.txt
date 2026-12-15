@@ -37,6 +37,7 @@ add_library(btcF_core
     src/pof_participation.c
     src/btcn_participation_event_v2.c
     src/btcn_p2p_sync_v2.c
+    src/btcn_peer_discovery_v1.c
     src/btcn_bft_commit.c
     src/btcn_header_store.c
 )
@@ -264,6 +265,13 @@ if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
     target_compile_options(btcn_p2p_sync_v2_tests PRIVATE -Wall -Wextra -Wpedantic -Werror)
 endif()
 add_test(NAME btcn_p2p_getheaders_v2_codec COMMAND btcn_p2p_sync_v2_tests)
+
+add_executable(btcn_peer_discovery_v1_tests tests/test_btcn_peer_discovery_v1.c)
+target_link_libraries(btcn_peer_discovery_v1_tests PRIVATE btcF_core)
+if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
+    target_compile_options(btcn_peer_discovery_v1_tests PRIVATE -Wall -Wextra -Wpedantic -Werror)
+endif()
+add_test(NAME btcn_peer_discovery_v1_codec COMMAND btcn_peer_discovery_v1_tests)
 
 add_executable(btcn_participation_event_v2_tests tests/test_btcn_participation_event_v2.c)
 target_link_libraries(btcn_participation_event_v2_tests PRIVATE btcF_core)
