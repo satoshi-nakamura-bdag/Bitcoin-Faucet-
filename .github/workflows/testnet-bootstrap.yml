@@ -43,15 +43,15 @@ jobs:
           sudo apt-get update
           sudo apt-get install --yes cmake ninja-build libssl-dev python3-yaml
 
-      - name: Validate OCI always-on deployment configuration
+      - name: Validate BTCN native always-on service
         run: |
-          python3 -c "import yaml; yaml.safe_load(open('deploy/oracle/cloud-init.yaml', encoding='utf-8'))"
-          grep -q 'SOURCE_COMMIT=' deploy/oracle/cloud-init.yaml
-          grep -q 'Restart=always' deploy/oracle/cloud-init.yaml
-          grep -q 'destination port 19444' deploy/oracle/README.md
+          grep -q 'ExecStart=.*btcn_network_server --listen 19444' deploy/native/btcn-network.service
+          grep -q 'Restart=always' deploy/native/btcn-network.service
+          grep -q 'headers.dat' deploy/native/btcn-network.service
+          grep -q 'peers.conf' deploy/native/btcn-network.service
           grep -q 'reconnect_peer_worker' apps/node/main.c
           grep -q 'load_peer_file' apps/node/main.c
-          grep -q 'peers.conf' deploy/oracle/cloud-init.yaml
+          grep -q 'P2P node service' deploy/native/README.md
 
       - name: Configure
         run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug
@@ -68,6 +68,8 @@ jobs:
           install -m 0755 build/btcn_network_server dist/btcn-testnet-node/btcn_network_server
           install -m 0755 build/btcn_node dist/btcn-testnet-node/btcn_node
           cp docs/BTCN_NODE_TRANSPORT_BOOTSTRAP_V1.md dist/btcn-testnet-node/README.md
+          mkdir -p dist/btcn-testnet-node/deploy/native
+          cp deploy/native/btcn-network.service deploy/native/README.md dist/btcn-testnet-node/deploy/native/
           cat > dist/btcn-testnet-node/RUN.txt <<'EOF'
           BTCN Testnet V1 experimental node
           Platform: Linux x86_64 (GitHub ubuntu-latest runner)
