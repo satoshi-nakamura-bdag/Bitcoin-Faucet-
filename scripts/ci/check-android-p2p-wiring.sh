@@ -8,5 +8,7 @@ for file in "$MINER" "$WALLET"; do
   grep -q 'btcn_peer_host' "$file"
   grep -q 'btcn_peer_port' "$file"
   grep -q 'CONNECTED' "$file"
+  grep -q 'reconnectRunnable' "$file"
+  grep -q 'postDelayed(reconnectRunnable, reconnectDelayMs)' "$file"
 done
 echo "Android P2P wiring checks passed."
