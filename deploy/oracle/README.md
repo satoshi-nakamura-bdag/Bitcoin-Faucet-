@@ -1,6 +1,6 @@
 # Always-on BTCN Testnet V1 node (Oracle Cloud Always Free)
 
-This deployment recipe provisions the current experimental BTCN P2P node as a
+This deployment recipe provisions the standalone BTCN Network Server built from the BTCN core as a
 systemd service on an Ubuntu ARM64 VM. It is designed for an Oracle Cloud
 Infrastructure Ampere A1 Always Free instance.
 
@@ -41,7 +41,7 @@ allowance if a zero-cost deployment is required.
 
 - Installs the C build dependencies.
 - Checks out the exact source revision recorded in cloud-init.yaml.
-- Builds btcn_node on the VM (ARM64).
+- Builds the standalone btcn_network_server target from the BTCN core on the VM (ARM64).
 - Creates an unprivileged btcn service account.
 - Starts the node under systemd with automatic restart.
 - Persists the header store under /var/lib/btcn/headers.dat.
@@ -59,7 +59,7 @@ From another internet connection, test that TCP port 19444 is reachable. A
 successful TCP connection alone is not proof of a valid BTCN handshake; the
 peer handshake must also complete.
 
-The node's public IP is shown in the Oracle instance details. Do not publish
+The server's public IP is shown in the Oracle instance details. Do not publish
 it as an official bootstrap peer until the operator has verified uptime,
 handshake, persistence, and restart behavior.
 
