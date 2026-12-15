@@ -48,6 +48,13 @@ if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
 endif()
 add_test(NAME device_weight_invariants COMMAND btcF_device_tests)
 
+add_executable(btcF_device_entitlement_tests tests/test_device_entitlement.c)
+target_link_libraries(btcF_device_entitlement_tests PRIVATE btcF_core)
+if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
+    target_compile_options(btcF_device_entitlement_tests PRIVATE -Wall -Wextra -Wpedantic -Werror)
+endif()
+add_test(NAME signed_device_entitlement COMMAND btcF_device_entitlement_tests)
+
 add_executable(btcF_amount_tests tests/test_amount.c)
 target_link_libraries(btcF_amount_tests PRIVATE btcF_core)
 if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
