@@ -1,14 +1,14 @@
-# BTCF Paid Participation Devices
+# BTC Paid Participation Devices
 
 ## Approved product direction
 
-Bitcoin Faucet supports an optional catalogue of virtual participation devices.
+Bitcoin Network supports an optional catalogue of virtual participation devices.
 Users may purchase device entitlements with **BTC** or **USDT**. An active,
 verified entitlement increases a participant's bounded participation weight,
 which can improve that participant's relative share of an eligible reward
 distribution.
 
-A purchase is not a purchase of BTCF, a guaranteed return, a guaranteed reward,
+A purchase is not a purchase of BTC, a guaranteed return, a guaranteed reward,
 or a right to create blocks.
 
 ## Consensus boundaries
@@ -17,7 +17,7 @@ or a right to create blocks.
 - Paid devices do not increase the network block rate or create extra blocks.
 - Paid devices do not grant validator status, proposer authority, voting power,
   finality control, or permission to mint.
-- All reward budgets remain subject to the 21,000,000 BTCF supply cap and the
+- All reward budgets remain subject to the 21,000,000 BTC supply cap and the
   consensus-defined faucet emission budget.
 - The mobile app is an interface. It cannot self-issue entitlements or rewards.
 - Paid and free participants must use the same claim validation, replay
@@ -51,7 +51,7 @@ selected. Do not accept production payments until these are specified and
 independently reviewed.
 
 A payment processor or backend may observe deposits, but a single backend must
-not be able to mint BTCF or unilaterally alter consensus state. Entitlements
+not be able to mint BTC or unilaterally alter consensus state. Entitlements
 must be represented by verifiable, replay-protected records with explicit
 activation and expiry. Payment secrets and wallet private keys must never be
 embedded in the mobile application.
