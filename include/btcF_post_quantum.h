@@ -1,6 +1,8 @@
 #ifndef BTCF_POST_QUANTUM_H
 #define BTCF_POST_QUANTUM_H
 
+#include "btcF_crypto.h"
+
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
