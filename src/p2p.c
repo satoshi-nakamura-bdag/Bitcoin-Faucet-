@@ -49,6 +49,25 @@ static bool frame_checksum(const uint8_t *payload, size_t payload_size,
     return ok;
 }
 
+static bool valid_wire_command(const uint8_t *command)
+{
+    size_t i;
+    bool padding_seen = false;
+    size_t command_length = 0u;
+    for (i = 0u; i < BTCF_P2P_COMMAND_SIZE; ++i) {
+        uint8_t c = command[i];
+        if (c == 0u) {
+            padding_seen = true;
+            continue;
+        }
+        if (padding_seen ||
+            !((c >= 'a' && c <= 'z') ||
+              (c >= '0' && c <= '9') || c == '_')) return false;
+        ++command_length;
+    }
+    return command_length != 0u;
+}
+
 static uint32_t read_u32_le(const uint8_t *p)
 {
     return (uint32_t)p[0] | ((uint32_t)p[1] << 8u) |
@@ -101,10 +120,14 @@ bool btcF_p2p_frame_decode(const uint8_t network_magic[4],
     size_t i, command_length = 0u;
     uint8_t checksum[4];
     bool padding_seen = false;
+    if (payload != NULL) *payload = NULL;
+    if (payload_size != NULL) *payload_size = 0u;
+    if (command != NULL) command[0] = '\\0';
     if (network_magic == NULL || frame == NULL || command == NULL ||
         payload == NULL || payload_size == NULL ||
         frame_size < BTCF_P2P_HEADER_SIZE ||
-        CRYPTO_memcmp(frame, network_magic, 4u) != 0) return false;
+        CRYPTO_memcmp(frame, network_magic, 4u) != 0 ||
+        !valid_wire_command(frame + 4u)) return false;
     for (i = 0u; i < BTCF_P2P_COMMAND_SIZE; ++i) {
         uint8_t c = frame[4u + i];
         if (c == 0u) {
@@ -182,12 +205,16 @@ bool btcF_p2p_receive_frame_fd(
 {
     uint32_t length;
     size_t frame_size;
+    if (payload != NULL) *payload = NULL;
+    if (payload_size != NULL) *payload_size = 0u;
+    if (command != NULL) command[0] = '\\0';
     if (socket_fd < 0 || network_magic == NULL || frame_buffer == NULL ||
         command == NULL || payload == NULL || payload_size == NULL ||
         frame_buffer_size < BTCF_P2P_HEADER_SIZE) return false;
     if (!socket_read_all(socket_fd, frame_buffer, BTCF_P2P_HEADER_SIZE))
         return false;
-    if (CRYPTO_memcmp(frame_buffer, network_magic, 4u) != 0) return false;
+    if (CRYPTO_memcmp(frame_buffer, network_magic, 4u) != 0 ||
+        !valid_wire_command(frame_buffer + 4u)) return false;
     length = read_u32_le(frame_buffer + 16u);
     if (length > BTCF_P2P_MAX_PAYLOAD_SIZE ||
         (size_t)length > frame_buffer_size - BTCF_P2P_HEADER_SIZE)
