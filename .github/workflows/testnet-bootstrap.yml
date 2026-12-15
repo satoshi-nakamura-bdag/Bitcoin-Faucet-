@@ -50,6 +50,8 @@ jobs:
           grep -q 'Restart=always' deploy/oracle/cloud-init.yaml
           grep -q 'destination port 19444' deploy/oracle/README.md
           grep -q 'reconnect_peer_worker' apps/node/main.c
+          grep -q 'load_peer_file' apps/node/main.c
+          grep -q 'peers.conf' deploy/oracle/cloud-init.yaml
 
       - name: Configure
         run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug
