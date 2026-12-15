@@ -7,7 +7,7 @@
 
 static void make_votes(
     btcF_bft_vote votes[3],
-    const uint8_t seeds[3][32],
+    uint8_t seeds[3][32],
     const btcF_bft_validator validators[3],
     const uint8_t chain_id[32],
     uint64_t height,
