@@ -3,7 +3,7 @@ name: C CI
 on:
   workflow_dispatch:
   push:
-    branches: [main, 'protocol/btcn-v2-foundation', 'testnet/identity-v1']
+    branches: [main, 'protocol/btcn-v2-foundation']
   pull_request:
     branches: [main, 'protocol/btcn-v2-foundation']
 
