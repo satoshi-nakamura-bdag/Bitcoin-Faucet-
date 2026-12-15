@@ -91,6 +91,23 @@ bool btcF_p2p_headers_encode(
     return offset == required;
 }
 
+bool btcF_p2p_headers_extend_tip(
+    const btcF_block_header *known_tip,
+    const btcF_block_header *headers,
+    size_t header_count)
+{
+    size_t i;
+    if (!btcF_block_header_is_valid(known_tip) || headers == NULL ||
+        header_count == 0u ||
+        !btcF_block_header_extends(known_tip, &headers[0]))
+        return false;
+    for (i = 1u; i < header_count; ++i) {
+        if (!btcF_block_header_extends(&headers[i - 1u], &headers[i]))
+            return false;
+    }
+    return true;
+}
+
 bool btcF_p2p_headers_decode(
     const uint8_t *payload, size_t payload_size,
     btcF_block_header *headers, size_t header_capacity, size_t *header_count)
