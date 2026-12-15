@@ -1,6 +1,6 @@
+#define _POSIX_C_SOURCE 200809L
 #include "btcF_wallet.h"
 
-#define _POSIX_C_SOURCE 200809L
 #include <openssl/crypto.h>
 #include <errno.h>
 #include <fcntl.h>
