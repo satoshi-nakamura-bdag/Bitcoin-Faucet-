@@ -1,10 +1,10 @@
-# BTCF Wallet Private Key Format V1
+# BTC Wallet Private Key Format V1
 
 **Status:** Approved wallet direction; network parameters and signing rules remain unresolved.
 
 ## 1. User-facing key model
 
-The BTCF wallet uses a raw private key export in Bitcoin-style Wallet Import Format (WIF). A mnemonic or seed phrase is not required and must not be presented as the primary backup method.
+The BTC wallet uses a raw private key export in Bitcoin-style Wallet Import Format (WIF). A mnemonic or seed phrase is not required and must not be presented as the primary backup method.
 
 WIF is an export/import encoding for a private key. It is not encryption. Anyone who obtains an unencrypted WIF can control the funds associated with that key.
 
@@ -18,18 +18,18 @@ Standard WIF encodes a 32-byte secp256k1 private scalar. The conventional compre
 4. A four-byte checksum: the first four bytes of SHA-256(SHA-256(payload)).
 5. Base58 encoding of the payload and checksum.
 
-The uncompressed form omits the trailing 0x01 marker, but BTCF wallet implementations should target compressed public keys only unless a later protocol decision explicitly requires otherwise.
+The uncompressed form omits the trailing 0x01 marker, but BTC wallet implementations should target compressed public keys only unless a later protocol decision explicitly requires otherwise.
 
-WIF is not compatible with Ed25519 seeds. The current BTCF cryptographic scaffold exposes Ed25519 operations; it must not be reused to parse or derive standard WIF keys. The repository now contains a secp256k1 implementation using OpenSSL for compressed public-key derivation and WIF encoding/decoding with caller-supplied network version bytes. This is a tested low-level primitive, not a complete wallet or a production custody claim.
+WIF is not compatible with Ed25519 seeds. The current BTC cryptographic scaffold exposes Ed25519 operations; it must not be reused to parse or derive standard WIF keys. The repository now contains a secp256k1 implementation using OpenSSL for compressed public-key derivation and WIF encoding/decoding with caller-supplied network version bytes. This is a tested low-level primitive, not a complete wallet or a production custody claim.
 
 ## 3. Network version bytes
 
-Bitcoin commonly uses 0x80 for mainnet WIF and 0xEF for test-network WIF. BTCF is an independent network, so its version-byte policy must be explicitly selected and tested before wallet interoperability is finalized.
+Bitcoin commonly uses 0x80 for mainnet WIF and 0xEF for test-network WIF. BTC is an independent network, so its version-byte policy must be explicitly selected and tested before wallet interoperability is finalized.
 
-**BTCF Mainnet WIF version: UNSET.**  
-**BTCF Testnet WIF version: UNSET.**
+**BTC Mainnet WIF version: UNSET.**  
+**BTC Testnet WIF version: UNSET.**
 
-Implementations must reject unknown version bytes and must never silently interpret a key for another network as a BTCF key.
+Implementations must reject unknown version bytes and must never silently interpret a key for another network as a BTC key.
 
 ## 4. Key generation and custody requirements
 
@@ -46,20 +46,20 @@ Implementations must reject unknown version bytes and must never silently interp
 
 ## 5. Key signing primitive
 
-The C wallet-key module now includes secp256k1 digest signing and verification using OpenSSL. Signatures are encoded as DER and normalized to low-S; verification rejects non-canonical DER and high-S signatures. These are generic 32-byte digest primitives only. They do not define a BTCF transaction sighash, script interpreter, address format, or complete transaction authorization protocol. Do not treat them as a production transaction-signing implementation until those protocol rules are specified and tested.
+The C wallet-key module now includes secp256k1 digest signing and verification using OpenSSL. Signatures are encoded as DER and normalized to low-S; verification rejects non-canonical DER and high-S signatures. These are generic 32-byte digest primitives only. They do not define a BTC transaction sighash, script interpreter, address format, or complete transaction authorization protocol. Do not treat them as a production transaction-signing implementation until those protocol rules are specified and tested.
 
 ## 5. Import and export validation
 
 The existing decoder validates Base58 characters, checksum, caller-supplied expected network version, compressed-key marker, exact payload length, and secp256k1 scalar range. A complete wallet integration must also derive and validate the compressed public key before accepting the imported key. A WIF decoder must:
 - Decode Base58 while rejecting invalid characters and non-canonical encodings.
 - Verify the four-byte double-SHA-256 checksum in constant time where applicable.
-- Verify the BTCF network version.
+- Verify the BTC network version.
 - Require the compressed-key marker for the initial wallet profile.
 - Require exactly 32 secret bytes and validate the secp256k1 scalar range.
 - Derive the public key locally and verify that it is a valid compressed secp256k1 point.
 - Reject malformed, wrong-network, out-of-range, or unsupported encodings without partial wallet creation.
 
-An exporter must produce the canonical compressed WIF for the selected BTCF network version.
+An exporter must produce the canonical compressed WIF for the selected BTC network version.
 
 ## 6. Encrypted keystore primitive
 
@@ -67,9 +67,9 @@ The C wallet-key module includes a version-1 encrypted keystore container using 
 
 ## 6. Address and signature dependencies
 
-WIF alone does not define BTCF addresses, transaction scripts, or transaction signatures. The following must be specified together before a production wallet is implemented:
+WIF alone does not define BTC addresses, transaction scripts, or transaction signatures. The following must be specified together before a production wallet is implemented:
 - secp256k1 public-key derivation and compressed-key encoding;
-- BTCF address format and network prefixes;
+- BTC address format and network prefixes;
 - transaction authorization/script rules and signature hash domain;
 - signature algorithm and canonical encoding;
 - wallet encryption, backup, recovery, and secure deletion behavior.
@@ -78,7 +78,7 @@ The existing Ed25519 crypto module is a separate prototype and is not compatible
 
 ## 7. Address encoding prototype
 
-The wallet-key module includes a parameterized Base58Check P2PKH-style address encoder/decoder for compressed secp256k1 public keys. It uses HASH160 (SHA-256 followed by RIPEMD-160), a caller-supplied one-byte network version, and a four-byte double-SHA-256 checksum. A known public-key/address vector is included in tests. BTCF Mainnet and Testnet address version bytes remain UNSET; this prototype does not establish a final BTCF locking-script or transaction authorization standard. Do not publish addresses generated with an arbitrary test version as BTCF Mainnet addresses.
+The wallet-key module includes a parameterized Base58Check P2PKH-style address encoder/decoder for compressed secp256k1 public keys. It uses HASH160 (SHA-256 followed by RIPEMD-160), a caller-supplied one-byte network version, and a four-byte double-SHA-256 checksum. A known public-key/address vector is included in tests. BTC Mainnet and Testnet address version bytes remain UNSET; this prototype does not establish a final BTC locking-script or transaction authorization standard. Do not publish addresses generated with an arbitrary test version as BTC Mainnet addresses.
 
 ## 7. Post-quantum migration
 
@@ -86,4 +86,4 @@ WIF is a classical secp256k1 key encoding and does not provide post-quantum secu
 
 ## 8. Implementation status
 
-Implemented in the C scaffold: secp256k1 private-key generation, compressed public-key derivation, WIF encode/decode with caller-supplied version, DER low-S digest signing/verification, parameterized Base58Check P2PKH-style address encode/decode, and an scrypt/AES-256-GCM encrypted-keystore primitive. The wallet-manager layer composes these primitives to create an encrypted wallet file, import a WIF key, derive an address from an encrypted wallet, and explicitly export WIF when requested; network version bytes remain caller-supplied. Tests cover these primitives. Not implemented: persistent encrypted storage of the ML-DSA keypair alongside the WIF key, a complete wallet UI, Android Keystore/biometric integration, BTCF network version bytes, finalized address/locking-script rules, transaction sighash/script verification, transaction construction/broadcast, backup/restore workflow, secure deletion, or independent audit. The developer receiving address remains intentionally unset until the wallet is ready. No generated private key or WIF is to be sent to the project maintainer or stored in the repository.
+Implemented in the C scaffold: secp256k1 private-key generation, compressed public-key derivation, WIF encode/decode with caller-supplied version, DER low-S digest signing/verification, parameterized Base58Check P2PKH-style address encode/decode, and an scrypt/AES-256-GCM encrypted-keystore primitive. The wallet-manager layer composes these primitives to create an encrypted wallet file, import a WIF key, derive an address from an encrypted wallet, and explicitly export WIF when requested; network version bytes remain caller-supplied. Tests cover these primitives. Not implemented: persistent encrypted storage of the ML-DSA keypair alongside the WIF key, a complete wallet UI, Android Keystore/biometric integration, BTC network version bytes, finalized address/locking-script rules, transaction sighash/script verification, transaction construction/broadcast, backup/restore workflow, secure deletion, or independent audit. The developer receiving address remains intentionally unset until the wallet is ready. No generated private key or WIF is to be sent to the project maintainer or stored in the repository.
