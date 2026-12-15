@@ -210,7 +210,7 @@ class MainActivity : Activity() {
     }
 
     private fun showDepositInfo() {
-        showInfo("USDT-BEP20 and BTC-BEP20 deposits require a verified BNB Smart Chain deposit address, token contract allowlist, confirmation tracking and secure crediting service. No deposit address is currently configured. BTC-BEP20 is a token on BNB Smart Chain, not native Bitcoin.")
+        showInfo("USDT-BEP20 and BTC-BEP20 deposits require a verified BNB Smart Chain deposit address, token contract allowlist, confirmation tracking and secure crediting service. No deposit address is currently configured. BTC-BEP20 is the selected deposit-network label. The exact supported asset and contract must be confirmed with the configured deposit provider before deposits are enabled.")
     }
 
     private fun showInfo(message: String) {
