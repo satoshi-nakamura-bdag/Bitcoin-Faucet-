@@ -11,6 +11,7 @@ extern "C" {
 
 #define BTCF_P2P_VERSION_PAYLOAD_SIZE 104u
 #define BTCF_P2P_CHAIN_HASH_SIZE 32u
+#define BTCF_P2P_HANDSHAKE_FRAME_BUFFER_SIZE (24u + BTCF_P2P_VERSION_PAYLOAD_SIZE)
 
 typedef struct {
     uint32_t minimum_protocol_version;
@@ -49,6 +50,21 @@ bool btcF_p2p_version_validate_peer(
     btcF_p2p_nonce_seen_callback nonce_seen,
     void *nonce_context,
     uint32_t *selected_version);
+
+/* Perform the version exchange on an already-connected blocking socket.
+ * The caller owns socket timeouts/lifecycle and the nonce replay cache.
+ */
+bool btcF_p2p_handshake_fd(
+    int socket_fd,
+    const uint8_t network_magic[4],
+    const btcF_p2p_version_message *local,
+    uint64_t now_timestamp,
+    uint64_t maximum_clock_skew_seconds,
+    btcF_p2p_nonce_seen_callback nonce_seen,
+    void *nonce_context,
+    uint32_t *selected_version,
+    uint8_t *frame_buffer,
+    size_t frame_buffer_size);
 
 bool btcF_p2p_version_negotiate(
     const btcF_p2p_version_message *local,
