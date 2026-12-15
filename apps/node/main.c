@@ -23,6 +23,7 @@
 
 #define BTCN_NODE_FRAME_SIZE (BTCF_P2P_HEADER_SIZE + BTCF_P2P_MAX_PAYLOAD_SIZE)
 #define BTCN_NODE_NONCE_CACHE_SIZE 1024u
+#define BTCN_NODE_MAX_INBOUND_PEERS 64u
 
 static volatile sig_atomic_t running = 1;
 static uint64_t nonce_cache[BTCN_NODE_NONCE_CACHE_SIZE];
@@ -32,6 +33,8 @@ static pthread_mutex_t nonce_mutex = PTHREAD_MUTEX_INITIALIZER;
 static SSL_CTX *rpc_ssl_context;
 static btcn_header_store *header_store;
 static pthread_mutex_t header_store_mutex = PTHREAD_MUTEX_INITIALIZER;
+static pthread_mutex_t inbound_peer_mutex = PTHREAD_MUTEX_INITIALIZER;
+static size_t inbound_peer_workers;
 
 static void stop_node(int signal_number)
 {
@@ -250,6 +253,13 @@ done:
     (void)close(peer_fd);
 }
 
+static void release_inbound_peer_slot(void)
+{
+    (void)pthread_mutex_lock(&inbound_peer_mutex);
+    if (inbound_peer_workers > 0u) --inbound_peer_workers;
+    (void)pthread_mutex_unlock(&inbound_peer_mutex);
+}
+
 typedef struct {
     int socket_fd;
     uint8_t network_magic[4];
@@ -261,6 +271,7 @@ static void *peer_worker(void *opaque)
     peer_worker_args *args = (peer_worker_args *)opaque;
     if (args != NULL) {
         handle_peer(args->socket_fd, args->network_magic, &args->local);
+        release_inbound_peer_slot();
         free(args);
     }
     return NULL;
@@ -272,13 +283,27 @@ static int spawn_peer_worker(
 {
     peer_worker_args *args;
     pthread_t thread;
+    (void)pthread_mutex_lock(&inbound_peer_mutex);
+    if (inbound_peer_workers >= BTCN_NODE_MAX_INBOUND_PEERS) {
+        (void)pthread_mutex_unlock(&inbound_peer_mutex);
+        (void)close(socket_fd);
+        return 0;
+    }
+    ++inbound_peer_workers;
+    (void)pthread_mutex_unlock(&inbound_peer_mutex);
+
     args = (peer_worker_args *)calloc(1u, sizeof(*args));
-    if (args == NULL) { (void)close(socket_fd); return 0; }
+    if (args == NULL) {
+        release_inbound_peer_slot();
+        (void)close(socket_fd);
+        return 0;
+    }
     args->socket_fd = socket_fd;
     memcpy(args->network_magic, network_magic, 4u);
     args->local = *local;
     if (pthread_create(&thread, NULL, peer_worker, args) != 0) {
         free(args);
+        release_inbound_peer_slot();
         (void)close(socket_fd);
         return 0;
     }
