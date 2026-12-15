@@ -1,8 +1,8 @@
-# PoF Participation Registry and Snapshot V1
+# PoNP Participation Registry and Snapshot V1
 
 ## Scope
 
-The PoF participation registry is an in-memory admission index for already verified participation events. A caller-provided verifier must validate the evidence against the active protocol rules before an event is recorded. The registry itself does not define VFH units, VFD formulas, VShare proof semantics, Sybil resistance, rewards, or proposer selection.
+The PoNP participation registry is an in-memory admission index for already verified participation events. A caller-provided verifier must validate the evidence against the active protocol rules before an event is recorded. The registry itself does not define VFH units, VFD formulas, VShare proof semantics, Sybil resistance, rewards, or proposer selection.
 
 ## Replay rules
 
