@@ -4,6 +4,7 @@
 #include "btcn_protocol_identity_v2.h"
 
 #include <openssl/rand.h>
+#include <openssl/ssl.h>
 #include <netdb.h>
 #include <pthread.h>
 #include <signal.h>
@@ -23,6 +24,7 @@ static uint64_t nonce_cache[BTCN_NODE_NONCE_CACHE_SIZE];
 static size_t nonce_cache_count;
 static size_t nonce_cache_next;
 static pthread_mutex_t nonce_mutex = PTHREAD_MUTEX_INITIALIZER;
+static SSL_CTX *rpc_ssl_context;
 
 static void stop_node(int signal_number)
 {
@@ -247,11 +249,124 @@ static int connect_target(const char *target)
     return socket_fd;
 }
 
+typedef struct {
+    int socket_fd;
+    SSL_CTX *context;
+} rpc_worker_args;
+
+static void *rpc_worker(void *opaque)
+{
+    rpc_worker_args *args = (rpc_worker_args *)opaque;
+    SSL *ssl = NULL;
+    char request[4096];
+    char response[1024];
+    const char *body;
+    const char *status;
+    size_t used = 0u;
+    int written;
+    struct timeval timeout;
+
+    if (args == NULL) return NULL;
+    timeout.tv_sec = 5;
+    timeout.tv_usec = 0;
+    (void)setsockopt(args->socket_fd, SOL_SOCKET, SO_RCVTIMEO,
+                     &timeout, sizeof(timeout));
+    ssl = SSL_new(args->context);
+    if (ssl == NULL || SSL_set_fd(ssl, args->socket_fd) != 1 ||
+        SSL_accept(ssl) != 1) goto done;
+
+    while (used + 1u < sizeof(request)) {
+        int received = SSL_read(ssl, request + used,
+                                (int)(sizeof(request) - used - 1u));
+        if (received <= 0) goto done;
+        used += (size_t)received;
+        request[used] = '\0';
+        if (strstr(request, "\r\n\r\n") != NULL) break;
+    }
+    if (used == 0u || strstr(request, "\r\n\r\n") == NULL) goto done;
+
+    {
+        char method[8] = {0}, path[128] = {0};
+        if (sscanf(request, "%7s %127s", method, path) == 2 &&
+            strcmp(method, "GET") == 0 && strcmp(path, "/health") == 0) {
+            status = "200 OK";
+            body = "{\"status\":\"ok\",\"network\":\"BTCN\",\"protocol_version\":\"2\"}";
+        } else {
+            status = "404 Not Found";
+            body = "{\"error\":\"not_found\"}";
+        }
+    }
+    written = snprintf(response, sizeof(response),
+        "HTTP/1.1 %s\r\nContent-Type: application/json\r\n"
+        "Cache-Control: no-store\r\nConnection: close\r\n"
+        "Content-Length: %zu\r\n\r\n%s",
+        status, strlen(body), body);
+    if (written > 0 && (size_t)written < sizeof(response))
+        (void)SSL_write(ssl, response, written);
+
+done:
+    if (ssl != NULL) {
+        (void)SSL_shutdown(ssl);
+        SSL_free(ssl);
+    }
+    (void)close(args->socket_fd);
+    free(args);
+    return NULL;
+}
+
+static void *rpc_accept_loop(void *opaque)
+{
+    int listener = *(const int *)opaque;
+    while (running) {
+        int socket_fd = accept(listener, NULL, NULL);
+        rpc_worker_args *args;
+        pthread_t thread;
+        if (socket_fd < 0) {
+            if (!running) break;
+            continue;
+        }
+        args = (rpc_worker_args *)calloc(1u, sizeof(*args));
+        if (args == NULL) { (void)close(socket_fd); continue; }
+        args->socket_fd = socket_fd;
+        args->context = rpc_ssl_context;
+        if (pthread_create(&thread, NULL, rpc_worker, args) != 0) {
+            free(args);
+            (void)close(socket_fd);
+            continue;
+        }
+        (void)pthread_detach(thread);
+    }
+    return NULL;
+}
+
+static int start_https_health(
+    const char *port, const char *certificate_path, const char *private_key_path)
+{
+    pthread_t thread;
+    static int listener_fd;
+    rpc_ssl_context = SSL_CTX_new(TLS_server_method());
+    if (rpc_ssl_context == NULL ||
+        SSL_CTX_set_min_proto_version(rpc_ssl_context, TLS1_2_VERSION) != 1 ||
+        SSL_CTX_use_certificate_chain_file(rpc_ssl_context, certificate_path) != 1 ||
+        SSL_CTX_use_PrivateKey_file(rpc_ssl_context, private_key_path, SSL_FILETYPE_PEM) != 1 ||
+        SSL_CTX_check_private_key(rpc_ssl_context) != 1)
+        return 0;
+    listener_fd = create_listener(port);
+    if (listener_fd < 0 ||
+        pthread_create(&thread, NULL, rpc_accept_loop, &listener_fd) != 0) {
+        if (listener_fd >= 0) (void)close(listener_fd);
+        listener_fd = -1;
+        return 0;
+    }
+    (void)pthread_detach(thread);
+    return 1;
+}
+
 static void usage(const char *program)
 {
     (void)fprintf(stderr,
         "Bitcoin Network Node bootstrap (experimental)\n"
-        "Usage: %s --listen PORT --network-magic HEX8 --chain-id HEX64 --genesis-hash HEX64 [--connect HOST:PORT ...]\n"
+        "Usage: %s --listen PORT --network-magic HEX8 --chain-id HEX64 --genesis-hash HEX64 [--connect HOST:PORT ...] [--rpc-listen PORT --tls-cert FILE --tls-key FILE]\n"
         "All network identity values are explicit; no Mainnet/Testnet defaults exist.\n",
         program);
 }
@@ -259,7 +374,8 @@ static void usage(const char *program)
 int main(int argc, char **argv)
 {
     uint8_t network_magic[4] = {0}, chain_id[32] = {0}, genesis_hash[32] = {0};
-    char port[6] = {0};
+    char port[6] = {0}, rpc_port[6] = {0};
+    char *tls_certificate = NULL, *tls_private_key = NULL;
     char peer_targets[16][256];
     size_t peer_count = 0u, peer_index;
     btcF_p2p_version_message local;
@@ -276,6 +392,12 @@ int main(int argc, char **argv)
             if (!decode_hex(argv[i + 1], chain_id, sizeof(chain_id))) { usage(argv[0]); return EXIT_FAILURE; }
         } else if (strcmp(argv[i], "--genesis-hash") == 0) {
             if (!decode_hex(argv[i + 1], genesis_hash, sizeof(genesis_hash))) { usage(argv[0]); return EXIT_FAILURE; }
+        } else if (strcmp(argv[i], "--rpc-listen") == 0) {
+            if (!parse_port(argv[i + 1], rpc_port)) { usage(argv[0]); return EXIT_FAILURE; }
+        } else if (strcmp(argv[i], "--tls-cert") == 0) {
+            tls_certificate = argv[i + 1];
+        } else if (strcmp(argv[i], "--tls-key") == 0) {
+            tls_private_key = argv[i + 1];
         } else if (strcmp(argv[i], "--connect") == 0) {
             size_t target_size = strlen(argv[i + 1]);
             if (peer_count >= 16u || target_size == 0u || target_size >= sizeof(peer_targets[0])) { usage(argv[0]); return EXIT_FAILURE; }
@@ -290,6 +412,12 @@ int main(int argc, char **argv)
         memcmp(network_magic, "\0\0\0\0", 4u) == 0 ||
         memcmp(chain_id, "\0\0\0\0", 4u) == 0 ||
         memcmp(genesis_hash, "\0\0\0\0", 4u) == 0) {
+        usage(argv[0]);
+        return EXIT_FAILURE;
+    }
+
+    if ((rpc_port[0] != '\0') != (tls_certificate != NULL) ||
+        (rpc_port[0] != '\0') != (tls_private_key != NULL)) {
         usage(argv[0]);
         return EXIT_FAILURE;
     }
@@ -317,6 +445,14 @@ int main(int argc, char **argv)
     (void)printf("%s node transport listening on port %s\n",
                  BTCN_NETWORK_NAME, port);
     (void)printf("Transport bootstrap only: block sync and consensus are not active.\n");
+    if (rpc_port[0] != '\0') {
+        if (!start_https_health(rpc_port, tls_certificate, tls_private_key)) {
+            (void)fprintf(stderr, "Unable to start HTTPS health API. Check certificate, key, and port.\n");
+            (void)close(listener);
+            return EXIT_FAILURE;
+        }
+        (void)printf("HTTPS health endpoint listening on port %s\n", rpc_port);
+    }
     (void)fflush(stdout);
 
     for (peer_index = 0u; peer_index < peer_count; ++peer_index) {
