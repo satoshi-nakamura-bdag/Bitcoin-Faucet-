@@ -420,6 +420,54 @@ static void *rpc_accept_loop(void *opaque)
     return NULL;
 }
 
+typedef struct {
+    char target[256];
+    uint8_t network_magic[4];
+    btcF_p2p_version_message local;
+} reconnect_peer_args;
+
+static void *reconnect_peer_worker(void *opaque)
+{
+    reconnect_peer_args *args = (reconnect_peer_args *)opaque;
+    if (args == NULL) return NULL;
+    while (running) {
+        int peer_fd = connect_target(args->target);
+        if (peer_fd < 0) {
+            unsigned int delay;
+            for (delay = 0u; delay < 5u && running; ++delay) (void)sleep(1u);
+            continue;
+        }
+        (void)printf("BTCN outbound peer connected: %s\\n", args->target);
+        (void)fflush(stdout);
+        handle_peer(peer_fd, args->network_magic, &args->local);
+        if (running) {
+            unsigned int delay;
+            for (delay = 0u; delay < 5u && running; ++delay) (void)sleep(1u);
+        }
+    }
+    free(args);
+    return NULL;
+}
+
+static int start_reconnect_peer(const char *target,
+    const uint8_t network_magic[4],
+    const btcF_p2p_version_message *local)
+{
+    reconnect_peer_args *args;
+    pthread_t thread;
+    args = (reconnect_peer_args *)calloc(1u, sizeof(*args));
+    if (args == NULL) return 0;
+    (void)snprintf(args->target, sizeof(args->target), "%s", target);
+    memcpy(args->network_magic, network_magic, 4u);
+    args->local = *local;
+    if (pthread_create(&thread, NULL, reconnect_peer_worker, args) != 0) {
+        free(args);
+        return 0;
+    }
+    (void)pthread_detach(thread);
+    return 1;
+}
+
 static int start_https_health(
     const char *port, const char *certificate_path, const char *private_key_path)
 {
@@ -551,12 +599,9 @@ int main(int argc, char **argv)
     (void)fflush(stdout);
 
     for (peer_index = 0u; peer_index < peer_count; ++peer_index) {
-        int peer_fd = connect_target(peer_targets[peer_index]);
-        if (peer_fd < 0) {
-            (void)fprintf(stderr, "Unable to connect to peer %s\n", peer_targets[peer_index]);
-            continue;
+        if (!start_reconnect_peer(peer_targets[peer_index], network_magic, &local)) {
+            (void)fprintf(stderr, "Unable to start reconnect worker for %s\\n", peer_targets[peer_index]);
         }
-        (void)spawn_peer_worker(peer_fd, network_magic, &local);
     }
 
     while (running) {
