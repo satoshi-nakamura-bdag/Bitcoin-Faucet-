@@ -55,7 +55,7 @@ jobs:
         run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug
 
       - name: Build node and protocol tests
-        run: cmake --build build --parallel 2 --target btcn_node btcn_network_server
+        run: cmake --build build --parallel 2
 
       - name: Run complete CTest suite including direct P2P header synchronization
         run: ctest --test-dir build --output-on-failure
