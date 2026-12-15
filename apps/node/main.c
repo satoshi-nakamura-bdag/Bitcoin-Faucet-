@@ -330,6 +330,42 @@ static int connect_target(const char *target)
     return socket_fd;
 }
 
+static int load_peer_file(const char *path, char peers[16][256], size_t *peer_count)
+{
+    FILE *file;
+    char line[512];
+    if (path == NULL || peers == NULL || peer_count == NULL) return 0;
+    file = fopen(path, "r");
+    if (file == NULL) return 0;
+    while (fgets(line, sizeof(line), file) != NULL) {
+        char *start = line, *end, *separator;
+        size_t length;
+        char service[6];
+        while (*start != '\0' && (*start == ' ' || *start == '\t')) ++start;
+        if (*start == '\0' || *start == '\n' || *start == '#') continue;
+        end = start + strlen(start);
+        while (end > start && (end[-1] == '\n' || end[-1] == '\r' ||
+               end[-1] == ' ' || end[-1] == '\t')) --end;
+        *end = '\0';
+        length = (size_t)(end - start);
+        separator = strrchr(start, ':');
+        if (length == 0u || length >= sizeof(peers[0]) || separator == NULL ||
+            separator == start || !parse_port(separator + 1, service) ||
+            *peer_count >= 16u) {
+            (void)fclose(file);
+            return 0;
+        }
+        memcpy(peers[*peer_count], start, length + 1u);
+        ++(*peer_count);
+    }
+    if (ferror(file)) {
+        (void)fclose(file);
+        return 0;
+    }
+    (void)fclose(file);
+    return 1;
+}
+
 typedef struct {
     int socket_fd;
     SSL_CTX *context;
@@ -495,7 +531,7 @@ static void usage(const char *program)
 {
     (void)fprintf(stderr,
         "Bitcoin Network Node bootstrap (experimental)\n"
-        "Usage: %s [--listen PORT] [--headers-file FILE] [--connect HOST:PORT ...] [--rpc-listen PORT --tls-cert FILE --tls-key FILE]\n"
+        "Usage: %s [--listen PORT] [--headers-file FILE] [--connect HOST:PORT ...] [--peers-file FILE] [--rpc-listen PORT --tls-cert FILE --tls-key FILE]\n"
         "Bitcoin Network Testnet V1 identity is built in.\n",
         program);
 }
@@ -505,6 +541,7 @@ int main(int argc, char **argv)
     uint8_t network_magic[4], chain_id[32], genesis_hash[32];
     char port[6] = "19444", rpc_port[6] = {0};
     const char *headers_path = "btcn-testnet-headers.dat";
+    const char *peers_path = NULL;
     char *tls_certificate = NULL, *tls_private_key = NULL;
     char peer_targets[16][256];
     size_t peer_count = 0u, peer_index;
@@ -533,6 +570,9 @@ int main(int argc, char **argv)
             if (peer_count >= 16u || target_size == 0u || target_size >= sizeof(peer_targets[0])) { usage(argv[0]); return EXIT_FAILURE; }
             memcpy(peer_targets[peer_count], argv[i + 1], target_size + 1u);
             ++peer_count;
+        } else if (strcmp(argv[i], "--peers-file") == 0) {
+            if (argv[i + 1][0] == '\0' || peers_path != NULL) { usage(argv[0]); return EXIT_FAILURE; }
+            peers_path = argv[i + 1];
         } else {
             usage(argv[0]);
             return EXIT_FAILURE;
@@ -540,6 +580,11 @@ int main(int argc, char **argv)
     }
     if (port[0] == '\0') {
         usage(argv[0]);
+        return EXIT_FAILURE;
+    }
+
+    if (peers_path != NULL && !load_peer_file(peers_path, peer_targets, &peer_count)) {
+        (void)fprintf(stderr, "Unable to load valid BTCN peers from %s\\n", peers_path);
         return EXIT_FAILURE;
     }
 
