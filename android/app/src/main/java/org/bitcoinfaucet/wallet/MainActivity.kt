@@ -1,6 +1,7 @@
 package org.bitcoinfaucet.wallet
 
 import android.app.Activity
+import android.app.AlertDialog
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -23,11 +24,14 @@ class MainActivity : Activity() {
     companion object {
         init { System.loadLibrary("btcF_wallet") }
         private const val DEVELOPMENT_ADDRESS_VERSION = 0x42
+        private const val DEVELOPMENT_WIF_VERSION = 0x42
     }
 
     private external fun nativeCreateWallet(path: String, passphrase: ByteArray, version: Int): String?
     private external fun nativeGetAddress(path: String, passphrase: ByteArray, version: Int): String?
     private external fun nativeChangePassphrase(path: String, oldPassphrase: ByteArray, newPassphrase: ByteArray): Boolean
+    private external fun nativeImportWif(wif: String, path: String, passphrase: ByteArray, wifVersion: Int, addressVersion: Int): String?
+    private external fun nativeExportWif(path: String, passphrase: ByteArray, version: Int): String?
 
     private lateinit var status: TextView
     private lateinit var addressView: TextView
@@ -35,6 +39,7 @@ class MainActivity : Activity() {
     private lateinit var confirmation: EditText
     private lateinit var newPassphrase: EditText
     private lateinit var oldPassphrase: EditText
+    private lateinit var wifInput: EditText
 
     private val walletFile: File by lazy { File(noBackupFilesDir, "btcf-wallet-v1.dat") }
     private val backupTempFile: File by lazy { File(cacheDir, "btcf-wallet-import.tmp") }
@@ -103,6 +108,20 @@ class MainActivity : Activity() {
             text = "Unlock wallet"
             setOnClickListener { unlockWallet() }
         })
+        wifInput = EditText(this).apply {
+            hint = "Development WIF import"
+            inputType = InputType.TYPE_CLASS_TEXT
+            isSingleLine = true
+        }
+        content.addView(wifInput)
+        content.addView(Button(this).apply {
+            text = "Import development WIF"
+            setOnClickListener { importWif() }
+        })
+        content.addView(Button(this).apply {
+            text = "Export WIF (private key)"
+            setOnClickListener { exportWif() }
+        })
         content.addView(Button(this).apply {
             text = "Export encrypted wallet backup"
             setOnClickListener { exportBackup() }
@@ -145,7 +164,7 @@ class MainActivity : Activity() {
         })
 
         content.addView(TextView(this).apply {
-            text = "Security and current limitations\n• The private key is generated locally and stored in an encrypted app-private file.\n• Android cloud backup is disabled. Export the encrypted backup and keep it and the passphrase separately.\n• WIF export is disabled until BTCF's official WIF prefix is approved. No recovery phrase is used.\n• This version does not connect to a BTCF node and has no balance, send, receive, or transaction history functions.\n• Do not use this development build to store funds."
+            text = "Security and current limitations\n• The private key is generated locally and stored in an encrypted app-private file.\n• Android cloud backup is disabled. Export the encrypted backup and keep it and the passphrase separately.\n• WIF import/export uses development prefix 0x42 only; it is not an official BTCF WIF prefix. Never share WIF. No recovery phrase is used.\n• This version does not connect to a BTCF node and has no balance, send, receive, or transaction history functions.\n• Do not use this development build to store funds."
             textSize = 13f
             setPadding(0, 24, 0, 24)
         })
@@ -167,6 +186,7 @@ class MainActivity : Activity() {
         confirmation.text?.clear()
         oldPassphrase.text?.clear()
         newPassphrase.text?.clear()
+        wifInput.text?.clear()
     }
 
     private fun createWallet() {
@@ -223,6 +243,86 @@ class MainActivity : Activity() {
             secret.fill(0)
             clearAllInputs()
         }
+    }
+
+    private fun importWif() {
+        val wif = wifInput.text.toString().trim()
+        wifInput.text?.clear()
+        val first = consume(passphrase)
+        val second = consume(confirmation)
+        try {
+            if (walletFile.exists()) {
+                status.text = "A wallet already exists. Back it up before importing another key."
+                return
+            }
+            if (wif.isBlank() || first.size < 12 || !first.contentEquals(second)) {
+                status.text = "Enter a valid development WIF and matching passphrases of at least 12 characters."
+                return
+            }
+            val address = nativeImportWif(wif, walletFile.absolutePath, first,
+                DEVELOPMENT_WIF_VERSION, DEVELOPMENT_ADDRESS_VERSION)
+            if (address == null) {
+                status.text = "WIF import failed. Check its format and development version."
+            } else {
+                status.text = "WIF imported and encrypted locally. The address is development-only."
+                addressView.text = address
+            }
+        } finally {
+            first.fill(0)
+            second.fill(0)
+            clearAllInputs()
+        }
+    }
+
+    private fun exportWif() {
+        val secret = consume(passphrase)
+        try {
+            if (secret.size < 12) {
+                status.text = "Enter the wallet passphrase first."
+                return
+            }
+            val wif = nativeExportWif(walletFile.absolutePath, secret, DEVELOPMENT_WIF_VERSION)
+            if (wif == null) {
+                status.text = "Unable to unlock wallet or export WIF."
+                return
+            }
+            AlertDialog.Builder(this)
+                .setTitle("Sensitive private key")
+                .setMessage("This WIF gives full control of the wallet. Anyone who sees or copies it can spend its funds. The 0x42 prefix is development-only, not an official BTCF WIF prefix. Continue?")
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Reveal WIF") { _, _ -> showWif(wif) }
+                .show()
+        } finally {
+            secret.fill(0)
+            clearAllInputs()
+        }
+    }
+
+    private fun showWif(wif: String) {
+        val panel = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(32, 12, 32, 8)
+        }
+        panel.addView(TextView(this).apply {
+            text = "Keep this private key offline. Do not send it to anyone."
+            textSize = 14f
+        })
+        panel.addView(TextView(this).apply {
+            text = wif
+            textSize = 14f
+            setTextIsSelectable(true)
+            setPadding(0, 12, 0, 12)
+        })
+        AlertDialog.Builder(this)
+            .setTitle("Development WIF")
+            .setView(panel)
+            .setPositiveButton("Copy WIF") { _, _ ->
+                val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                clipboard.setPrimaryClip(ClipData.newPlainText("BTCF development WIF", wif))
+                status.text = "WIF copied. Clear your clipboard after securely saving it."
+            }
+            .setNegativeButton("Close", null)
+            .show()
     }
 
     private fun exportBackup() {
