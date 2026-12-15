@@ -41,6 +41,30 @@ int main(void)
     memcpy(two.previous_block_hash, hash, sizeof(hash));
     assert(btcn_header_store_append(store, &two));
     assert(btcn_header_store_count(store) == 3u);
+
+    {
+        char batch_path[128];
+        btcn_header_store *batch_store;
+        btcF_block_header invalid_batch[2];
+        (void)snprintf(batch_path, sizeof(batch_path), "/tmp/btcn_batch_%ld.dat",
+                       (long)getpid());
+        (void)unlink(batch_path);
+        batch_store = btcn_header_store_open(batch_path, &genesis);
+        assert(batch_store != NULL);
+        {
+            btcF_block_header batch[2] = {one, two};
+            assert(btcn_header_store_append_batch(batch_store, batch, 2u));
+        }
+        assert(btcn_header_store_count(batch_store) == 3u);
+        invalid_batch[0] = two;
+        invalid_batch[1] = one;
+        assert(!btcn_header_store_append_batch(batch_store, invalid_batch, 2u));
+        assert(btcn_header_store_count(batch_store) == 3u);
+        assert(btcn_header_store_get_tip(batch_store, &tip));
+        assert(tip.height == 2u);
+        btcn_header_store_close(batch_store);
+        assert(unlink(batch_path) == 0);
+    }
     assert(btcn_header_store_get(store, 1u, &loaded));
     assert(loaded.height == 1u);
     assert(btcn_header_store_get_tip(store, &tip));
