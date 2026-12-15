@@ -91,20 +91,46 @@ bool btcF_transaction_serialize(const btcF_transaction *tx,uint8_t *out,size_t o
     return off==need;
 }
 bool btcF_transaction_id(const btcF_transaction *tx,uint8_t txid[BTCF_TX_HASH_SIZE]) {
-    size_t n; uint8_t *bytes; uint8_t first[EVP_MAX_MD_SIZE];
-    unsigned int first_n=0u,final_n=0u; EVP_MD_CTX *ctx; bool ok=false;
-    if(txid==NULL || !btcF_transaction_is_well_formed(tx)) return false;
-    n=btcF_transaction_serialized_size(tx); bytes=(uint8_t *)malloc(n);
-    if(bytes==NULL) return false;
-    if(!btcF_transaction_serialize(tx,bytes,n)) { free(bytes); return false; }
+    size_t n;
+    uint8_t *bytes;
+    uint8_t first[EVP_MAX_MD_SIZE];
+    uint8_t final[EVP_MAX_MD_SIZE];
+    unsigned int first_n=0u,final_n=0u;
+    EVP_MD_CTX *ctx=NULL;
+    bool ok=false;
+
+    if (txid == NULL) return false;
+    memset(txid, 0, BTCF_TX_HASH_SIZE);
+    memset(first, 0, sizeof(first));
+    memset(final, 0, sizeof(final));
+    if (!btcF_transaction_is_well_formed(tx)) return false;
+
+    n=btcF_transaction_serialized_size(tx);
+    bytes=(uint8_t *)malloc(n);
+    if (bytes == NULL) return false;
+    if (!btcF_transaction_serialize(tx,bytes,n)) goto cleanup;
+
     ctx=EVP_MD_CTX_new();
-    if(ctx!=NULL && EVP_DigestInit_ex(ctx,EVP_sha256(),NULL)==1 &&
-       EVP_DigestUpdate(ctx,bytes,n)==1 && EVP_DigestFinal_ex(ctx,first,&first_n)==1 &&
-       first_n==32u && EVP_DigestInit_ex(ctx,EVP_sha256(),NULL)==1 &&
-       EVP_DigestUpdate(ctx,first,first_n)==1 && EVP_DigestFinal_ex(ctx,txid,&final_n)==1 &&
-       final_n==BTCF_TX_HASH_SIZE) ok=true;
-    EVP_MD_CTX_free(ctx); OPENSSL_cleanse(first,sizeof(first));
-    OPENSSL_cleanse(bytes,n); free(bytes); return ok;
+    if (ctx != NULL &&
+        EVP_DigestInit_ex(ctx,EVP_sha256(),NULL)==1 &&
+        EVP_DigestUpdate(ctx,bytes,n)==1 &&
+        EVP_DigestFinal_ex(ctx,first,&first_n)==1 &&
+        first_n==32u &&
+        EVP_DigestInit_ex(ctx,EVP_sha256(),NULL)==1 &&
+        EVP_DigestUpdate(ctx,first,first_n)==1 &&
+        EVP_DigestFinal_ex(ctx,final,&final_n)==1 &&
+        final_n==BTCF_TX_HASH_SIZE) {
+        memcpy(txid,final,BTCF_TX_HASH_SIZE);
+        ok=true;
+    }
+
+cleanup:
+    EVP_MD_CTX_free(ctx);
+    OPENSSL_cleanse(first,sizeof(first));
+    OPENSSL_cleanse(final,sizeof(final));
+    OPENSSL_cleanse(bytes,n);
+    free(bytes);
+    return ok;
 }
 
 static bool read_bytes(const uint8_t *data, size_t size, size_t *offset,
