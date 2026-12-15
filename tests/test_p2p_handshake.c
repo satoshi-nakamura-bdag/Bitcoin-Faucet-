@@ -16,7 +16,8 @@ int main(void)
 {
     btcF_p2p_version_message local = {0}, remote = {0}, decoded = {0};
     uint8_t payload[BTCF_P2P_VERSION_PAYLOAD_SIZE];
-    uint32_t selected = 99u;\n    uint64_t stored_nonce = 0u;
+    uint32_t selected = 99u;
+    uint64_t stored_nonce = 0u;
 
     local.minimum_protocol_version = 1u;
     local.maximum_protocol_version = 4u;
