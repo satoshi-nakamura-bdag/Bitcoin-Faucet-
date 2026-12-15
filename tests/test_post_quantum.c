@@ -4,6 +4,7 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
+#include <openssl/crypto.h>
 
 int main(void)
 {
@@ -34,5 +35,38 @@ int main(void)
         public_key, public_size, altered, sizeof(altered) - 1u,
         signature, signature_size));
     (void)puts("ML-DSA-65 keygen/sign/verify tests passed.");
+
+    if (btcF_pq_ml_kem_768_available()) {
+        uint8_t kem_private[BTCF_PQ_PRIVATE_KEY_DER_MAX];
+        uint8_t kem_public[BTCF_PQ_PUBLIC_KEY_DER_MAX];
+        uint8_t ciphertext[BTCF_PQ_KEM_CIPHERTEXT_MAX];
+        uint8_t sender_secret[BTCF_PQ_SHARED_SECRET_SIZE];
+        uint8_t receiver_secret[BTCF_PQ_SHARED_SECRET_SIZE];
+        size_t kem_private_size = 0u, kem_public_size = 0u;
+        size_t ciphertext_size = 0u;
+
+        assert(btcF_pq_ml_kem_768_generate(
+            kem_private, sizeof(kem_private), &kem_private_size,
+            kem_public, sizeof(kem_public), &kem_public_size));
+        assert(kem_private_size > 0u && kem_public_size > 0u);
+        assert(btcF_pq_ml_kem_768_encapsulate(
+            kem_public, kem_public_size, ciphertext, sizeof(ciphertext),
+            &ciphertext_size, sender_secret));
+        assert(ciphertext_size > 0u);
+        assert(btcF_pq_ml_kem_768_decapsulate(
+            kem_private, kem_private_size, ciphertext, ciphertext_size,
+            receiver_secret));
+        assert(memcmp(sender_secret, receiver_secret,
+                      BTCF_PQ_SHARED_SECRET_SIZE) == 0);
+        OPENSSL_cleanse(kem_private, sizeof(kem_private));
+        OPENSSL_cleanse(sender_secret, sizeof(sender_secret));
+        OPENSSL_cleanse(receiver_secret, sizeof(receiver_secret));
+        (void)puts("ML-KEM-768 encapsulation/decapsulation tests passed.");
+    } else {
+        (void)puts("ML-KEM-768 provider unavailable; capability probe passed.");
+    }
+
+    OPENSSL_cleanse(private_key, sizeof(private_key));
+    OPENSSL_cleanse(signature, sizeof(signature));
     return 0;
 }
