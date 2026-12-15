@@ -28,6 +28,8 @@ class MainActivity : Activity() {
     private lateinit var currentAddress: String
     private lateinit var privateKey: String
     private var p2pStatus = "NOT CONNECTED — configure a BTCN node peer"
+    @Volatile private var reconnectEnabled = true
+    private val reconnectDelayMs = 10_000L
     private val prefs by lazy { getSharedPreferences("wallet_preferences", Context.MODE_PRIVATE) }
     private val mainHandler = Handler(Looper.getMainLooper())
     private val networkMagic = "42544354"
@@ -45,6 +47,8 @@ class MainActivity : Activity() {
     }
 
     override fun onDestroy() {
+        reconnectEnabled = false
+        mainHandler.removeCallbacksAndMessages(null)
         BtcnP2PClient.disconnect()
         super.onDestroy()
     }
@@ -170,9 +174,19 @@ class MainActivity : Activity() {
         BtcnP2PClient.connect(host, port, networkMagic, chainId, genesisHash) { status ->
             mainHandler.post {
                 p2pStatus = status
+                if (status.startsWith("DISCONNECTED") && reconnectEnabled && peerHost.isNotBlank()) {
+                    mainHandler.removeCallbacks(reconnectRunnable)
+                    mainHandler.postDelayed(reconnectRunnable, reconnectDelayMs)
+                } else if (status.startsWith("CONNECTED")) {
+                    mainHandler.removeCallbacks(reconnectRunnable)
+                }
                 if (currentAddress.isNotBlank()) showDashboard() else showAccessScreen()
             }
         }
+    }
+
+    private val reconnectRunnable = Runnable {
+        if (reconnectEnabled && peerHost.isNotBlank()) connectToPeer(peerHost, peerPort)
     }
 
     private fun showNetworkInfo() {
