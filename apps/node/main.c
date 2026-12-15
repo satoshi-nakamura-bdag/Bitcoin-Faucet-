@@ -493,7 +493,11 @@ static int start_reconnect_peer(const char *target,
     pthread_t thread;
     args = (reconnect_peer_args *)calloc(1u, sizeof(*args));
     if (args == NULL) return 0;
-    (void)snprintf(args->target, sizeof(args->target), "%s", target);
+    if (target == NULL || strlen(target) >= sizeof(args->target)) {
+        free(args);
+        return 0;
+    }
+    memcpy(args->target, target, strlen(target) + 1u);
     memcpy(args->network_magic, network_magic, 4u);
     args->local = *local;
     if (pthread_create(&thread, NULL, reconnect_peer_worker, args) != 0) {
