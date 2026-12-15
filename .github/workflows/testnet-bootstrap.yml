@@ -6,6 +6,7 @@ on:
     branches: [main, 'protocol/btcn-v2-foundation', 'testnet/identity-v1']
     paths:
       - "apps/node/**"
+      - "deploy/**"
       - "include/**"
       - "src/**"
       - "tests/test_btcn_three_node_transport.sh"
@@ -15,6 +16,7 @@ on:
     branches: [main, 'protocol/btcn-v2-foundation', 'testnet/identity-v1']
     paths:
       - "apps/node/**"
+      - "deploy/**"
       - "include/**"
       - "src/**"
       - "tests/test_btcn_three_node_transport.sh"
@@ -46,7 +48,8 @@ jobs:
           python3 -c "import yaml; yaml.safe_load(open('deploy/oracle/cloud-init.yaml', encoding='utf-8'))"
           grep -q 'SOURCE_COMMIT=' deploy/oracle/cloud-init.yaml
           grep -q 'Restart=always' deploy/oracle/cloud-init.yaml
-          grep -q '19444/tcp' deploy/oracle/README.md
+          grep -q 'destination port 19444' deploy/oracle/README.md
+          grep -q 'reconnect_peer_worker' apps/node/main.c
 
       - name: Configure
         run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug
