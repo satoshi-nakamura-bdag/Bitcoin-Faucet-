@@ -54,7 +54,15 @@ PID_SYNC=$!
 
 attempt=0
 while [ "$attempt" -lt 30 ]; do
-    if "$FIXTURE_BIN" check "$WORK_DIR/sync.headers" 2>/dev/null; then
+    HEADER_FILE_SIZE=0
+    if [ -f "$WORK_DIR/sync.headers" ]; then
+        HEADER_FILE_SIZE="$(wc -c < "$WORK_DIR/sync.headers" | tr -d ' ')"
+    fi
+    if [ "$HEADER_FILE_SIZE" = "364" ]; then
+        sleep 1
+    fi
+    if [ "$HEADER_FILE_SIZE" = "364" ] &&
+       "$FIXTURE_BIN" check "$WORK_DIR/sync.headers" 2>/dev/null; then
         if grep -q "peer handshake complete" "$WORK_DIR/source.log" &&
            grep -q "peer handshake complete" "$WORK_DIR/sync.log" &&
            curl --insecure --silent --show-error \
