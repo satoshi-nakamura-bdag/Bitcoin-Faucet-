@@ -1,0 +1,63 @@
+#cloud-config
+package_update: true
+package_upgrade: false
+packages:
+  - build-essential
+  - cmake
+  - git
+  - libssl-dev
+  - ca-certificates
+  - ufw
+
+write_files:
+  - path: /usr/local/sbin/install-btcn-testnet
+    owner: root:root
+    permissions: "0755"
+    content: |
+      #!/bin/bash
+      set -euo pipefail
+      REPO_URL="https://github.com/satoshi-nakamura-bdag/Bitcoin-Network.git"
+      SOURCE_COMMIT="2e677eb9151365996ddc475ec719a3a05e3b36f0ee2bab99af54ce83d5784e16"
+      SOURCE_DIR="/opt/Bitcoin-Network"
+      if [ ! -d "$SOURCE_DIR/.git" ]; then
+        git clone --no-checkout "$REPO_URL" "$SOURCE_DIR"
+      fi
+      git -C "$SOURCE_DIR" fetch --depth 1 origin "$SOURCE_COMMIT"
+      git -C "$SOURCE_DIR" checkout --detach "$SOURCE_COMMIT"
+      cmake -S "$SOURCE_DIR" -B "$SOURCE_DIR/build-node" -DCMAKE_BUILD_TYPE=Release
+      cmake --build "$SOURCE_DIR/build-node" --target btcn_node --parallel 2
+      install -d -o root -g root -m 0755 /opt/btcn/bin
+      install -m 0755 "$SOURCE_DIR/build-node/btcn_node" /opt/btcn/bin/btcn_node
+      install -d -o btcn -g btcn -m 0750 /var/lib/btcn
+      cat > /etc/systemd/system/btcn-node.service <<'UNIT'
+      [Unit]
+      Description=Bitcoin Network Testnet V1 experimental P2P node
+      Wants=network-online.target
+      After=network-online.target
+      [Service]
+      Type=simple
+      User=btcn
+      Group=btcn
+      ExecStart=/opt/btcn/bin/btcn_node --listen 19444 --headers-file /var/lib/btcn/headers.dat
+      Restart=always
+      RestartSec=5
+      LimitNOFILE=65536
+      NoNewPrivileges=true
+      PrivateTmp=true
+      ProtectSystem=strict
+      ProtectHome=true
+      ReadWritePaths=/var/lib/btcn
+      StateDirectory=btcn
+      StateDirectoryMode=0750
+      [Install]
+      WantedBy=multi-user.target
+      UNIT
+      systemctl daemon-reload
+      systemctl enable --now btcn-node.service
+      ufw allow OpenSSH
+      ufw allow 19444/tcp
+      ufw --force enable
+
+runcmd:
+  - [bash, -lc, "id -u btcn >/dev/null 2>&1 || useradd --system --home /var/lib/btcn --shell /usr/sbin/nologin btcn"]
+  - [bash, -lc, "/usr/local/sbin/install-btcn-testnet"]
