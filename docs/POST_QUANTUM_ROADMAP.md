@@ -1,6 +1,6 @@
 # Post-Quantum Security Roadmap
 
-Post-quantum cryptography (PQC) is a core design objective for BTCF. This document records requirements; it does not claim that PQC has already been implemented.
+Post-quantum cryptography (PQC) is a core design objective for BTCF. Primitive wrappers for ML-DSA-65 and ML-KEM-768, an experimental secp256k1/WIF + ML-DSA-65 wallet authorization envelope, and an experimental Ed25519 + ML-DSA-65 BFT V2 vote/certificate primitive are now present. These prototypes are not activated network rules and do not make BTCF Mainnet-ready or quantum-resistant.
 
 ## Design requirements
 
@@ -22,3 +22,12 @@ Post-quantum cryptography (PQC) is a core design objective for BTCF. This docume
 6. Enable algorithms only through an explicit, consensus-compatible activation plan.
 
 BTCF must not be described as quantum-resistant until the relevant components are implemented, independently reviewed, and activated safely.
+
+
+## Current implementation snapshot
+
+- ML-DSA-65 and ML-KEM-768 OpenSSL EVP wrappers: implemented, provider-dependent.
+- Wallet hybrid signature envelope: experimental secp256k1/WIF + ML-DSA-65; not yet persisted in the wallet file or used by transaction consensus.
+- BFT hybrid vote V2: experimental Ed25519 + ML-DSA-65 encoding and same-target certificate verification; not a complete BFT state machine and not activated.
+- Encrypted PQ key bundle, wallet-manager integration, PQ address/script rules, and P2P hybrid key establishment: pending.
+- Latest verified code CI at commit `c0a10f7`: 28/28 tests passed across GCC/Clang release and sanitizer jobs. This is not an independent audit or Android validation.
