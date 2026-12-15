@@ -16,17 +16,12 @@ import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
-import org.json.JSONObject
-import java.net.HttpURLConnection
-import java.net.URL
 import java.util.concurrent.Executors
 
 class MainActivity : Activity() {
     private lateinit var content: LinearLayout
     private lateinit var connectionButton: Button
-    private var nodeEndpoint = ""
     private var connected = false
-    private var checking = false
     private var selectedDevice = "BTCN STARTER"
     private val executor = Executors.newSingleThreadExecutor()
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -35,9 +30,7 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        nodeEndpoint = prefs.getString("node_endpoint", "") ?: ""
         renderDashboard()
-        if (nodeEndpoint.isNotBlank()) checkNetwork()
     }
 
     override fun onDestroy() {
@@ -78,7 +71,7 @@ class MainActivity : Activity() {
         root.addView(label("BITCOIN NETWORK", 13f, true))
         root.addView(label("MINER", 30f, true))
         root.addView(label("Proof of Network Participation • V-SHA256"))
-        connectionButton = action(if (connected) "🟢 NETWORK CONNECTED" else "🔴 NETWORK DISCONNECTED") { showNetworkSettings() }
+        connectionButton = action("🔴 P2P NOT CONNECTED") { showNetworkSettings() }
         connectionButton.setBackgroundColor(if (connected) 0xFF16834A.toInt() else 0xFFB3261E.toInt())
         connectionButton.setTextColor(0xFFFFFFFF.toInt())
         root.addView(connectionButton)
@@ -87,13 +80,13 @@ class MainActivity : Activity() {
         scroll.addView(content)
         root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
 
-        panel("NETWORK", if (connected) "Verified BTCN health response received from configured node." else "Offline. Configure a trusted HTTPS BTCN node endpoint to check network availability.") { showNetworkSettings() }
+        panel("P2P NETWORK", "Direct peer-to-peer connection is not integrated yet. This app does not depend on a central server.") { showNetworkSettings() }
         panel("REWARD WALLET ADDRESS", if (rewardAddress.isBlank()) "No reward address set. Mining rewards cannot be assigned until an address is entered." else rewardAddress) { showRewardWallet() }
         panel("PARTICIPATION ENGINE", "V-SHA256 is a virtual participation scheduler, not physical SHA-256 proof-of-work. Live participation remains disabled until consensus verification and reward accounting are activated.")
         panel("DEVICE CATALOGUE", "Selected: $selectedDevice\nFree and paid virtual device profiles.",) { showDevices() }
         panel("LIVE MINING DATA", if (connected) "Node reachable. Live VFH/s, VFD, VShare and reward data require the authenticated participation API." else "VFH/s: —   VFD: —   Accepted VShares: —   Blocks: —   Rewards: —")
         panel("DEPOSITS", "USDT-BEP20 and BTC-BEP20 deposit support is not activated. Deposit addresses must come from a verified BSC deposit service; do not send funds to an unverified address.") { showDepositInfo() }
-        root.addView(action("REFRESH NETWORK STATUS") { checkNetwork() })
+        root.addView(action("P2P CONNECTION STATUS") { showNetworkSettings() })
         root.addView(action("SETTINGS") { showNetworkSettings() })
         setContentView(root)
     }
@@ -122,63 +115,7 @@ class MainActivity : Activity() {
     }
 
     private fun showNetworkSettings() {
-        val input = EditText(this).apply {
-            hint = "https://node.example/health"
-            setText(nodeEndpoint)
-            isSingleLine = true
-        }
-        AlertDialog.Builder(this)
-            .setTitle("BTCN Node Connection")
-            .setMessage("Enter the HTTPS health endpoint of a trusted Bitcoin Network node. Green is shown only after HTTP 200 and JSON status=ok, network=BTCN are verified.")
-            .setView(input)
-            .setNegativeButton("CANCEL", null)
-            .setNeutralButton("CHECK") { _, _ -> nodeEndpoint = input.text.toString().trim(); checkNetwork() }
-            .setPositiveButton("SAVE") { _, _ ->
-                nodeEndpoint = input.text.toString().trim()
-                prefs.edit().putString("node_endpoint", nodeEndpoint).apply()
-                checkNetwork()
-            }.show()
-    }
-
-    private fun checkNetwork() {
-        if (checking) return
-        if (nodeEndpoint.isBlank()) {
-            connected = false
-            renderDashboard()
-            return
-        }
-        if (!nodeEndpoint.startsWith("https://")) {
-            connected = false
-            renderDashboard()
-            showInfo("Only HTTPS node endpoints are accepted.")
-            return
-        }
-        checking = true
-        connected = false
-        renderDashboard()
-        executor.execute {
-            var ok = false
-            try {
-                val connection = (URL(nodeEndpoint).openConnection() as HttpURLConnection).apply {
-                    requestMethod = "GET"
-                    connectTimeout = 5000
-                    readTimeout = 5000
-                    setRequestProperty("Accept", "application/json")
-                }
-                try {
-                    if (connection.responseCode == 200) {
-                        val body = connection.inputStream.bufferedReader().use { it.readText() }
-                        val json = JSONObject(body)
-                        ok = json.optString("status") == "ok" && json.optString("network") == "BTCN"
-                    }
-                } finally { connection.disconnect() }
-            } catch (_: Exception) { ok = false }
-            mainHandler.post {
-                checking = false
-                connected = ok
-                renderDashboard()
-            }
-        }
+        showInfo("Bitcoin Network uses direct P2P connections between nodes and applications. The Miner currently has no P2P client handshake, so it must remain disconnected. No HTTPS health server or central server is required.")
     }
 
     private fun showDevices() {
