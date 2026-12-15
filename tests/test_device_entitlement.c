@@ -43,6 +43,8 @@ int main(void)
     };
     btcF_device_entitlement entitlement;
     uint8_t public_key[32];
+    uint8_t wrong_public_key[32];
+    uint8_t wrong_seed[32] = {0xA5};
     uint8_t signature[64];
     uint8_t wrong_chain[32];
     bool revoked = false;
@@ -65,6 +67,7 @@ int main(void)
     entitlement.multiplier_bps = 15000u;
 
     assert(btcF_ed25519_public_key(seed, public_key));
+    assert(btcF_ed25519_public_key(wrong_seed, wrong_public_key));
 
     memcpy(message + offset, BTCF_DEVICE_ENTITLEMENT_DOMAIN,
            BTCF_DEVICE_ENTITLEMENT_DOMAIN_SIZE);
@@ -82,6 +85,26 @@ int main(void)
 
     assert(btcF_ed25519_sign(seed, message, sizeof(message), signature));
     assert(btcF_device_entitlement_verify(&entitlement, public_key, signature));
+    assert(!btcF_device_entitlement_verify(
+        &entitlement, wrong_public_key, signature));
+    entitlement.chain_id[0] ^= 1u;
+    assert(!btcF_device_entitlement_verify(&entitlement, public_key, signature));
+    entitlement.chain_id[0] ^= 1u;
+    entitlement.product_id[0] ^= 1u;
+    assert(!btcF_device_entitlement_verify(&entitlement, public_key, signature));
+    entitlement.product_id[0] ^= 1u;
+    entitlement.payment_reference[0] ^= 1u;
+    assert(!btcF_device_entitlement_verify(&entitlement, public_key, signature));
+    entitlement.payment_reference[0] ^= 1u;
+    entitlement.activation_epoch++;
+    assert(!btcF_device_entitlement_verify(&entitlement, public_key, signature));
+    entitlement.activation_epoch--;
+    entitlement.expiry_epoch++;
+    assert(!btcF_device_entitlement_verify(&entitlement, public_key, signature));
+    entitlement.expiry_epoch--;
+    entitlement.revocation_version++;
+    assert(!btcF_device_entitlement_verify(&entitlement, public_key, signature));
+    entitlement.revocation_version--;
     assert(btcF_device_entitlement_verify_active(
         &entitlement, public_key, signature, entitlement.chain_id, 15u,
         20000u, revocation_result, &revoked));
