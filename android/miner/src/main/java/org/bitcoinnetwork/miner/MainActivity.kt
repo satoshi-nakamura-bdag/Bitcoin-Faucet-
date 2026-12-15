@@ -120,12 +120,12 @@ class MainActivity : Activity() {
         AlertDialog.Builder(this)
             .setTitle("Bitcoin Network Testnet V1")
             .setMessage(
-                "Network: BTCN Testnet V1\\n" +
-                "Protocol: 2\\n" +
-                "Network magic: 42544354\\n" +
-                "P2P port: 19444\\n" +
-                "Genesis: b56ba9ee09f2f05318b822d75ac4650ac6e11bfbf583242bccc4e6a0accbcebb\\n" +
-                "Chain ID: 50ab5b32f3d1cdb39f02cb88dd2514f532e0803ef4a524ca22f1df37ea2a4ea9\\n\\n" +
+                "Network: BTCN Testnet V1\n" +
+                "Protocol: 2\n" +
+                "Network magic: 42544354\n" +
+                "P2P port: 19444\n" +
+                "Genesis: b56ba9ee09f2f05318b822d75ac4650ac6e11bfbf583242bccc4e6a0accbcebb\n" +
+                "Chain ID: 50ab5b32f3d1cdb39f02cb88dd2514f532e0803ef4a524ca22f1df37ea2a4ea9\n\n" +
                 "No public bootstrap peers are deployed. Automatic peer discovery and authenticated PoNP participation remain unavailable. Mining is not active and no rewards are being earned."
             )
             .setPositiveButton("OK", null)
