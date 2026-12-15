@@ -1,8 +1,6 @@
 #ifndef BTCF_POST_QUANTUM_H
 #define BTCF_POST_QUANTUM_H
 
-#include "btcF_crypto.h"
-
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
@@ -17,10 +15,10 @@ extern "C" {
 #define BTCF_PQ_SHARED_SECRET_SIZE 32u
 #define BTCF_PQ_HYBRID_HEADER_SIZE 20u
 #define BTCF_PQ_HYBRID_ED25519_SIGNATURE_SIZE 64u
-#define BTCF_PQ_HYBRID_SIGNATURE_MAX (BTCF_PQ_HYBRID_HEADER_SIZE + BTCF_PQ_HYBRID_ED25519_SIGNATURE_SIZE + BTCF_PQ_SIGNATURE_MAX)
 #define BTCF_PQ_PRIVATE_KEY_DER_MAX 8192u
 #define BTCF_PQ_PUBLIC_KEY_DER_MAX 4096u
 #define BTCF_PQ_SIGNATURE_MAX 4096u
+#define BTCF_PQ_HYBRID_SIGNATURE_MAX (BTCF_PQ_HYBRID_HEADER_SIZE + BTCF_PQ_HYBRID_ED25519_SIGNATURE_SIZE + BTCF_PQ_SIGNATURE_MAX)
 
 /*
  * Runtime capability probe. Returns true only when the active OpenSSL
@@ -79,14 +77,14 @@ bool btcF_pq_ml_kem_768_decapsulate(
  * No classical-only fallback is accepted by the verifier.
  */
 bool btcF_hybrid_signature_sign(
-    const uint8_t ed25519_seed[BTCF_CRYPTO_SEED_SIZE],
+    const uint8_t ed25519_seed[32],
     const uint8_t *ml_dsa_private_der, size_t ml_dsa_private_der_size,
     const uint8_t *message, size_t message_size,
     uint8_t *hybrid_signature, size_t hybrid_signature_capacity,
     size_t *hybrid_signature_size);
 
 bool btcF_hybrid_signature_verify(
-    const uint8_t ed25519_public_key[BTCF_CRYPTO_PUBLIC_KEY_SIZE],
+    const uint8_t ed25519_public_key[32],
     const uint8_t *ml_dsa_public_der, size_t ml_dsa_public_der_size,
     const uint8_t *message, size_t message_size,
     const uint8_t *hybrid_signature, size_t hybrid_signature_size);
