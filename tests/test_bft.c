@@ -34,6 +34,26 @@ int main(void)
         assert(btcF_bft_vote_verify(&votes[i]));
     }
     assert(btcF_bft_certificate_verify(votes, 3u, validators, 3u, 2u));
+    {
+        btcF_bft_vote invalid = votes[0];
+        memset(invalid.chain_id, 0, sizeof(invalid.chain_id));
+        assert(!btcF_bft_vote_verify(&invalid));
+        invalid = votes[0];
+        memset(invalid.validator_id, 0, sizeof(invalid.validator_id));
+        assert(!btcF_bft_vote_verify(&invalid));
+        invalid = votes[0];
+        memset(invalid.block_id, 0, sizeof(invalid.block_id));
+        assert(!btcF_bft_vote_verify(&invalid));
+        invalid = votes[0];
+        memset(invalid.signature, 0xA5, sizeof(invalid.signature));
+        memset(invalid.chain_id, 0, sizeof(invalid.chain_id));
+        assert(!btcF_bft_vote_sign(&invalid, seeds[0]));
+        {
+            uint8_t zero_signature[BTCF_BFT_SIGNATURE_SIZE] = {0};
+            assert(memcmp(invalid.signature, zero_signature,
+                          sizeof(zero_signature)) == 0);
+        }
+    }
     assert(!btcF_bft_certificate_verify(votes, 1u, validators, 3u, 2u));
     votes[2].block_id[0] ^= 1u;
     assert(!btcF_bft_certificate_verify(votes, 3u, validators, 3u, 2u));
