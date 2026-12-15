@@ -1,14 +1,14 @@
-# Virtual Proof of Faucet Units V1
+# Virtual Proof of Network Participation Units V1
 
 ## Status
 
 **Approved design direction; normative formulas and protocol parameters remain UNSET.**
 
-The project owner approved introducing dedicated virtual participation units for Proof of Faucet (PoF), with the units used by the protocol design for both block-production eligibility and network-node participation. These units are not conventional proof-of-work hashes and do not represent measured CPU/GPU hash operations.
+The project owner approved introducing dedicated virtual participation units for Proof of Network Participation (PoNP), with the units used by the protocol design for both block-production eligibility and network-node participation. These units are not conventional proof-of-work hashes and do not represent measured CPU/GPU hash operations.
 
 Provisional terminology:
 - **VFH** — Virtual Faucet Hash unit.
-- **VFH/s** — Virtual Faucet Hashrate, a normalized rate of verified PoF participation.
+- **VFH/s** — Virtual Hashrate, a normalized rate of verified PoNP participation.
 - **VFD** — Virtual Faucet Difficulty, the protocol-controlled difficulty/threshold for qualifying participation events.
 - **VShare** — a discrete participation share accepted after deterministic verification.
 
@@ -17,7 +17,7 @@ These names are approved for the design. Exact unit scale, formulas, thresholds,
 ## 1. Purpose
 
 VFH/VFD provide a common, auditable accounting model for participation. They are intended to support:
-1. Relative eligibility and verifiable selection of block proposers under the approved PoF architecture.
+1. Relative eligibility and verifiable selection of block proposers under the approved PoNP architecture.
 2. Measurement of network-node participation and service contribution.
 3. Mining-pool-style user statistics in future clients, without implying conventional mining.
 4. A common basis for deterministic, independently reproducible participation records.
@@ -34,7 +34,7 @@ The user interface may display VFH/s, VFD, accepted VShares, participation histo
 6. The eligible participant set and its weights are used by the separately specified verifiable proposer-selection procedure.
 7. A selected proposer creates a candidate block; all nodes validate it, and BFT finality remains a separate confirmation step.
 
-No client may mint VFH, VShares, BTCF, or proposer eligibility by changing local counters. Nodes must reconstruct or verify all consensus-relevant state from authenticated protocol data.
+No client may mint VFH, VShares, BTC, or proposer eligibility by changing local counters. Nodes must reconstruct or verify all consensus-relevant state from authenticated protocol data.
 
 ## 3. Block-production role
 
