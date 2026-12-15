@@ -1,4 +1,5 @@
 #include "btcF_block.h"
+#include "btcF_merkle.h"
 
 #include <assert.h>
 #include <stdint.h>
@@ -21,6 +22,9 @@ int main(void)
     uint8_t serialized[BTCF_BLOCK_HEADER_V1_SIZE];
     uint8_t hash_a[BTCF_BLOCK_HASH_SIZE];
     uint8_t hash_b[BTCF_BLOCK_HASH_SIZE];
+    uint8_t txids[2u * BTCF_BLOCK_HASH_SIZE];
+    uint8_t merkle_scratch[2u * BTCF_BLOCK_HASH_SIZE];
+    uint8_t merkle_root[BTCF_BLOCK_HASH_SIZE];
     static const uint8_t expected_hash[BTCF_BLOCK_HASH_SIZE] = {
         0xa4u, 0xd5u, 0x71u, 0x25u, 0xb9u, 0x8fu, 0x51u, 0x2cu,
         0x95u, 0x81u, 0x75u, 0xf9u, 0xf3u, 0x0cu, 0x56u, 0x42u,
@@ -66,6 +70,37 @@ int main(void)
     {
         uint8_t zero_hash[BTCF_BLOCK_HASH_SIZE] = {0};
         assert(memcmp(hash_a, zero_hash, sizeof(hash_a)) == 0);
+    }
+
+    {
+        btcF_block_header parent = make_genesis_header();
+        btcF_block_header child = {0};
+        memset(txids, 0x11, BTCF_BLOCK_HASH_SIZE);
+        memset(txids + BTCF_BLOCK_HASH_SIZE, 0x22, BTCF_BLOCK_HASH_SIZE);
+        assert(btcF_merkle_root(txids, 2u, merkle_scratch,
+                                sizeof(merkle_scratch), merkle_root));
+        child.version = BTCF_BLOCK_HEADER_V1_VERSION;
+        child.height = 1u;
+        child.timestamp = parent.timestamp + 1u;
+        assert(btcF_block_header_hash(&parent, child.previous_block_hash));
+        memcpy(child.transaction_merkle_root, merkle_root,
+               sizeof(merkle_root));
+        assert(btcF_block_header_extends(&parent, &child));
+        assert(btcF_block_transaction_root_matches(
+            &child, txids, 2u, merkle_scratch, sizeof(merkle_scratch)));
+        txids[0] ^= 1u;
+        assert(!btcF_block_transaction_root_matches(
+            &child, txids, 2u, merkle_scratch, sizeof(merkle_scratch)));
+        txids[0] ^= 1u;
+        child.height = 2u;
+        assert(!btcF_block_header_extends(&parent, &child));
+        child.height = 1u;
+        child.previous_block_hash[0] ^= 1u;
+        assert(!btcF_block_header_extends(&parent, &child));
+        assert(!btcF_block_transaction_root_matches(
+            &child, NULL, 2u, merkle_scratch, sizeof(merkle_scratch)));
+        assert(!btcF_block_transaction_root_matches(
+            &child, txids, 2u, merkle_scratch, BTCF_BLOCK_HASH_SIZE));
     }
 
     return 0;
