@@ -60,6 +60,13 @@ int main(void)
         &next, serialized, BTCF_BLOCK_HEADER_V1_SIZE - 1u));
     assert(!btcF_block_header_hash(NULL, hash_a));
     assert(!btcF_block_header_hash(&next, NULL));
+    memset(hash_a, 0xA5, sizeof(hash_a));
+    next.version = 99u;
+    assert(!btcF_block_header_hash(&next, hash_a));
+    {
+        uint8_t zero_hash[BTCF_BLOCK_HASH_SIZE] = {0};
+        assert(memcmp(hash_a, zero_hash, sizeof(hash_a)) == 0);
+    }
 
     return 0;
 }
