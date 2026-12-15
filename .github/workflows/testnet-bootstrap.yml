@@ -39,7 +39,14 @@ jobs:
       - name: Install build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install --yes cmake ninja-build libssl-dev
+          sudo apt-get install --yes cmake ninja-build libssl-dev python3-yaml
+
+      - name: Validate OCI always-on deployment configuration
+        run: |
+          python3 -c "import yaml; yaml.safe_load(open('deploy/oracle/cloud-init.yaml', encoding='utf-8'))"
+          grep -q 'SOURCE_COMMIT=' deploy/oracle/cloud-init.yaml
+          grep -q 'Restart=always' deploy/oracle/cloud-init.yaml
+          grep -q '19444/tcp' deploy/oracle/README.md
 
       - name: Configure
         run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug
