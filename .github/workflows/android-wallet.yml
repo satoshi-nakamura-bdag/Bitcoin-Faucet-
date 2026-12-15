@@ -56,7 +56,7 @@ jobs:
             --output openssl-3.5.5.tar.gz
           tar -xzf openssl-3.5.5.tar.gz
           cd openssl-3.5.5
-          ./Configure android-arm64 -D__ANDROID_API__=26 no-shared no-tests \
+          ./Configure android-arm64 -D__ANDROID_API__=26 -Wl,-z,max-page-size=16384 no-shared no-tests \
             --prefix="${GITHUB_WORKSPACE}/source/android/openssl-arm64"
           make -j2
           make install_sw
