@@ -27,7 +27,8 @@ bool btcF_block_v1_is_well_formed(const btcF_block_v1 *block)
     if (block == NULL || !btcF_block_header_is_valid(&block->header) ||
         block->transactions == NULL || block->transaction_count == 0u ||
         block->transaction_count > BTCF_BLOCK_V1_MAX_TRANSACTIONS ||
-        block->transaction_count > SIZE_MAX / BTCF_BLOCK_HASH_SIZE)
+        block->transaction_count > SIZE_MAX / BTCF_BLOCK_HASH_SIZE ||
+        btcF_block_v1_serialized_size(block) == 0u)
         return false;
 
     bytes = block->transaction_count * BTCF_BLOCK_HASH_SIZE;
