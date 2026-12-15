@@ -90,11 +90,12 @@ btcn_header_store *btcn_header_store_open(
         !btcF_block_header_is_valid(expected_genesis))
         return NULL;
 
-    fd = open(path, O_RDWR | O_CREAT | O_EXCL, S_IRUSR | S_IWUSR);
+    fd = open(path, O_RDWR | O_CREAT | O_EXCL | O_NOFOLLOW,
+              S_IRUSR | S_IWUSR);
     if (fd >= 0) {
         created = true;
     } else if (errno == EEXIST) {
-        fd = open(path, O_RDWR);
+        fd = open(path, O_RDWR | O_NOFOLLOW);
     }
     if (fd < 0) return NULL;
 
