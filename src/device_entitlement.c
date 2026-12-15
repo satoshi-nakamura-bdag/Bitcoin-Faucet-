@@ -91,3 +91,31 @@ bool btcF_device_entitlement_verify(
     memset(message, 0, sizeof(message));
     return valid;
 }
+
+bool btcF_device_entitlement_verify_active(
+    const btcF_device_entitlement *entitlement,
+    const uint8_t issuer_public_key[BTCF_CRYPTO_PUBLIC_KEY_SIZE],
+    const uint8_t signature[BTCF_CRYPTO_SIGNATURE_SIZE],
+    const uint8_t expected_chain_id[32],
+    uint64_t current_epoch,
+    uint32_t maximum_multiplier_bps,
+    btcF_device_entitlement_revocation_check is_revoked,
+    void *revocation_context)
+{
+    if (entitlement == NULL || expected_chain_id == NULL ||
+        is_revoked == NULL ||
+        memcmp(entitlement->chain_id, expected_chain_id, 32u) != 0 ||
+        current_epoch < entitlement->activation_epoch ||
+        current_epoch >= entitlement->expiry_epoch ||
+        maximum_multiplier_bps < BTCF_DEVICE_MULTIPLIER_BASE_BPS ||
+        maximum_multiplier_bps > BTCF_DEVICE_MULTIPLIER_MAX_BPS ||
+        entitlement->multiplier_bps > maximum_multiplier_bps ||
+        !btcF_device_entitlement_verify(entitlement, issuer_public_key,
+                                        signature) ||
+        is_revoked(entitlement->entitlement_id,
+                   entitlement->revocation_version,
+                   revocation_context)) {
+        return false;
+    }
+    return true;
+}
