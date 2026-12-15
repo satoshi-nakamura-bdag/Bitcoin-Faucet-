@@ -20,6 +20,9 @@ typedef enum {
     BTCF_BFT_PRECOMMIT = 2
 } btcF_bft_step;
 
+/* An all-zero block_id is the canonical NIL vote target. NIL votes can
+ * form prevote/precommit certificates but never finalize a block.
+ */
 typedef struct {
     uint8_t chain_id[32];
     uint64_t height;
