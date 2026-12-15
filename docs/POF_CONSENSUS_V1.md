@@ -1,27 +1,27 @@
-# Proof of Faucet Consensus Architecture V1
+# Proof of Network Participation Consensus Architecture V1
 
 ## Status
 
 **Architecture approved; protocol parameters and implementation are not finalized.**
 
-The project owner approved the following architecture for Bitcoin Faucet (BTCF):
+The project owner approved the following architecture for Bitcoin Network (BTC):
 
 1. Verifiable participant eligibility.
 2. Verifiable random selection of a block proposer from the eligible set.
 3. BFT checkpoint finality.
 4. Paid participation tiers must not guarantee block production or rewards and must not purchase proposer authority or BFT voting power.
 
-This document records that architectural decision. It does not claim that PoF, proposer selection, a randomness beacon, validator networking, or BFT finality is implemented.
+This document records that architectural decision. It does not claim that PoNP, proposer selection, a randomness beacon, validator networking, or BFT finality is implemented.
 
 ## Design goals
 
-- Keep PoF distinct from conventional CPU/GPU proof-of-work.
+- Keep PoNP distinct from conventional CPU/GPU proof-of-work.
 - Make eligibility and proposer selection independently verifiable by every fully validating node.
 - Ensure clients submit evidence; clients never decide issuance or mutate consensus state.
 - Make block validity deterministic across nodes.
 - Prevent duplicate claims, replay, and conflicting finalized histories.
 - Keep free participation meaningful and prevent payment from buying consensus control.
-- Enforce the 21,000,000 BTCF maximum supply under deterministic issuance rules.
+- Enforce the 21,000,000 BTC maximum supply under deterministic issuance rules.
 
 ## Consensus roles
 
@@ -29,7 +29,7 @@ The architecture separates three roles. Their exact admission rules remain proto
 
 ### Participants
 
-Participants submit eligibility evidence and may be included in the eligible set for a defined epoch. A participant's phone or application is an untrusted evidence-collection and submission client. It is not a trusted issuer and cannot create BTCF.
+Participants submit eligibility evidence and may be included in the eligible set for a defined epoch. A participant's phone or application is an untrusted evidence-collection and submission client. It is not a trusted issuer and cannot create BTC.
 
 ### Block proposers
 
@@ -102,11 +102,11 @@ Paid device entitlements may affect only a separately specified, bounded reward-
 - Grant proposer selection rights, validator admission, BFT voting power, or finality control.
 - Bypass eligibility, anti-Sybil, replay, or claim-verification rules.
 
-Free participants must retain a real participation path. Paid multipliers, tier prices, caps, reward-share mathematics, and entitlement duration remain subject to separate approval and public disclosure. Payment processing must not be able to mint BTCF or unilaterally alter consensus state.
+Free participants must retain a real participation path. Paid multipliers, tier prices, caps, reward-share mathematics, and entitlement duration remain subject to separate approval and public disclosure. Payment processing must not be able to mint BTC or unilaterally alter consensus state.
 
 ## Issuance and supply
 
-All issuance must be deterministic and validated by every node. The 21,000,000 BTCF maximum is a hard upper bound, not permission for a client, faucet server, proposer, or payment processor to mint rewards. The precise faucet reward budget, block reward schedule, epoch accounting, rounding, unclaimed-reward treatment, and fee rules remain **UNSET** pending reconciliation with the approved allocation plan.
+All issuance must be deterministic and validated by every node. The 21,000,000 BTC maximum is a hard upper bound, not permission for a client, faucet server, proposer, or payment processor to mint rewards. The precise faucet reward budget, block reward schedule, epoch accounting, rounding, unclaimed-reward treatment, and fee rules remain **UNSET** pending reconciliation with the approved allocation plan.
 
 ## Required implementation sequence
 
@@ -124,14 +124,14 @@ All issuance must be deterministic and validated by every node. The 21,000,000 B
 
 The repository currently contains C scaffolding for supply and amount arithmetic, block-header hashing, Merkle trees, transaction primitives, an in-memory UTXO ledger with snapshots, wallet-key/WIF prototypes, bounded device-weight arithmetic, and a P2P frame codec.
 
-These components do **not** implement the approved PoF architecture. In particular, there is no production eligibility verifier, public randomness protocol, proposer selector, validator set, BFT voting engine, finality certificate verifier, live P2P node, or complete issuance engine.
+These components do **not** implement the approved PoNP architecture. In particular, there is no production eligibility verifier, public randomness protocol, proposer selector, validator set, BFT voting engine, finality certificate verifier, live P2P node, or complete issuance engine.
 
 No Mainnet-readiness claim is permitted until the complete protocol is implemented, independently reviewed, and tested.
 
 
-## Virtual PoF participation accounting (approved design direction)
+## Virtual PoNP participation accounting (approved design direction)
 
-The project owner has approved dedicated virtual PoF units—VFH, VFH/s, VFD, and accepted VShares—as part of the PoF design. Verified VFH-derived participation is intended to inform the eligible set/relative proposer-selection weight and the assessment of network-node participation and service contribution. VFD governs the qualification threshold for participation events.
+The project owner has approved dedicated virtual PoNP units—VFH, VFH/s, VFD, and accepted VShares—as part of the PoNP design. Verified VFH-derived participation is intended to inform the eligible set/relative proposer-selection weight and the assessment of network-node participation and service contribution. VFD governs the qualification threshold for participation events.
 
 This accounting layer must be deterministic and independently verifiable by every node. It does not represent physical proof-of-work. It does not create additional blocks or guarantee a participant a block or reward. Node participation assessment is distinct from BFT validator authority: VFH alone cannot grant validator membership or voting power, and BFT quorum/finality rules remain separate.
 
