@@ -73,8 +73,8 @@ int main(void)
     assert(btcF_block_header_hash(&block2, block_hash));
     make_votes(votes, seeds, validators, chain_id, 2u, block_hash);
     votes[0].step = BTCF_BFT_PREVOTE;
-    assert(!btcF_bft_vote_sign(&votes[0], seeds[0]) ||
-           !btcn_bft_commit_gate_verify_and_commit(gate, &block2, votes, 3u));
+    assert(btcF_bft_vote_sign(&votes[0], seeds[0]));
+    assert(!btcn_bft_commit_gate_verify_and_commit(gate, &block2, votes, 3u));
     assert(btcn_bft_commit_gate_get_tip(gate, &tip, tip_hash));
     assert(tip.height == 1u);
 
