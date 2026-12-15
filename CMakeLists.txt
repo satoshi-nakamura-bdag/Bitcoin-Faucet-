@@ -23,6 +23,7 @@ add_library(btcF_core
     src/p2p_handshake.c
     src/p2p_inventory.c
     src/p2p_messages.c
+    src/p2p_headers.c
     src/p2p_requests.c
     src/p2p_peers.c
     src/p2p_session.c
@@ -151,6 +152,13 @@ if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
     target_compile_options(btcF_p2p_messages_tests PRIVATE -Wall -Wextra -Wpedantic -Werror)
 endif()
 add_test(NAME p2p_inventory_messages COMMAND btcF_p2p_messages_tests)
+
+add_executable(btcF_p2p_headers_tests tests/test_p2p_headers.c)
+target_link_libraries(btcF_p2p_headers_tests PRIVATE btcF_core)
+if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
+    target_compile_options(btcF_p2p_headers_tests PRIVATE -Wall -Wextra -Wpedantic -Werror)
+endif()
+add_test(NAME p2p_block_header_sync COMMAND btcF_p2p_headers_tests)
 
 add_executable(btcF_p2p_requests_tests tests/test_p2p_requests.c)
 target_link_libraries(btcF_p2p_requests_tests PRIVATE btcF_core)
