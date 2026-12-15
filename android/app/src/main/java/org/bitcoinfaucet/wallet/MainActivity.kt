@@ -35,6 +35,7 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
         currentAddress = ""
         privateKey = ""
+        nodeEndpoint = getSharedPreferences("wallet_preferences", Context.MODE_PRIVATE).getString("node_endpoint", "") ?: ""
         showAccessScreen()
     }
 
