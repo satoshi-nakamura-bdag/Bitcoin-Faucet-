@@ -24,6 +24,7 @@ add_library(btcF_core
     src/p2p_inventory.c
     src/p2p_messages.c
     src/p2p_requests.c
+    src/p2p_peers.c
     src/eligibility.c
     src/proposer.c
     src/bft.c
@@ -191,3 +192,10 @@ if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
     target_compile_options(btcF_wallet_tests PRIVATE -Wall -Wextra -Wpedantic -Werror)
 endif()
 add_test(NAME wallet_file_workflow COMMAND btcF_wallet_tests)
+
+add_executable(btcF_p2p_peers_tests tests/test_p2p_peers.c)
+target_link_libraries(btcF_p2p_peers_tests PRIVATE btcF_core)
+if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
+    target_compile_options(btcF_p2p_peers_tests PRIVATE -Wall -Wextra -Wpedantic -Werror)
+endif()
+add_test(NAME p2p_peer_registry COMMAND btcF_p2p_peers_tests)
