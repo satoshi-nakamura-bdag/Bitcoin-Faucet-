@@ -7,6 +7,7 @@ BASE_PORT=$((30000 + ($$ % 20000)))
 PORT_A="$BASE_PORT"
 PORT_B=$((BASE_PORT + 1))
 PORT_C=$((BASE_PORT + 2))
+RPC_PORT=$((BASE_PORT + 3))
 MAGIC="4254434e"
 CHAIN_ID="1111111111111111111111111111111111111111111111111111111111111111"
 GENESIS_HASH="2222222222222222222222222222222222222222222222222222222222222222"
@@ -29,7 +30,10 @@ cleanup() {
 }
 trap cleanup EXIT INT TERM
 
-"$NODE_BIN" --listen "$PORT_A" --network-magic "$MAGIC" --chain-id "$CHAIN_ID" --genesis-hash "$GENESIS_HASH" --connect "127.0.0.1:$PORT_B" >"$WORK_DIR/a.log" 2>&1 &
+openssl req -x509 -newkey rsa:2048 -nodes -keyout "$WORK_DIR/node.key" \
+    -out "$WORK_DIR/node.crt" -days 1 -subj "/CN=localhost" >/dev/null 2>&1
+
+"$NODE_BIN" --listen "$PORT_A" --network-magic "$MAGIC" --chain-id "$CHAIN_ID" --genesis-hash "$GENESIS_HASH" --connect "127.0.0.1:$PORT_B" --rpc-listen "$RPC_PORT" --tls-cert "$WORK_DIR/node.crt" --tls-key "$WORK_DIR/node.key" >"$WORK_DIR/a.log" 2>&1 &
 PID_A=$!
 "$NODE_BIN" --listen "$PORT_B" --network-magic "$MAGIC" --chain-id "$CHAIN_ID" --genesis-hash "$GENESIS_HASH" --connect "127.0.0.1:$PORT_C" >"$WORK_DIR/b.log" 2>&1 &
 PID_B=$!
@@ -42,7 +46,12 @@ while [ "$attempt" -lt 30 ]; do
     COUNT_B="$(grep -c "peer handshake complete" "$WORK_DIR/b.log" || true)"
     COUNT_C="$(grep -c "peer handshake complete" "$WORK_DIR/c.log" || true)"
     if [ "$COUNT_A" -ge 2 ] && [ "$COUNT_B" -ge 2 ] && [ "$COUNT_C" -ge 2 ]; then
-        exit 0
+        if curl --insecure --silent --show-error "https://127.0.0.1:$RPC_PORT/health" >"$WORK_DIR/health.json"; then
+            if grep -q '"status":"ok"' "$WORK_DIR/health.json" &&
+               grep -q '"network":"BTCN"' "$WORK_DIR/health.json"; then
+                exit 0
+            fi
+        fi
     fi
     attempt=$((attempt + 1))
     sleep 1
