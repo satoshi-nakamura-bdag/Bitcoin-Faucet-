@@ -140,6 +140,7 @@ bool btcF_bft_vote_decode(
     size_t offset = 0u;
     if (vote == NULL) return false;
     memset(vote, 0, sizeof(*vote));
+    memset(&decoded, 0, sizeof(decoded));
     if (input == NULL || input_size != BTCF_BFT_VOTE_V1_SIZE) return false;
     memcpy(decoded.chain_id, input + offset, 32u); offset += 32u;
     decoded.height = 0u;
