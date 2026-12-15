@@ -47,9 +47,12 @@ The approved design direction now includes VFH/VFH/s, VFD, and accepted VShares 
 
 ## Hybrid BFT cryptography status
 
-BFT V1 remains an experimental Ed25519 vote/certificate primitive. A separate
-BTCFBFT2 experimental module now encodes hybrid Ed25519 + ML-DSA-65 votes and
-verifies same-target certificates against a caller-supplied validator set.
+BFT V1 remains an experimental Ed25519 vote/certificate primitive. It now
+supports canonical NIL votes for both PREVOTE and PRECOMMIT: an all-zero block
+ID may form a same-target NIL certificate, but the commit gate never finalizes
+a NIL target. A separate BTCFBFT2 experimental module now encodes hybrid
+Ed25519 + ML-DSA-65 votes and verifies same-target certificates against a
+caller-supplied validator set.
 Both signatures are mandatory in V2, and validator membership binds the
 validator ID to both public keys. The V2 module has codec and certificate tests,
 but it is not a complete BFT state machine and is not activated for any network.
