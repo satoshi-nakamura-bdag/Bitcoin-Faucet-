@@ -78,7 +78,8 @@ bool btcF_pq_ml_dsa_65_sign(
     *signature_size = 0u;
     cursor = private_key_der;
     key = d2i_AutoPrivateKey(NULL, &cursor, (long)private_key_size);
-    if (key == NULL || cursor != private_key_der + private_key_size) goto done;
+    if (key == NULL || cursor != private_key_der + private_key_size ||
+        !EVP_PKEY_is_a(key, BTCF_PQ_ALGORITHM_ML_DSA_65)) goto done;
 
     context = EVP_MD_CTX_new();
     if (context == NULL ||
