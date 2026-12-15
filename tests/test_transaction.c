@@ -67,6 +67,16 @@ int main(void) {
         btcF_transaction bad={1u,&in,1u,outs,2u,0u};
         assert(!btcF_transaction_is_well_formed(&bad));
     }
+    {
+        uint8_t failed_id[32];
+        btcF_transaction invalid={0u,&in,1u,&out,1u,0u};
+        memset(failed_id,0xa5,sizeof(failed_id));
+        assert(!btcF_transaction_id(&invalid,failed_id));
+        {
+            size_t i;
+            for (i=0u;i<sizeof(failed_id);++i) assert(failed_id[i]==0u);
+        }
+    }
     assert(!btcF_transaction_is_well_formed(NULL));
     puts("BTCF transaction tests passed."); return 0;
 }
