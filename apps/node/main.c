@@ -209,7 +209,7 @@ static void handle_peer(
             if (!collected) break;
         } else if (strcmp(command, "headers") == 0) {
             btcF_block_header *headers;
-            size_t header_count = 0u, index;
+            size_t header_count = 0u;
             btcF_block_header tip;
             btcn_getheaders_v2 request;
             uint8_t request_payload[BTCN_P2P_GETHEADERS_V2_SIZE];
