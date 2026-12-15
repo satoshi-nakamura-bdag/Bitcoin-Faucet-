@@ -2,7 +2,7 @@ name: Bitcoin Network Android Wallet APK
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'protocol/btcn-v2-foundation']
     paths:
       - "android/**"
       - "src/wallet.c"
