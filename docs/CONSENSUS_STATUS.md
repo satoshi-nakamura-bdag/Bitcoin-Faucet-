@@ -69,18 +69,27 @@ recomputes transaction IDs and verifies the ordered transaction Merkle root;
 it rejects malformed encodings, truncation, trailing bytes, insufficient
 caller buffers, and envelopes larger than 4 MiB.
 
-This is a transport/codec milestone only. It is not yet connected to the node's
-P2P block download/relay path, a persistent block store, UTXO chainstate
-application, transaction authorization/script execution, reward validation,
-PoNP, or BFT finality. See
-[`BTCN_BLOCK_ENVELOPE_V1.md`](BTCN_BLOCK_ENVELOPE_V1.md).
+The experimental `btcF_utxo_ledger_apply_block` API applies ordinary
+transactions in block order against a deep staged copy of the in-memory
+ledger. It replaces the original state only after every transaction succeeds;
+a late invalid transaction leaves earlier spends and outputs unapplied.
+
+These are library-level codec and state-transition milestones only. They are
+not yet connected to the node's P2P block download/relay path or a persistent
+block store. Transaction authorization/script execution, coinbase and reward
+validation, PoNP, BFT finality, and consensus-aware chainstate integration
+remain unfinished. See
+[`BTCN_BLOCK_ENVELOPE_V1.md`](BTCN_BLOCK_ENVELOPE_V1.md) and
+[`UTXO_LEDGER_V1.md`](UTXO_LEDGER_V1.md).
 
 ## Latest automated validation
 
-Commit `56c55d7d` passed the four-job GCC/Clang Release and
-ASan/UBSan CI matrix and all 37 CTest tests. The direct P2P header-sync
-integration also passed. These are software build/test results, not a security
-audit, public-network deployment, or Mainnet readiness evidence.
+Commit `c44e31af` passed all 38 CTest tests and the four-job GCC/Clang
+Release and ASan/UBSan CI matrix, including the full-block envelope and atomic
+UTXO block-application tests. The direct P2P header-sync integration also
+passed on this validated source revision. These are software build/test
+results, not a security audit, public-network deployment, or Mainnet readiness
+evidence.
 
 The Android APK workflow for this source revision is separate from the C
 protocol validation and must be checked independently. No production release
