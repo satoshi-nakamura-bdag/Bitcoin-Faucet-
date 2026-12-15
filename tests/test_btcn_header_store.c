@@ -2,6 +2,7 @@
 #include "btcn_header_store.h"
 
 #include <assert.h>
+#include <fcntl.h>
 #include <stdio.h>
 #include <string.h>
 #include <unistd.h>
@@ -46,6 +47,16 @@ int main(void)
     assert(tip.height == 2u);
     assert(!btcn_header_store_append(store, &one));
     btcn_header_store_close(store);
+
+    {
+        int fd = open(path, O_WRONLY | O_APPEND);
+        static const uint8_t interrupted_record[7] =
+            {0x42u, 0x54u, 0x43u, 0x4eu, 0x01u, 0x02u, 0x03u};
+        assert(fd >= 0);
+        assert(write(fd, interrupted_record, sizeof(interrupted_record)) ==
+               (ssize_t)sizeof(interrupted_record));
+        assert(close(fd) == 0);
+    }
 
     store = btcn_header_store_open(path, &genesis);
     assert(store != NULL);
