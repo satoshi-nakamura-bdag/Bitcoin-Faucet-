@@ -36,6 +36,20 @@ bool btcF_p2p_version_decode(
 /* Select the highest common version after requiring identical chain and
  * genesis identities. Returns false when the peers are incompatible.
  */
+typedef bool (*btcF_p2p_nonce_seen_callback)(uint64_t nonce, void *context);
+
+/* Validate a remote handshake before marking the peer connected. The callback
+ * must atomically check-and-record the remote nonce for the connection window.
+ */
+bool btcF_p2p_version_validate_peer(
+    const btcF_p2p_version_message *local,
+    const btcF_p2p_version_message *remote,
+    uint64_t now_timestamp,
+    uint64_t maximum_clock_skew_seconds,
+    btcF_p2p_nonce_seen_callback nonce_seen,
+    void *nonce_context,
+    uint32_t *selected_version);
+
 bool btcF_p2p_version_negotiate(
     const btcF_p2p_version_message *local,
     const btcF_p2p_version_message *remote,
