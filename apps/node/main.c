@@ -393,17 +393,44 @@ static int connect_target(const char *target)
     if (getaddrinfo(host, service, &hints, &addresses) != 0) return -1;
 
     for (attempt = 0; attempt < 10 && socket_fd < 0 && running; ++attempt) {
-        for (entry = addresses; entry != NULL; entry = entry->ai_next) {
+        for (entry = addresses; entry != NULL && running; entry = entry->ai_next) {
             int candidate = socket(entry->ai_family, entry->ai_socktype,
                                    entry->ai_protocol);
+            int original_flags, connected = 0;
             if (candidate < 0) continue;
+            original_flags = fcntl(candidate, F_GETFL, 0);
+            if (original_flags < 0 ||
+                fcntl(candidate, F_SETFL, original_flags | O_NONBLOCK) != 0) {
+                (void)close(candidate);
+                continue;
+            }
             if (connect(candidate, entry->ai_addr, entry->ai_addrlen) == 0) {
+                connected = 1;
+            } else if (errno == EINPROGRESS) {
+                struct pollfd wait_socket;
+                int poll_result;
+                int connection_error = 0;
+                socklen_t error_size = sizeof(connection_error);
+                wait_socket.fd = candidate;
+                wait_socket.events = POLLOUT;
+                wait_socket.revents = 0;
+                do {
+                    poll_result = poll(&wait_socket, 1u, 5000);
+                } while (poll_result < 0 && errno == EINTR && running);
+                if (poll_result > 0 &&
+                    getsockopt(candidate, SOL_SOCKET, SO_ERROR,
+                               &connection_error, &error_size) == 0 &&
+                    connection_error == 0)
+                    connected = 1;
+            }
+            if (connected &&
+                fcntl(candidate, F_SETFL, original_flags) == 0) {
                 socket_fd = candidate;
                 break;
             }
             (void)close(candidate);
         }
-        if (socket_fd < 0) (void)sleep(1u);
+        if (socket_fd < 0 && running) (void)sleep(1u);
     }
     freeaddrinfo(addresses);
     return socket_fd;
