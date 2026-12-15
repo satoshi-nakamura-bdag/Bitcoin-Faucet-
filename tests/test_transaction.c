@@ -40,6 +40,9 @@ int main(void) {
             bytes, btcF_transaction_serialized_size(&tx) - 1u,
             decoded_inputs, 1u, decoded_outputs, 1u,
             decoded_scripts, sizeof(decoded_scripts), &decoded));
+        assert(decoded.version == 0u && decoded.inputs == NULL &&
+               decoded.outputs == NULL && decoded.input_count == 0u &&
+               decoded.output_count == 0u);
         {
             uint8_t noncanonical[128];
             memcpy(noncanonical, bytes, 63u);
