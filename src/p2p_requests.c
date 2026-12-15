@@ -6,6 +6,8 @@
 typedef struct {
     uint8_t peer_id[BTCF_P2P_REQUEST_PEER_ID_SIZE];
     btcF_p2p_inventory_item item;
+    uint64_t deadline_tick;
+    bool has_deadline;
     bool active;
 } request_entry;
 
@@ -31,7 +33,7 @@ static bool same_item(const btcF_p2p_inventory_item *a,
 static bool zero_peer(const uint8_t peer_id[BTCF_P2P_REQUEST_PEER_ID_SIZE])
 {
     static const uint8_t zero[BTCF_P2P_REQUEST_PEER_ID_SIZE] = {0};
-    return memcmp(peer_id, zero, sizeof(zero)) == 0;
+    return peer_id != NULL && memcmp(peer_id, zero, sizeof(zero)) == 0;
 }
 
 btcF_p2p_request_tracker *btcF_p2p_request_tracker_create(size_t capacity)
@@ -62,10 +64,11 @@ void btcF_p2p_request_tracker_destroy(btcF_p2p_request_tracker *tracker)
     free(tracker);
 }
 
-bool btcF_p2p_request_track(
+static bool track_internal(
     btcF_p2p_request_tracker *tracker,
     const uint8_t peer_id[BTCF_P2P_REQUEST_PEER_ID_SIZE],
-    const btcF_p2p_inventory_item *item)
+    const btcF_p2p_inventory_item *item,
+    bool has_deadline, uint64_t deadline_tick)
 {
     size_t i, free_index = SIZE_MAX;
     if (tracker == NULL || peer_id == NULL || zero_peer(peer_id) ||
@@ -84,9 +87,27 @@ bool btcF_p2p_request_track(
     memcpy(tracker->entries[free_index].peer_id, peer_id,
            BTCF_P2P_REQUEST_PEER_ID_SIZE);
     tracker->entries[free_index].item = *item;
+    tracker->entries[free_index].deadline_tick = deadline_tick;
+    tracker->entries[free_index].has_deadline = has_deadline;
     tracker->entries[free_index].active = true;
     ++tracker->count;
     return true;
+}
+
+bool btcF_p2p_request_track(
+    btcF_p2p_request_tracker *tracker,
+    const uint8_t peer_id[BTCF_P2P_REQUEST_PEER_ID_SIZE],
+    const btcF_p2p_inventory_item *item)
+{
+    return track_internal(tracker, peer_id, item, false, 0u);
+}
+
+bool btcF_p2p_request_track_until(
+    btcF_p2p_request_tracker *tracker,
+    const uint8_t peer_id[BTCF_P2P_REQUEST_PEER_ID_SIZE],
+    const btcF_p2p_inventory_item *item, uint64_t deadline_tick)
+{
+    return track_internal(tracker, peer_id, item, true, deadline_tick);
 }
 
 bool btcF_p2p_request_complete(
@@ -109,6 +130,23 @@ bool btcF_p2p_request_complete(
         }
     }
     return false;
+}
+
+size_t btcF_p2p_request_expire(
+    btcF_p2p_request_tracker *tracker, uint64_t now_tick)
+{
+    size_t i, removed = 0u;
+    if (tracker == NULL) return 0u;
+    for (i = 0u; i < tracker->capacity; ++i) {
+        request_entry *entry = &tracker->entries[i];
+        if (entry->active && entry->has_deadline &&
+            now_tick >= entry->deadline_tick) {
+            memset(entry, 0, sizeof(*entry));
+            ++removed;
+        }
+    }
+    tracker->count -= removed;
+    return removed;
 }
 
 size_t btcF_p2p_request_remove_peer(
