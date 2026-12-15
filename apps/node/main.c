@@ -174,7 +174,7 @@ static void handle_peer(
     bool socket_registered = false;
     btcF_p2p_version_message session_local = *local;
 
-    if (!register_peer_socket(peer_fd)) {
+    if (!running || !register_peer_socket(peer_fd)) {
         (void)close(peer_fd);
         return;
     }
@@ -574,6 +574,10 @@ static void *reconnect_peer_worker(void *opaque)
     if (args == NULL) return NULL;
     while (running) {
         int peer_fd = connect_target(args->target);
+        if (!running) {
+            if (peer_fd >= 0) (void)close(peer_fd);
+            break;
+        }
         if (peer_fd < 0) {
             unsigned int delay;
             for (delay = 0u; delay < 5u && running; ++delay) (void)sleep(1u);
