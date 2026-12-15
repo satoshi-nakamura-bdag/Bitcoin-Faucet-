@@ -20,6 +20,7 @@ Bitcoin Faucet is an independent blockchain project exploring **Proof of Faucet 
 - [Wallet WIF and key-management specification](docs/WALLET_PRIVATE_KEY_FORMAT_V1.md)
 - [UTXO ledger engineering status](docs/UTXO_LEDGER_V1.md)
 - [P2P frame protocol](docs/P2P_FRAME_V1.md)
+- [Proprietary licensing and official-app security policy](docs/PROPRIETARY_LICENSE_AND_OFFICIAL_APP_SECURITY.md)
 
 ## Project goals
 
@@ -73,8 +74,7 @@ Do not use this software to hold funds or expose private keys. Never share a rec
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
-
+BTCF source code and project assets are proprietary, subject to the license-history notice in [LICENSE](LICENSE). Earlier MIT grants are not retroactively revoked. Viewing a public repository does not itself grant a new reuse license. See [the licensing and official-app security policy](docs/PROPRIETARY_LICENSE_AND_OFFICIAL_APP_SECURITY.md).
 
 ## Virtual PoF participation units
 
