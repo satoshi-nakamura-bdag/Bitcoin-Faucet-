@@ -122,7 +122,7 @@ bool btcF_p2p_frame_decode(const uint8_t network_magic[4],
     bool padding_seen = false;
     if (payload != NULL) *payload = NULL;
     if (payload_size != NULL) *payload_size = 0u;
-    if (command != NULL) command[0] = '\\0';
+    if (command != NULL) command[0] = '\0';
     if (network_magic == NULL || frame == NULL || command == NULL ||
         payload == NULL || payload_size == NULL ||
         frame_size < BTCF_P2P_HEADER_SIZE ||
@@ -207,7 +207,7 @@ bool btcF_p2p_receive_frame_fd(
     size_t frame_size;
     if (payload != NULL) *payload = NULL;
     if (payload_size != NULL) *payload_size = 0u;
-    if (command != NULL) command[0] = '\\0';
+    if (command != NULL) command[0] = '\0';
     if (socket_fd < 0 || network_magic == NULL || frame_buffer == NULL ||
         command == NULL || payload == NULL || payload_size == NULL ||
         frame_buffer_size < BTCF_P2P_HEADER_SIZE) return false;
