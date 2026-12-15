@@ -31,6 +31,23 @@ openssl req -x509 -newkey rsa:2048 -nodes -keyout "$WORK_DIR/node.key" \
     --rpc-listen "$RPC_PORT" --tls-cert "$WORK_DIR/node.crt" \
     --tls-key "$WORK_DIR/node.key" >"$WORK_DIR/source.log" 2>&1 &
 PID_SOURCE=$!
+
+attempt=0
+while [ "$attempt" -lt 15 ]; do
+    if curl --insecure --silent --show-error \
+        "https://127.0.0.1:$RPC_PORT/health" >"$WORK_DIR/source-health.json" 2>/dev/null &&
+       grep -q '"status":"ok"' "$WORK_DIR/source-health.json"; then
+        break
+    fi
+    attempt=$((attempt + 1))
+    sleep 1
+done
+if [ "$attempt" -ge 15 ]; then
+    cat "$WORK_DIR/source.log"
+    echo "BTCN source node did not become ready." >&2
+    exit 1
+fi
+
 "$NODE_BIN" --listen "$SYNC_PORT" --headers-file "$WORK_DIR/sync.headers" \
     --connect "127.0.0.1:$SOURCE_PORT" >"$WORK_DIR/sync.log" 2>&1 &
 PID_SYNC=$!
