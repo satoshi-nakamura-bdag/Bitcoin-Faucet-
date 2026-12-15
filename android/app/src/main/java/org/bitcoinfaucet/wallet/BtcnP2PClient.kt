@@ -90,6 +90,12 @@ internal object BtcnP2PClient {
                             require(frame.second.size == 8 && pendingPing != null && getU64(frame.second, 0) == pendingPing) { "Unexpected pong response." }
                             pendingPing = null
                         }
+                        "getheaders" -> {
+                            require(frame.second.size == 12) { "Invalid getheaders payload." }
+                            val requestedHeaders = getU32(frame.second, 8)
+                            require(requestedHeaders in 1L..2000L) { "getheaders limit is outside protocol bounds." }
+                            // Wallet and miner are lightweight clients; they do not advertise header-serving service.
+                        }
                         else -> throw IllegalStateException("Unsupported peer command: ${frame.first}")
                     }
                 }
