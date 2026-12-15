@@ -28,9 +28,19 @@ int main(void)
     assert(!btcF_device_effective_weight(UINT64_C(100), UINT32_C(10000),
                                          NULL));
 
+    /* Preserve the exact maximum at 1x without overflowing. */
+    assert(btcF_device_effective_weight(
+        UINT64_MAX, BTCF_DEVICE_MULTIPLIER_BASE_BPS, &weight));
+    assert(weight == UINT64_MAX);
+
     /* Reject arithmetic overflow instead of wrapping the result. */
+    weight = UINT64_C(77);
     assert(!btcF_device_effective_weight(UINT64_MAX, UINT32_C(10001),
                                          &weight));
+    assert(weight == UINT64_C(77));
+    assert(!btcF_device_effective_weight(UINT64_MAX, UINT32_C(19999),
+                                         &weight));
+    assert(weight == UINT64_C(77));
 
     puts("BTCF device weight tests passed.");
     return 0;
