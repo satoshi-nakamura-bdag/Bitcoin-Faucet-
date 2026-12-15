@@ -1,6 +1,6 @@
 # V-SHA256 Virtual Participation Engine V1
 
-**Status:** Concept specification only; not implemented and not consensus-active.  
+**Status:** Specification only; implementation and consensus activation are pending.  
 **Project:** Bitcoin Network (BTC)  
 **Parent architecture:** Proof of Network Participation (PoNP)
 
