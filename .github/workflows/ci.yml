@@ -51,7 +51,7 @@ jobs:
             -DCMAKE_EXE_LINKER_FLAGS="${{ matrix.linker_flags }}"
       - name: Build
         working-directory: source
-        run: cmake --build build --parallel 2
+        run: cmake --build build --parallel 3
       - name: Test
         working-directory: source
         env:
