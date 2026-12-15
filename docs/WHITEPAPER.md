@@ -19,7 +19,7 @@ This document establishes the project's purpose, asset parameters, design princi
 
 Many blockchain reward systems depend on specialized mining hardware, delegated capital, or centralized distribution services. Bitcoin Network explores another direction: a network in which eligible participation can be recognized and rewarded according to transparent protocol rules.
 
-The name "Faucet" describes the intended distribution experience; it does not mean that a website operator or mobile application has unilateral authority to create currency. BTC issuance must be constrained by the blockchain's own deterministic rules. A participant's phone may interact with the network, but it cannot decide that a reward is valid simply by asserting that work was performed.
+The participation interface is a distribution and onboarding mechanism; it does not give a website operator or mobile application unilateral authority to create currency. BTC issuance must be constrained by the blockchain's own deterministic rules. A participant's phone may interact with the network, but it cannot decide that a reward is valid simply by asserting that work was performed.
 
 Bitcoin Network is a new, independent network and native asset. It is not the original Bitcoin network, is not an official continuation or relaunch authorized by Satoshi Nakamoto, and is not affiliated with Bitcoin Core or Bitcoin Knots. The ticker BTC is already widely associated with the original Bitcoin; using it may cause market, wallet, exchange, and user confusion and requires careful legal and ecosystem review.
 
@@ -104,7 +104,7 @@ Under a simplified illustration in which each epoch lasts exactly 120 days, the 
 - Initial-epoch rewards: 34,560 × 50 = 1,728,000 BTC.
 - The infinite geometric sum across successive halvings: 1,728,000 × 2 = 3,456,000 BTC.
 
-This is substantially below the 18,900,000 BTC faucet allocation. Therefore, the current block-reward concept does not distribute the full faucet allocation under these assumptions. The difference is not permission to mint additional coins. The project must explicitly decide whether the allocation is a maximum budget that may remain partly unissued, or whether a different, fully specified distribution mechanism is intended.
+This is substantially below the 18,900,000 BTC network participation allocation. Therefore, the current block-reward concept does not distribute the full network participation allocation under these assumptions. The difference is not permission to mint additional coins. The project must explicitly decide whether the allocation is a maximum budget that may remain partly unissued, or whether a different, fully specified distribution mechanism is intended.
 
 The exact calendar meaning of "four months," reward activation, integer rounding, the smallest payable unit, and the final issuance boundary must also be specified. The 21 million maximum remains a cap, not a promise that all 21 million BTC will enter circulation.
 
@@ -148,7 +148,7 @@ Network nodes must validate the claim and record any reward under consensus rule
 
 ## 6. Free and paid participation
 
-The project intends to preserve a free participation route. It also explores optional paid virtual-device entitlements, with BTC and USDT identified as intended payment methods.
+The project intends to preserve a free participation route. It also explores optional paid virtual-device entitlements, with external payment assets identified as possible methods; payment support and asset denominations remain unresolved.
 
 A paid entitlement may eventually increase a participant's bounded relative weight in a reward-share formula. This concept remains subject to final specification and approval. No final tier schedule, price list, multiplier, entitlement duration, payment network, or reward formula is established by this draft.
 
@@ -229,7 +229,7 @@ The protocol specification must state which attacks are in scope, the assumption
 
 ### 12.1 Beyond a distribution mechanism
 
-Bitcoin Network is intended to become a decentralized digital economy, not merely a faucet that distributes a coin. BTC is designed as the native asset for payments, service purchases, and protocol-defined fees across the ecosystem. The Faucet is a mechanism for distributing BTC under PoNP rules and introducing participants to the network; it is not the project's end goal.
+Bitcoin Network is intended to become a decentralized digital economy, not merely a distribution application. BTC is designed as the native asset for payments, service purchases, and protocol-defined fees across the ecosystem. PoNP is a mechanism for distributing participation opportunities and introducing users to the network; it is not the project's end goal.
 
 The project's intended utility must come from useful services and real economic activity. A defined supply cap or a marketplace does not guarantee a market price, liquidity, demand, or appreciation. The project makes no promise of profit or fixed returns.
 
@@ -276,7 +276,7 @@ The AI Marketplace and broader decentralized digital economy are approved projec
 
 Bitcoin Network proposes an independent Bitcoin-inspired blockchain centered on accessible participation through PoNP, lightweight virtual participation accounting, and BFT finality. Its fixed maximum supply, mobile-first direction, free participation principle, optional paid-entitlement concept, and post-quantum design objective establish the project's intended identity.
 
-The central research and engineering task remains the definition of a secure, decentralized, deterministic PoNP protocol. Until that work is complete and implemented, BTC is a project under development—not an operational blockchain, a live faucet, or a Mainnet currency.
+The central research and engineering task remains the definition of a secure, decentralized, deterministic PoNP protocol. Until that work is complete and implemented, BTC is a project under development—not an operational blockchain or a Mainnet currency.
 
 ---
 
@@ -296,7 +296,7 @@ The central research and engineering task remains the definition of a secure, de
 | PoNP architecture: verifiable eligibility, random proposer selection, BFT finality | **APPROVED ARCHITECTURE; parameters unresolved** |
 | Free participation | **DECIDED as product principle** |
 | Paid participation | **PROPOSED direction; exact tiers and effects unresolved** |
-| BTC and USDT payment options | **INTENDED; operational details unresolved** |
+| External payment asset options | **UNRESOLVED; operational details and denominations require approval** |
 | Decentralized digital economy as project mission | **DECIDED; implementation planned** |
 | BTC AI Marketplace | **DECIDED project direction; not implemented** |
 | Off-chain AI execution with verifiable payment/settlement | **DESIGN DIRECTION; detailed protocol unresolved** |
