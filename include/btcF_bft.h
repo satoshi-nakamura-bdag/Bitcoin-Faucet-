@@ -42,6 +42,19 @@ bool btcF_bft_vote_sign(
 
 bool btcF_bft_vote_verify(const btcF_bft_vote *vote);
 
+/* Canonical fixed-width 209-byte vote wire encoding. Decode verifies the
+ * signature and clears the output structure on failure.
+ */
+bool btcF_bft_vote_encode(
+    const btcF_bft_vote *vote,
+    uint8_t *output,
+    size_t output_size);
+
+bool btcF_bft_vote_decode(
+    const uint8_t *input,
+    size_t input_size,
+    btcF_bft_vote *vote);
+
 /* Verifies a same-target certificate against an explicitly supplied validator
  * set and quorum. Quorum policy and validator-set governance remain protocol
  * parameters and are not selected by this primitive.
