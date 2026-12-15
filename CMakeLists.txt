@@ -6,6 +6,7 @@ set(CMAKE_C_STANDARD_REQUIRED ON)
 set(CMAKE_C_EXTENSIONS OFF)
 
 find_package(OpenSSL REQUIRED COMPONENTS Crypto)
+find_package(Threads REQUIRED)
 
 add_library(btcF_core
     src/supply.c
@@ -263,7 +264,7 @@ add_test(NAME btcn_v2_participation_event_commitment COMMAND btcn_participation_
 
 
 add_executable(btcn_node apps/node/main.c)
-target_link_libraries(btcn_node PRIVATE btcF_core)
+target_link_libraries(btcn_node PRIVATE btcF_core Threads::Threads)
 if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
     target_compile_options(btcn_node PRIVATE -Wall -Wextra -Wpedantic -Werror)
 endif()
