@@ -79,7 +79,8 @@ bool btcF_bft_hybrid_vote_verify(const btcF_bft_hybrid_vote *v) {
 
 bool btcF_bft_hybrid_vote_encode(const btcF_bft_hybrid_vote *v,uint8_t *out,size_t cap,size_t *out_size) {
     size_t total,o=0u;
-    if(out_size==NULL)return false;*out_size=0u;
+    if (out_size == NULL) return false;
+    *out_size = 0u;
     if(out==NULL||!btcF_bft_hybrid_vote_verify(v)||v->ml_dsa_signature_size>UINT32_MAX)return false;
     total=BTCF_BFT_HYBRID_VOTE_FIXED_SIZE+v->ml_dsa_public_key_der_size+v->ml_dsa_signature_size;
     if(total>cap||total>BTCF_BFT_HYBRID_MAX_VOTE_SIZE)return false;
@@ -90,12 +91,16 @@ bool btcF_bft_hybrid_vote_encode(const btcF_bft_hybrid_vote *v,uint8_t *out,size
     memcpy(out+o,v->ml_dsa_public_key_der,v->ml_dsa_public_key_der_size);o+=v->ml_dsa_public_key_der_size;
     memcpy(out+o,v->ed25519_signature,64u);o+=64u;w32(out+o,(uint32_t)v->ml_dsa_signature_size);o+=4u;
     memcpy(out+o,v->ml_dsa_signature,v->ml_dsa_signature_size);o+=v->ml_dsa_signature_size;
-    if(o!=total)return false;*out_size=total;return true;
+    if (o != total) return false;
+    *out_size = total;
+    return true;
 }
 
 bool btcF_bft_hybrid_vote_decode(const uint8_t *in,size_t n,btcF_bft_hybrid_vote *v) {
     btcF_bft_hybrid_vote d;size_t o=0u,pk_n,sig_n;
-    if(v==NULL)return false;memset(v,0,sizeof(*v));memset(&d,0,sizeof(d));
+    if (v == NULL) return false;
+    memset(v, 0, sizeof(*v));
+    memset(&d, 0, sizeof(d));
     if(in==NULL||n<BTCF_BFT_HYBRID_VOTE_FIXED_SIZE||n>BTCF_BFT_HYBRID_MAX_VOTE_SIZE||memcmp(in,magic,8u)!=0)return false;
     o=8u;if(r16(in+o)!=2u)return false;o+=2u;d.step=in[o++];if(in[o++]!=0u)return false;
     memcpy(d.chain_id,in+o,32u);o+=32u;d.height=r64(in+o);o+=8u;d.round=r64(in+o);o+=8u;
@@ -107,7 +112,9 @@ bool btcF_bft_hybrid_vote_decode(const uint8_t *in,size_t n,btcF_bft_hybrid_vote
     memcpy(d.ed25519_signature,in+o,64u);o+=64u;sig_n=r32(in+o);o+=4u;
     if(sig_n==0u||sig_n>BTCF_BFT_HYBRID_MAX_SIGNATURE||sig_n!=n-o)return false;
     d.ml_dsa_signature=in+o;d.ml_dsa_signature_size=sig_n;
-    if(!btcF_bft_hybrid_vote_verify(&d))return false;*v=d;return true;
+    if (!btcF_bft_hybrid_vote_verify(&d)) return false;
+    *v = d;
+    return true;
 }
 
 bool btcF_bft_hybrid_certificate_verify(const btcF_bft_hybrid_vote *votes,size_t vote_n,
