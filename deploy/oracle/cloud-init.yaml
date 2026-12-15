@@ -23,7 +23,7 @@ write_files:
       #!/bin/bash
       set -euo pipefail
       REPO_URL="https://github.com/satoshi-nakamura-bdag/Bitcoin-Network.git"
-      SOURCE_COMMIT="d60f16c55a9972b51523bc0086ea76a3251ce2616b2d359c708e77bcfd545ee6"
+      SOURCE_COMMIT="23a145b92dd066cd0952a03f4cd803fce842e7f6a4282cfb5166ef809d8c3106"
       SOURCE_DIR="/opt/Bitcoin-Network"
       if [ ! -d "$SOURCE_DIR/.git" ]; then
         git clone --no-checkout "$REPO_URL" "$SOURCE_DIR"
