@@ -1,6 +1,7 @@
 #include "btcF_post_quantum.h"
 
 #include <limits.h>
+#include <openssl/crypto.h>
 #include <openssl/evp.h>
 #include <openssl/x509.h>
 
