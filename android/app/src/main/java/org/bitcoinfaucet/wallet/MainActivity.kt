@@ -127,36 +127,52 @@ class MainActivity : Activity() {
 
 
     private fun showMiningDevices() {
-        base("Mining Devices", "Bitcoin Network participation hardware")
+        base("Mining Center", "Virtual participation devices for Bitcoin Network")
         val body = addScrollContent()
-        body.addView(text("PARTICIPATION ENGINE", 13f))
-        body.addView(text("V-SHA256 — Not connected", 25f))
-        body.addView(text("V-SHA256 is a virtual participation scheduler, not SHA-256 proof-of-work. This screen does not generate hashes or rewards.", 14f))
-        body.addView(text("AVAILABLE DEVICE PROFILES", 13f))
+        body.addView(text("V-SHA256 PARTICIPATION ENGINE", 13f))
+        body.addView(text("Ready for device selection", 24f))
+        body.addView(text("Device power is virtual PoNP participation weight (VFH/s), not measured SHA-256 hashrate. Live eligibility and rewards require network verification.", 14f))
+
+        body.addView(text("FREE DEVICE", 18f))
+        val free = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(18, 18, 18, 18)
+            setBackgroundColor(0xFFE8F5E9.toInt())
+        }
+        free.addView(text("BTCN STARTER", 22f))
+        free.addView(text("FREE • One attributed block at most per rolling 24 hours per account", 14f))
+        free.addView(text("Daily limit is a protocol rule and is not yet enforced by this development build.", 13f))
+        free.addView(button("ACTIVATE FREE DEVICE") {
+            showMessage("Free device selected. The 24-hour limit will only be active after consensus-side account verification is implemented. No block or reward is guaranteed.")
+        })
+        body.addView(free)
+
+        body.addView(text("PREMIUM DEVICE CATALOGUE", 18f))
+        body.addView(text("Illustrative device classes. Prices, exact virtual power, duration and payment checkout are not yet approved; purchases are disabled.", 13f))
         val devices = listOf(
-            Triple("BTCN Mobile Unit", "Phone participation client", "APP CLIENT"),
-            Triple("BTCN Network Appliance", "ASIC-style dedicated network device profile", "DEVICE PROFILE"),
-            Triple("BTCN Validator Station", "Independent BFT validator node profile", "NODE PROFILE")
+            Triple("BTCN ASIC S1", "Entry virtual device • 1.0x illustrative weight", "ENTRY"),
+            Triple("BTCN ASIC S3", "Advanced virtual device • 1.5x illustrative weight", "ADVANCED"),
+            Triple("BTCN ASIC S5", "Professional virtual device • 2.0x illustrative weight", "PRO"),
+            Triple("BTCN ASIC X", "Enterprise device profile • configuration pending", "ENTERPRISE")
         )
         devices.forEach { device ->
             val panel = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
-                setPadding(16, 16, 16, 16)
+                setPadding(18, 16, 18, 16)
                 setBackgroundColor(0xFFECEFF1.toInt())
             }
-            panel.addView(text(device.first, 19f))
+            panel.addView(text(device.first, 20f))
             panel.addView(text(device.second, 14f))
-            panel.addView(text(device.third + "  •  NOT CONNECTED", 12f))
-            panel.addView(button("SELECT DEVICE") {
-                showMessage(device.first + " selected. No participation engine or node is connected yet.")
+            panel.addView(text(device.third + "  •  PURCHASE DISABLED", 12f))
+            panel.addView(button("VIEW DEVICE") {
+                showMessage(device.first + "\nVirtual participation profile only. Final VFH/s, price, entitlement duration and reward formula require protocol approval. No guaranteed blocks or rewards.")
             })
-            body.addView(panel, LinearLayout.LayoutParams(-1, -2).apply {
-                bottomMargin = 16
-            })
+            body.addView(panel, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 14 })
         }
-        body.addView(text("LIVE METRICS", 13f))
-        body.addView(text("Accepted shares: —\nVirtual rate: —\nRewards: —\nNetwork peers: 0", 16f))
-        body.addView(text("Live mining and rewards remain disabled until the V-SHA256 rules, verified participation backend, P2P node, and consensus integration are implemented and tested.", 14f))
+
+        body.addView(text("PARTICIPATION MONITOR", 18f))
+        body.addView(text("Network connection: OFFLINE\nAccepted VShares: Not available\nVerified virtual power: Not available\nBlocks attributed today: Not available\nNext free-device eligibility: Requires network verification", 14f))
+        body.addView(text("This screen is a user-interface prototype. It does not run mining, submit claims, create blocks, process payments, or credit BTC.", 13f))
         body.addView(button("BACK TO WALLET") { showDashboard() })
     }
 
