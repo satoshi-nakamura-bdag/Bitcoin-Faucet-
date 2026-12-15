@@ -207,5 +207,12 @@ int main(void)
     }
 
     puts("BTCF P2P frame and stream tests passed.");
+        {
+        size_t written = 999u;
+        assert(!btcF_p2p_frame_encode(magic, "bad-command!", NULL, 0u,
+                                      frame, sizeof(frame), &written));
+        assert(written == 0u);
+    }
+
     return 0;
 }
