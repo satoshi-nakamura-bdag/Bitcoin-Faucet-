@@ -4,7 +4,8 @@ Status: experimental development milestone; not a complete node or network relea
 
 ## Included in this milestone
 
-- A btcn_node executable with an explicit TCP listen port.
+- A btcn_node executable with an explicit TCP listen port and outbound peer options.
+- Concurrent inbound and outbound peer sessions, each handled in its own detached worker thread.
 - Explicit network magic, chain ID, and genesis hash arguments. No Mainnet or Testnet identity is silently selected.
 - BTCN P2P version handshake using the existing V1 frame and handshake primitives.
 - Exact chain/genesis identity and protocol-version negotiation.
@@ -20,12 +21,12 @@ Status: experimental development milestone; not a complete node or network relea
 
 ## Run
 
-    ./build/btcn_node --listen 19444 --network-magic 4254434e --chain-id <64-hex-character-chain-id> --genesis-hash <64-hex-character-genesis-hash>
+    ./build/btcn_node --listen 19444 --network-magic 4254434e --chain-id <64-hex-character-chain-id> --genesis-hash <64-hex-character-genesis-hash> --connect 127.0.0.1:19445
 
 The example port and magic are local development examples only. Chain ID and genesis hash must be identical across peers and must be supplied explicitly. Do not use this executable with real funds or expose it as a public Mainnet node.
 
 ## Current limitations
 
-This milestone is only a TCP transport bootstrap. It is single-connection-at-a-time and accepts inbound peers only. It does not yet dial outbound peers, discover peers, serve or synchronize headers/blocks/transactions, maintain a mempool, validate blocks against a persistent chainstate, or connect BFT certificates to block commits. The nonce cache is process-local and is not a durable authenticated peer-identity system.
+This milestone is only a TCP transport bootstrap. It supports concurrent inbound sessions and outbound connection attempts to explicitly configured peers. It does not yet dial outbound peers, discover peers, serve or synchronize headers/blocks/transactions, maintain a mempool, validate blocks against a persistent chainstate, or connect BFT certificates to block commits. The nonce cache is process-local and is not a durable authenticated peer-identity system.
 
 No BFT consensus, PoNP/VFH/VFD/VShare reward logic, wallet RPC, Miner participation RPC, Testnet deployment, or Mainnet activation is claimed by this milestone. Those require subsequent protocol implementations and adversarial multi-node tests.
