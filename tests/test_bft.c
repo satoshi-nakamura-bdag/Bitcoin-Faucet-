@@ -14,7 +14,9 @@ int main(void)
     uint8_t seeds[3][32], chain[32], block[32];
     btcF_bft_vote votes[3];
     btcF_bft_validator validators[3];
-    size_t i;\n    uint8_t wire[BTCF_BFT_VOTE_V1_SIZE];\n    btcF_bft_vote decoded;
+    size_t i;
+    uint8_t wire[BTCF_BFT_VOTE_V1_SIZE];
+    btcF_bft_vote decoded;
     memset(chain, 0x41, sizeof(chain));
     memset(block, 0x52, sizeof(block));
     memset(seeds, 0, sizeof(seeds));
