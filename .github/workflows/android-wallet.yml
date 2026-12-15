@@ -1,4 +1,4 @@
-name: Android Wallet APK
+name: Bitcoin Network Android Wallet APK
 
 on:
   push:
@@ -17,7 +17,7 @@ permissions:
 
 jobs:
   build-arm64-apk:
-    name: Build Android arm64 wallet APK
+    name: Build Bitcoin Network Android arm64 wallet APK
     runs-on: ubuntu-latest
     steps:
       - name: Download source
@@ -75,7 +75,7 @@ jobs:
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
-          name: BTCF-Android-Wallet-arm64-debug
+          name: BTC-Android-Wallet-arm64-debug
           path: source/android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30
