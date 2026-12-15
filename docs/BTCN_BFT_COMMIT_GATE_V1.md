@@ -19,7 +19,7 @@ On success, the in-memory committed tip advances atomically. Rejected certificat
 
 - Validator-set admission, rotation, and governance are external and not implemented.
 - The gate verifies certificates; it does not run proposer scheduling, collect prevotes, manage rounds, or broadcast votes.
-- The tip is in memory only. Durable checkpoint storage and crash recovery remain to be implemented.
+- The committed tip now has an atomic, checksummed local snapshot bound to the configured chain ID, genesis hash, and ordered validator-set fingerprint. Recovery rejects checksum corruption and mismatched chain identity. The snapshot is local state recovery, not a substitute for replaying/verifying the full block history or an authenticated remote checkpoint.
 - The gate is not yet wired into a complete node block-import pipeline or P2P block synchronization.
 - The legacy V1 BFT vote encoding and cryptographic domain are unchanged.
 - The gate does not activate PoNP participation weight or rewards.
