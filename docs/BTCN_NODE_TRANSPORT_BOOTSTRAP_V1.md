@@ -1,18 +1,28 @@
 # BTCN Node Transport Bootstrap V1
 
-Status: experimental development milestone; not a complete node or network release.
+Status: experimental Testnet V1 transport milestone. This is not a complete node, public Testnet, or Mainnet release.
 
-## Included in this milestone
+## Included
 
-- A btcn_node executable with an explicit TCP listen port and outbound peer options.
-- Concurrent inbound and outbound peer sessions, each handled in its own detached worker thread.
-- Explicit network magic, chain ID, and genesis hash arguments. No Mainnet or Testnet identity is silently selected.
-- BTCN P2P version handshake using the existing V1 frame and handshake primitives.
-- Exact chain/genesis identity and protocol-version negotiation.
-- A bounded in-memory remote-nonce replay cache.
-- An optional TLS 1.2+ HTTPS health endpoint at GET /health for operator diagnostics only; Android Wallet and Miner do not use it.
-- verack exchange and ping/pong response handling.
-- Socket read/write timeouts and SIGINT/SIGTERM handling that interrupts the blocking P2P accept loop.
+- `btcn_node` accepts inbound TCP peers and can dial explicitly configured outbound peers.
+- Each peer session is handled by a worker thread.
+- The node uses the repository's compiled Testnet V1 identity from `btcn_testnet_v1.h`; operators do not supply network magic, chain ID, or genesis hash as command-line overrides.
+- P2P version handshake checks network magic, negotiated protocol version, chain ID, genesis hash, timestamp skew, and a bounded process-local nonce replay cache.
+- A `verack` exchange completes the transport handshake.
+- Established sessions answer `ping` with a matching `pong`; other unsupported message types terminate the session.
+- Optional TLS 1.2+ HTTPS `GET /health` is an operator diagnostic endpoint only.
+
+## Testnet V1 identity
+
+The identity is defined in the source-controlled Testnet V1 identity header and must remain byte-for-byte consistent across compatible nodes and clients. The current documented values are:
+
+- Network magic: `42544354`
+- P2P port: `19444`
+- Protocol version: `2`
+- Genesis hash: `b56ba9ee09f2f05318b822d75ac4650ac6e11bfbf583242bccc4e6a0accbcebb`
+- Chain ID: `50ab5b32f3d1cdb39f02cb88dd2514f532e0803ef4a524ca22f1df37ea2a4ea9`
+
+Do not copy these Testnet values into a Mainnet configuration. A separate reviewed Mainnet identity and genesis definition are required before Mainnet work can begin.
 
 ## Build
 
@@ -22,12 +32,35 @@ Status: experimental development milestone; not a complete node or network relea
 
 ## Run
 
-    ./build/btcn_node --listen 19444 --network-magic 4254434e --chain-id <64-hex-character-chain-id> --genesis-hash <64-hex-character-genesis-hash> --connect 127.0.0.1:19445 --rpc-listen 18432 --tls-cert node.crt --tls-key node.key
+Start a Testnet V1 node with the compiled identity:
 
-The optional HTTPS endpoint serves GET /health for operator diagnostics only. It reports process availability; it is not part of peer discovery, app connectivity, synchronization, finality, balance, or participation. The Android Wallet and Miner now include direct TCP clients that use the V1 frame format, exchange version messages, verify network magic, chain ID, genesis hash, timestamp and nonce, complete verack, and answer ping/pong keepalives. The apps require the operator to supply the exact peer address and network identity; no centralized HTTPS server is used. The example ports and magic are local development examples only. Chain ID and genesis hash must be identical across peers and must be supplied explicitly. Do not use this executable with real funds or expose it as a public Mainnet node.
+    ./build/btcn_node --listen 19444
 
-## Current limitations
+Connect it to a known, independently operated Testnet V1 peer:
 
-This milestone is only a TCP transport bootstrap. It supports concurrent inbound sessions and outbound connection attempts to explicitly configured peers. It does dial explicitly configured outbound peers and accepts inbound peers. It does not yet discover peers, serve or synchronize headers/blocks/transactions, maintain a mempool, validate blocks against a persistent chainstate, or connect the BFT commit gate to a complete block-import pipeline. The nonce cache is process-local and is not a durable authenticated peer-identity system.
+    ./build/btcn_node --listen 19445 --connect <peer-host>:19444
 
-The Android client handshake does not yet implement peer discovery, multi-peer management, headers/blocks/transactions synchronization, BFT consensus, PoNP/VFH/VFD/VShare reward logic, wallet RPC, or Miner participation RPC. A successful handshake confirms only that a peer speaks the compatible protocol and presents the configured chain/genesis identifiers; it does not authenticate a real-world operator or prove that the peer's chain history is valid. No public Testnet deployment or Mainnet activation is claimed by this milestone. Those require subsequent protocol implementations and adversarial multi-node tests.
+Optional HTTPS diagnostics require a certificate and matching private key:
+
+    ./build/btcn_node --listen 19444 --rpc-listen 18432 --tls-cert node.crt --tls-key node.key
+
+The health endpoint reports process availability only. It is not a peer-discovery service, wallet RPC, balance source, transaction service, synchronization API, consensus endpoint, or participation API. Do not expose a node as a public peer unless its operator has reviewed its network exposure and runtime configuration.
+
+## What the current CI proves
+
+The three-node transport smoke test starts three local node processes, checks that their TCP version/verack handshakes converge, and checks the optional HTTPS health response. The C CI matrix also compiles the code and runs the repository's CTest suite, including codec, persistence, and protocol invariant tests.
+
+A passing transport smoke test proves local transport interoperability only. It does not prove chain synchronization, block or transaction relay, consensus safety/liveness, reward correctness, or public internet reachability.
+
+## Current limitations and required next work
+
+- No peer discovery is wired into the node. Outbound connections still require an explicitly configured peer. No public seed peers are published or assumed.
+- The peer-discovery V1 address codec is a bounded serialization primitive; it is not yet a live `getaddr`/`addr` exchange, peer database, gossip system, or automatic dialer.
+- The `getheaders` V2 codec and persistent append-only header store are groundwork only. The node does not yet serve or request headers over P2P, validate header consensus rules, select/reorganize competing chains, or synchronize blocks.
+- There is no complete block-import pipeline, persistent validated chainstate, mempool, transaction relay, or wallet RPC.
+- The BFT commit gate is not yet integrated into a complete block validation/import pipeline. PoNP participation attribution and reward accounting are not active.
+- Android Wallet and Miner clients can perform the V1 transport handshake, but do not yet provide peer discovery, multi-peer management, synchronization, wallet RPC, or authenticated participation.
+- The handshake checks protocol and chain identity fields but does not cryptographically authenticate a real-world peer operator or establish that the peer's chain history is valid.
+- A phone behind NAT or a mobile carrier network may be unable to accept inbound internet peers; outbound connectivity must not be presented as proof of inbound reachability.
+
+Do not use this experimental build for real funds, public reward promises, or Mainnet operation. Mainnet requires a separately reviewed identity/genesis, complete validation and synchronization, integrated finality, adversarial multi-node testing, and a security review.
