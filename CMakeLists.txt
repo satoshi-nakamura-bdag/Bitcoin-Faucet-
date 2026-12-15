@@ -23,6 +23,7 @@ add_library(btcF_core
     src/p2p_handshake.c
     src/p2p_inventory.c
     src/p2p_messages.c
+    src/p2p_requests.c
     src/eligibility.c
     src/proposer.c
     src/bft.c
