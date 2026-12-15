@@ -10,6 +10,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/socket.h>
+#include <sys/time.h>
 #include <time.h>
 #include <unistd.h>
 
@@ -27,15 +28,24 @@ static void stop_node(int signal_number)
     running = 0;
 }
 
+static int hex_nibble(char value)
+{
+    if (value >= '0' && value <= '9') return value - '0';
+    if (value >= 'a' && value <= 'f') return value - 'a' + 10;
+    if (value >= 'A' && value <= 'F') return value - 'A' + 10;
+    return -1;
+}
+
 static int decode_hex(const char *text, uint8_t *output, size_t output_size)
 {
     size_t i;
     if (text == NULL || output == NULL || strlen(text) != output_size * 2u)
         return 0;
     for (i = 0u; i < output_size; ++i) {
-        unsigned int value;
-        if (sscanf(text + i * 2u, "%2x", &value) != 1) return 0;
-        output[i] = (uint8_t)value;
+        int high = hex_nibble(text[i * 2u]);
+        int low = hex_nibble(text[i * 2u + 1u]);
+        if (high < 0 || low < 0) return 0;
+        output[i] = (uint8_t)(((unsigned int)high << 4u) | (unsigned int)low);
     }
     return 1;
 }
@@ -165,6 +175,7 @@ int main(int argc, char **argv)
     int i, listener;
 
     memset(&local, 0, sizeof(local));
+    if ((argc - 1) % 2 != 0) { usage(argv[0]); return EXIT_FAILURE; }
     for (i = 1; i + 1 < argc; i += 2) {
         if (strcmp(argv[i], "--listen") == 0) {
             if (!parse_port(argv[i + 1], port)) { usage(argv[0]); return EXIT_FAILURE; }
