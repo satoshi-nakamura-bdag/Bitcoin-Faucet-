@@ -73,21 +73,21 @@ class MainActivity : Activity() {
             )
         }
         content.addView(TextView(this).apply {
-            text = "BITCOIN FAUCET"
+            text = "BITCOIN NETWORK"
             textSize = 13f
             letterSpacing = 0.18f
         })
         content.addView(TextView(this).apply {
-            text = "BTCF Wallet"
+            text = "Bitcoin Network Wallet"
             textSize = 30f
             setPadding(0, 8, 0, 16)
         })
         content.addView(TextView(this).apply {
-            text = "Experimental local wallet"
+            text = "Experimental Bitcoin Network wallet"
             textSize = 16f
         })
         content.addView(TextView(this).apply {
-            text = "IMPORTANT: BTCF Mainnet is not launched and its official address and WIF version bytes have not been approved. This build uses address version 0x42 for local development only. Do not send funds to this address."
+            text = "IMPORTANT: BTC Mainnet is not launched and its official address and WIF version bytes have not been approved. This build uses address version 0x42 for local development only. Do not send funds to this address."
             textSize = 14f
             setPadding(0, 12, 0, 18)
         })
@@ -143,8 +143,8 @@ class MainActivity : Activity() {
                 val value = addressView.text.toString()
                 if (value.isNotBlank()) {
                     val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                    clipboard.setPrimaryClip(ClipData.newPlainText("BTCF development address", value))
-                    status.text = "Development address copied. It cannot receive Mainnet BTCF."
+                    clipboard.setPrimaryClip(ClipData.newPlainText("BTC development address", value))
+                    status.text = "Development address copied. It cannot receive Mainnet BTC."
                 }
             }
         })
@@ -164,7 +164,7 @@ class MainActivity : Activity() {
         })
 
         content.addView(TextView(this).apply {
-            text = "Security and current limitations\n• The private key is generated locally and stored in an encrypted app-private file.\n• Android cloud backup is disabled. Export the encrypted backup and keep it and the passphrase separately.\n• WIF import/export uses development prefix 0x42 only; it is not an official BTCF WIF prefix. Never share WIF. No recovery phrase is used.\n• This version does not connect to a BTCF node and has no balance, send, receive, or transaction history functions.\n• Do not use this development build to store funds."
+            text = "Security and current limitations\n• The private key is generated locally and stored in an encrypted app-private file.\n• Android cloud backup is disabled. Export the encrypted backup and keep it and the passphrase separately.\n• WIF import/export uses development prefix 0x42 only; it is not an official BTC WIF prefix. Never share WIF. No recovery phrase is used.\n• This version does not connect to a BTC node and has no balance, send, receive, or transaction history functions.\n• Do not use this development build to store funds."
             textSize = 13f
             setPadding(0, 24, 0, 24)
         })
@@ -288,7 +288,7 @@ class MainActivity : Activity() {
             }
             AlertDialog.Builder(this)
                 .setTitle("Sensitive private key")
-                .setMessage("This WIF gives full control of the wallet. Anyone who sees or copies it can spend its funds. The 0x42 prefix is development-only, not an official BTCF WIF prefix. Continue?")
+                .setMessage("This WIF gives full control of the wallet. Anyone who sees or copies it can spend its funds. The 0x42 prefix is development-only, not an official BTC WIF prefix. Continue?")
                 .setNegativeButton("Cancel", null)
                 .setPositiveButton("Reveal WIF") { _, _ -> showWif(wif) }
                 .show()
@@ -318,7 +318,7 @@ class MainActivity : Activity() {
             .setView(panel)
             .setPositiveButton("Copy WIF") { _, _ ->
                 val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                clipboard.setPrimaryClip(ClipData.newPlainText("BTCF development WIF", wif))
+                clipboard.setPrimaryClip(ClipData.newPlainText("BTC development WIF", wif))
                 status.text = "WIF copied. Clear your clipboard after securely saving it."
             }
             .setNegativeButton("Close", null)
