@@ -73,3 +73,22 @@ The current C module only validates and calculates a bounded effective
 participation weight. It does not process payments, issue entitlements, select
 block proposers, validate claims, distribute rewards, or implement consensus.
 Those features remain unimplemented and must not be advertised as operational.
+
+## Signed entitlement verifier scaffold
+
+The C core now includes a canonical, domain-separated Ed25519 signature
+verification primitive for device entitlement records. Its signed payload binds
+the chain ID, unique entitlement ID, participant ID, product ID, payment
+reference, activation epoch, expiry epoch, revocation version, and multiplier.
+Integer fields use fixed-width little-endian encoding.
+
+The verifier rejects empty identifiers, invalid epoch ranges, multipliers
+outside the current prototype bounds, and invalid signatures. It does not issue
+entitlements and contains no issuer private key.
+
+This is not yet a production entitlement system. Consensus integration,
+payment-finality proofs, issuer-key governance and rotation, revocation
+registry/state proofs, product catalogue authorization, entitlement
+persistence, API service, and end-to-end tests remain outstanding. Nodes must
+not treat a client-supplied signed record as sufficient evidence of a settled
+payment until those rules are implemented and ratified.
