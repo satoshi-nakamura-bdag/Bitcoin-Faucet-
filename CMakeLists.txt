@@ -10,6 +10,7 @@ find_package(OpenSSL REQUIRED COMPONENTS Crypto)
 add_library(btcF_core
     src/supply.c
     src/device.c
+    src/device_entitlement.c
     src/amount.c
     src/block.c
     src/merkle.c
