@@ -29,3 +29,4 @@ add_library(btcF_wallet SHARED
 target_include_directories(btcF_wallet PRIVATE "${BTCF_ROOT}/include")
 target_link_libraries(btcF_wallet PRIVATE crypto log dl)
 target_compile_options(btcF_wallet PRIVATE -Wall -Wextra -Wpedantic -Werror)
+target_link_options(btcF_wallet PRIVATE "-Wl,-z,max-page-size=16384")
