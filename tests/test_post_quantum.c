@@ -1,4 +1,5 @@
 #include "btcF_post_quantum.h"
+#include "btcF_crypto.h"
 
 #include <assert.h>
 #include <stdint.h>
