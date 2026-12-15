@@ -5,6 +5,7 @@
 #include <stdint.h>
 #include <string.h>
 #include <stdio.h>
+#include <fcntl.h>
 #include <unistd.h>
 
 static void make_votes(
@@ -35,6 +36,8 @@ int main(void)
     btcF_bft_vote votes[3];
     btcF_block_header genesis, block1, block2, tip;
     btcn_bft_commit_gate *gate, *recovered;
+    uint8_t wrong_chain_id[32];
+    int snapshot_fd;
     char snapshot_path[128];
     size_t i;
 
@@ -89,12 +92,31 @@ int main(void)
     (void)snprintf(snapshot_path, sizeof(snapshot_path),
                    "/tmp/btcn_bft_commit_%ld.snapshot", (long)getpid());
     assert(btcn_bft_commit_gate_save_snapshot(gate, snapshot_path));
+    memset(wrong_chain_id, 0x32, sizeof(wrong_chain_id));
+    recovered = btcn_bft_commit_gate_create(wrong_chain_id, &genesis, validators, 3u);
+    assert(recovered != NULL);
+    assert(!btcn_bft_commit_gate_load_snapshot(recovered, snapshot_path));
+    btcn_bft_commit_gate_destroy(recovered);
+
     recovered = btcn_bft_commit_gate_create(chain_id, &genesis, validators, 3u);
     assert(recovered != NULL);
     assert(btcn_bft_commit_gate_load_snapshot(recovered, snapshot_path));
     assert(btcn_bft_commit_gate_get_tip(recovered, &tip, tip_hash));
     assert(tip.height == 2u);
     assert(memcmp(tip_hash, block_hash, 32u) == 0);
+    btcn_bft_commit_gate_destroy(recovered);
+
+    snapshot_fd = open(snapshot_path, O_WRONLY);
+    assert(snapshot_fd >= 0);
+    assert(lseek(snapshot_fd, 120, SEEK_SET) == 120);
+    {
+        uint8_t damaged = 0xffu;
+        assert(write(snapshot_fd, &damaged, 1u) == 1);
+    }
+    assert(close(snapshot_fd) == 0);
+    recovered = btcn_bft_commit_gate_create(chain_id, &genesis, validators, 3u);
+    assert(recovered != NULL);
+    assert(!btcn_bft_commit_gate_load_snapshot(recovered, snapshot_path));
     btcn_bft_commit_gate_destroy(recovered);
     assert(unlink(snapshot_path) == 0);
 
