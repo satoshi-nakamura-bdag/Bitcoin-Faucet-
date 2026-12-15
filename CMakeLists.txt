@@ -283,4 +283,4 @@ if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
     target_compile_options(btcn_bft_commit_tests PRIVATE -Wall -Wextra -Wpedantic -Werror)
 endif()
 add_test(NAME btcn_bft_commit_gate COMMAND btcn_bft_commit_tests)
-# Keep the commit-gate test in the standard strict-C11 CI matrix.
+# Keep the commit-gate and three-node TLS smoke tests in the strict-C11 CI matrix.
