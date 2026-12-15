@@ -28,7 +28,6 @@ static bool vote_message(const btcF_bft_vote *v, uint8_t out[129])
         (v->step != BTCF_BFT_PREVOTE && v->step != BTCF_BFT_PRECOMMIT) ||
         v->height == 0u ||
         !bytes_nonzero(v->chain_id, sizeof(v->chain_id)) ||
-        !bytes_nonzero(v->block_id, sizeof(v->block_id)) ||
         !bytes_nonzero(v->validator_id, sizeof(v->validator_id)) ||
         !bytes_nonzero(v->public_key, sizeof(v->public_key))) return false;
     memcpy(out + o, domain, sizeof(domain) - 1u); o += sizeof(domain) - 1u;
