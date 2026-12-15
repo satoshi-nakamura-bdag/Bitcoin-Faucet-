@@ -1,6 +1,13 @@
 #include "btcF_wallet.h"
 
+#define _POSIX_C_SOURCE 200809L
 #include <openssl/crypto.h>
+#include <errno.h>
+#include <fcntl.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <sys/stat.h>
+#include <unistd.h>
 
 static bool derive_wallet_address(
     const uint8_t private_key[BTCF_SECP256K1_PRIVATE_KEY_SIZE],
@@ -94,5 +101,61 @@ bool btcF_wallet_export_wif_file(
     if (!ok) wif[0] = '\0';
 done:
     OPENSSL_cleanse(private_key, sizeof(private_key));
+    return ok;
+}
+
+bool btcF_wallet_change_passphrase_file(
+    const char *path,
+    const char *current_passphrase,
+    size_t current_passphrase_size,
+    const char *new_passphrase,
+    size_t new_passphrase_size)
+{
+    uint8_t private_key[BTCF_SECP256K1_PRIVATE_KEY_SIZE];
+    uint8_t keystore[BTCF_WALLET_KEYSTORE_SIZE];
+    char *temporary_path = NULL;
+    size_t path_size;
+    int fd = -1;
+    size_t written = 0u;
+    bool ok = false;
+
+    if (path == NULL || path[0] == '\0' ||
+        new_passphrase == NULL ||
+        new_passphrase_size < BTCF_WALLET_PASSPHRASE_MIN_SIZE ||
+        !btcF_wallet_keystore_load_file(path, current_passphrase,
+                                        current_passphrase_size, private_key))
+        goto done;
+
+    if (!btcF_wallet_keystore_encrypt(private_key, new_passphrase,
+                                      new_passphrase_size, keystore))
+        goto done;
+
+    path_size = strlen(path);
+    if (path_size > SIZE_MAX - 12u) goto done;
+    temporary_path = (char *)malloc(path_size + 12u);
+    if (temporary_path == NULL) goto done;
+    (void)snprintf(temporary_path, path_size + 12u, "%s.tmp.XXXXXX", path);
+    fd = mkstemp(temporary_path);
+    if (fd < 0) goto done;
+    if (fchmod(fd, S_IRUSR | S_IWUSR) != 0) goto done;
+    while (written < sizeof(keystore)) {
+        ssize_t amount = write(fd, keystore + written,
+                               sizeof(keystore) - written);
+        if (amount < 0 && errno == EINTR) continue;
+        if (amount <= 0) goto done;
+        written += (size_t)amount;
+    }
+    if (fsync(fd) != 0) goto done;
+    if (close(fd) != 0) { fd = -1; goto done; }
+    fd = -1;
+    if (rename(temporary_path, path) != 0) goto done;
+    ok = true;
+
+done:
+    if (fd >= 0) (void)close(fd);
+    if (!ok && temporary_path != NULL) (void)unlink(temporary_path);
+    if (temporary_path != NULL) free(temporary_path);
+    OPENSSL_cleanse(private_key, sizeof(private_key));
+    OPENSSL_cleanse(keystore, sizeof(keystore));
     return ok;
 }
