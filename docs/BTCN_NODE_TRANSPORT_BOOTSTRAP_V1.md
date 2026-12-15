@@ -12,7 +12,7 @@ Status: experimental development milestone; not a complete node or network relea
 - A bounded in-memory remote-nonce replay cache.
 - An optional TLS 1.2+ HTTPS health endpoint at GET /health, enabled only when the operator supplies a certificate and private key.
 - verack exchange and ping/pong response handling.
-- Socket read/write timeouts and clean process shutdown signals.
+- Socket read/write timeouts and SIGINT/SIGTERM handling that interrupts the blocking P2P accept loop.
 
 ## Build
 
@@ -28,6 +28,6 @@ The optional HTTPS endpoint serves GET /health with the BTCN identity contract u
 
 ## Current limitations
 
-This milestone is only a TCP transport bootstrap. It supports concurrent inbound sessions and outbound connection attempts to explicitly configured peers. It does not yet dial outbound peers, discover peers, serve or synchronize headers/blocks/transactions, maintain a mempool, validate blocks against a persistent chainstate, or connect BFT certificates to block commits. The nonce cache is process-local and is not a durable authenticated peer-identity system.
+This milestone is only a TCP transport bootstrap. It supports concurrent inbound sessions and outbound connection attempts to explicitly configured peers. It does dial explicitly configured outbound peers and accepts inbound peers. It does not yet discover peers, serve or synchronize headers/blocks/transactions, maintain a mempool, validate blocks against a persistent chainstate, or connect the BFT commit gate to a complete block-import pipeline. The nonce cache is process-local and is not a durable authenticated peer-identity system.
 
 No BFT consensus, PoNP/VFH/VFD/VShare reward logic, wallet RPC, Miner participation RPC, Testnet deployment, or Mainnet activation is claimed by this milestone. Those require subsequent protocol implementations and adversarial multi-node tests.
