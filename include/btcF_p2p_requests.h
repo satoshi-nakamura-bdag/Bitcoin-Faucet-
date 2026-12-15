@@ -12,21 +12,32 @@ extern "C" {
 
 typedef struct btcF_p2p_request_tracker btcF_p2p_request_tracker;
 
-/* Single-threaded bounded tracker. peer_id is an opaque connection-scoped
- * identifier chosen by the networking layer; it is not an authenticated ID.
- */
 btcF_p2p_request_tracker *btcF_p2p_request_tracker_create(size_t capacity);
 void btcF_p2p_request_tracker_destroy(btcF_p2p_request_tracker *tracker);
 
+/* Legacy untimed request. It remains pending until completed or peer removal. */
 bool btcF_p2p_request_track(
     btcF_p2p_request_tracker *tracker,
     const uint8_t peer_id[BTCF_P2P_REQUEST_PEER_ID_SIZE],
     const btcF_p2p_inventory_item *item);
 
+/* deadline_tick is an absolute monotonic tick supplied by the caller.
+ * A request expires when now_tick >= deadline_tick.
+ */
+bool btcF_p2p_request_track_until(
+    btcF_p2p_request_tracker *tracker,
+    const uint8_t peer_id[BTCF_P2P_REQUEST_PEER_ID_SIZE],
+    const btcF_p2p_inventory_item *item,
+    uint64_t deadline_tick);
+
 bool btcF_p2p_request_complete(
     btcF_p2p_request_tracker *tracker,
     const uint8_t peer_id[BTCF_P2P_REQUEST_PEER_ID_SIZE],
     const btcF_p2p_inventory_item *item);
+
+/* Removes expired requests and returns the number removed. */
+size_t btcF_p2p_request_expire(
+    btcF_p2p_request_tracker *tracker, uint64_t now_tick);
 
 size_t btcF_p2p_request_remove_peer(
     btcF_p2p_request_tracker *tracker,
