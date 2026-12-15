@@ -23,6 +23,16 @@ static void put_u64(uint8_t *out, uint64_t value)
     }
 }
 
+static bool revocation_result(
+    const uint8_t entitlement_id[BTCF_DEVICE_ENTITLEMENT_ID_SIZE],
+    uint64_t revocation_version,
+    void *context)
+{
+    (void)entitlement_id;
+    (void)revocation_version;
+    return *(const bool *)context;
+}
+
 int main(void)
 {
     static const uint8_t seed[32] = {
@@ -34,6 +44,8 @@ int main(void)
     btcF_device_entitlement entitlement;
     uint8_t public_key[32];
     uint8_t signature[64];
+    uint8_t wrong_chain[32];
+    bool revoked = false;
     uint8_t message[BTCF_DEVICE_ENTITLEMENT_DOMAIN_SIZE + 32u * 5u +
                     8u * 3u + 4u];
     size_t offset = 0u;
@@ -70,6 +82,27 @@ int main(void)
 
     assert(btcF_ed25519_sign(seed, message, sizeof(message), signature));
     assert(btcF_device_entitlement_verify(&entitlement, public_key, signature));
+    assert(btcF_device_entitlement_verify_active(
+        &entitlement, public_key, signature, entitlement.chain_id, 15u,
+        20000u, revocation_result, &revoked));
+    assert(!btcF_device_entitlement_verify_active(
+        &entitlement, public_key, signature, entitlement.chain_id, 9u,
+        20000u, revocation_result, &revoked));
+    assert(!btcF_device_entitlement_verify_active(
+        &entitlement, public_key, signature, entitlement.chain_id, 20u,
+        20000u, revocation_result, &revoked));
+    memset(wrong_chain, 0xA5, sizeof(wrong_chain));
+    assert(!btcF_device_entitlement_verify_active(
+        &entitlement, public_key, signature, wrong_chain, 15u,
+        20000u, revocation_result, &revoked));
+    assert(!btcF_device_entitlement_verify_active(
+        &entitlement, public_key, signature, entitlement.chain_id, 15u,
+        14999u, revocation_result, &revoked));
+    revoked = true;
+    assert(!btcF_device_entitlement_verify_active(
+        &entitlement, public_key, signature, entitlement.chain_id, 15u,
+        20000u, revocation_result, &revoked));
+    revoked = false;
 
     entitlement.multiplier_bps = 20000u;
     assert(!btcF_device_entitlement_verify(&entitlement, public_key, signature));
@@ -80,6 +113,9 @@ int main(void)
     signature[0] ^= 1u;
     assert(!btcF_device_entitlement_verify(&entitlement, public_key, signature));
     assert(!btcF_device_entitlement_verify(NULL, public_key, signature));
+    assert(!btcF_device_entitlement_verify_active(
+        &entitlement, public_key, signature, entitlement.chain_id, 15u,
+        20000u, NULL, NULL));
 
     puts("BTCF signed device entitlement tests passed.");
     return 0;
