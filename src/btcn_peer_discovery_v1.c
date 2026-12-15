@@ -56,10 +56,12 @@ bool btcn_addr_v1_encode(const btcn_peer_address_v1 *peers, size_t count,
         (count != 0u && peers == NULL)) return false;
     required = BTCN_ADDR_V1_HEADER_SIZE + count * BTCN_ADDR_V1_ENTRY_SIZE;
     if (output_capacity < required) return false;
+    for (i = 0u; i < count; ++i) {
+        if (peers[i].port == 0u || !valid_ip(peers[i].ip)) return false;
+    }
     put_u32(output, (uint32_t)count);
     for (i = 0u; i < count; ++i) {
         uint8_t *entry = output + BTCN_ADDR_V1_HEADER_SIZE + i * BTCN_ADDR_V1_ENTRY_SIZE;
-        if (peers[i].port == 0u || !valid_ip(peers[i].ip)) return false;
         put_u32(entry, peers[i].timestamp);
         put_u64(entry + 4u, peers[i].services);
         memcpy(entry + 12u, peers[i].ip, BTCN_ADDR_V1_IP_SIZE);
@@ -75,8 +77,11 @@ bool btcn_addr_v1_decode(const uint8_t *payload, size_t payload_size,
                          size_t *count)
 {
     uint32_t encoded_count;
+    btcn_peer_address_v1 decoded[BTCN_ADDR_V1_MAX_PEERS];
     size_t i, expected;
-    if (payload == NULL || count == NULL || payload_size < BTCN_ADDR_V1_HEADER_SIZE)
+    if (count == NULL) return false;
+    *count = 0u;
+    if (payload == NULL || payload_size < BTCN_ADDR_V1_HEADER_SIZE)
         return false;
     encoded_count = get_u32(payload);
     if (encoded_count > BTCN_ADDR_V1_MAX_PEERS ||
@@ -90,11 +95,13 @@ bool btcn_addr_v1_decode(const uint8_t *payload, size_t payload_size,
         uint16_t port = get_u16(entry + 28u);
         if (port == 0u || !valid_ip(entry + 12u) ||
             (timestamp > now && timestamp - now > max_future_skew)) return false;
-        peers[i].timestamp = timestamp;
-        peers[i].services = get_u64(entry + 4u);
-        memcpy(peers[i].ip, entry + 12u, BTCN_ADDR_V1_IP_SIZE);
-        peers[i].port = port;
+        decoded[i].timestamp = timestamp;
+        decoded[i].services = get_u64(entry + 4u);
+        memcpy(decoded[i].ip, entry + 12u, BTCN_ADDR_V1_IP_SIZE);
+        decoded[i].port = port;
     }
+    if (encoded_count != 0u)
+        memcpy(peers, decoded, (size_t)encoded_count * sizeof(decoded[0]));
     *count = (size_t)encoded_count;
     return true;
 }
