@@ -1,12 +1,12 @@
-#include "btcF_amount.h"
+#include "bnet_amount.h"
 
-#include "btcF_supply.h"
+#include "bnet_supply.h"
 
 #include <inttypes.h>
 #include <stdio.h>
 #include <string.h>
 
-bool btcF_amount_parse(const char *text, btcF_amount *amount)
+bool bnet_amount_parse(const char *text, bnet_amount *amount)
 {
     uint64_t whole = 0u;
     uint64_t fractional = 0u;
@@ -14,7 +14,7 @@ bool btcF_amount_parse(const char *text, btcF_amount *amount)
     size_t index = 0u;
     size_t fractional_digits = 0u;
     bool has_fraction = false;
-    btcF_amount parsed;
+    bnet_amount parsed;
 
     if (text == NULL || amount == NULL || text[0] == '\0') {
         return false;
@@ -23,9 +23,9 @@ bool btcF_amount_parse(const char *text, btcF_amount *amount)
     while (text[index] >= '0' && text[index] <= '9') {
         const uint64_t digit = (uint64_t)(text[index] - '0');
 
-        if (whole > BTCF_MAX_SUPPLY_COINS / UINT64_C(10) ||
-            (whole == BTCF_MAX_SUPPLY_COINS / UINT64_C(10) &&
-             digit > BTCF_MAX_SUPPLY_COINS % UINT64_C(10))) {
+        if (whole > BNET_MAX_SUPPLY_COINS / UINT64_C(10) ||
+            (whole == BNET_MAX_SUPPLY_COINS / UINT64_C(10) &&
+             digit > BNET_MAX_SUPPLY_COINS % UINT64_C(10))) {
             return false;
         }
         whole = whole * UINT64_C(10) + digit;
@@ -41,7 +41,7 @@ bool btcF_amount_parse(const char *text, btcF_amount *amount)
         ++index;
 
         while (text[index] >= '0' && text[index] <= '9') {
-            if (fractional_digits >= BTCF_DECIMALS) {
+            if (fractional_digits >= BNET_DECIMALS) {
                 return false;
             }
             fractional += (uint64_t)(text[index] - '0') * scale;
@@ -60,8 +60,8 @@ bool btcF_amount_parse(const char *text, btcF_amount *amount)
     }
 
     (void)has_fraction;
-    parsed = whole * BTCF_BASE_UNITS_PER_COIN + fractional;
-    if (parsed > BTCF_MAX_SUPPLY_UNITS) {
+    parsed = whole * BNET_BASE_UNITS_PER_COIN + fractional;
+    if (parsed > BNET_MAX_SUPPLY_UNITS) {
         return false;
     }
 
@@ -69,14 +69,14 @@ bool btcF_amount_parse(const char *text, btcF_amount *amount)
     return true;
 }
 
-bool btcF_amount_format(btcF_amount amount, char *buffer, size_t buffer_size)
+bool bnet_amount_format(bnet_amount amount, char *buffer, size_t buffer_size)
 {
-    char temporary[BTCF_AMOUNT_MAX_TEXT_LENGTH + 1u];
-    const uint64_t whole = amount / BTCF_BASE_UNITS_PER_COIN;
-    const uint64_t fractional = amount % BTCF_BASE_UNITS_PER_COIN;
+    char temporary[BNET_AMOUNT_MAX_TEXT_LENGTH + 1u];
+    const uint64_t whole = amount / BNET_BASE_UNITS_PER_COIN;
+    const uint64_t fractional = amount % BNET_BASE_UNITS_PER_COIN;
     int written;
 
-    if (buffer == NULL || amount > BTCF_MAX_SUPPLY_UNITS) {
+    if (buffer == NULL || amount > BNET_MAX_SUPPLY_UNITS) {
         return false;
     }
 
