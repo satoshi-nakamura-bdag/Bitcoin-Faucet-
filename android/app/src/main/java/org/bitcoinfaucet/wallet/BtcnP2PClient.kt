@@ -141,7 +141,7 @@ internal object BtcnP2PClient {
         input.readFully(header)
         require(header.copyOfRange(0, 4).contentEquals(magic)) { "Network magic mismatch." }
         val commandBytes = header.copyOfRange(4, 16)
-        val end = commandBytes.indexOf(0).let { if (it < 0) 12 else it }
+        val end = commandBytes.indexOf(0.toByte()).let { if (it < 0) 12 else it }
         require(end > 0 && commandBytes.drop(end).all { it.toInt() == 0 }) { "Invalid P2P command field." }
         val command = commandBytes.copyOfRange(0, end).toString(Charsets.US_ASCII)
         require(command.all { it in 'a'..'z' || it in '0'..'9' || it == '_' }) { "Invalid P2P command." }
