@@ -10,7 +10,7 @@ The protocol maximum is 21,000,000 BTC, represented with 8 decimal places (100,0
 | --- | ---: | ---: |
 | Developer allocation | 1,100,000 | 5.238095% |
 | Early-market reserve | 1,000,000 | 4.761905% |
-| Faucet distribution budget | 18,900,000 | 90.000000% |
+| network participation distribution budget | 18,900,000 | 90.000000% |
 | **Total** | **21,000,000** | **100%** |
 
 All three allocations are subdivisions of the cap, not additional supply. The developer receiving address is intentionally not specified here. No private key or recovery phrase is to be requested, stored, or transmitted by project tooling.
