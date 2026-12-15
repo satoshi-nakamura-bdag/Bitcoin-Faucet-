@@ -6,7 +6,48 @@
 #include <stdio.h>
 #include <string.h>
 #include <sys/socket.h>
+#include <sys/wait.h>
 #include <unistd.h>
+
+static void test_fragmented_stream_receive(
+    const uint8_t magic[4], const uint8_t *frame, size_t frame_size,
+    const uint8_t *expected_payload, size_t expected_payload_size)
+{
+    int sockets[2];
+    pid_t child;
+    int status = 0;
+    uint8_t receive_frame[BTCF_P2P_HEADER_SIZE + 32u];
+    const uint8_t *received = NULL;
+    size_t received_size = 0u;
+    char received_command[BTCF_P2P_COMMAND_BUFFER_SIZE];
+
+    assert(frame_size <= sizeof(receive_frame));
+    assert(socketpair(AF_UNIX, SOCK_STREAM, 0, sockets) == 0);
+    child = fork();
+    assert(child >= 0);
+    if (child == 0) {
+        size_t offset;
+        close(sockets[0]);
+        for (offset = 0u; offset < frame_size; ++offset) {
+            if (send(sockets[1], frame + offset, 1u, 0) != 1)
+                _exit(2);
+        }
+        close(sockets[1]);
+        _exit(0);
+    }
+
+    close(sockets[1]);
+    assert(btcF_p2p_receive_frame_fd(
+        sockets[0], magic, receive_frame, sizeof(receive_frame),
+        received_command, &received, &received_size));
+    assert(strcmp(received_command, "fragment") == 0);
+    assert(received_size == expected_payload_size);
+    if (expected_payload_size != 0u)
+        assert(memcmp(received, expected_payload, expected_payload_size) == 0);
+    close(sockets[0]);
+    assert(waitpid(child, &status, 0) == child);
+    assert(WIFEXITED(status) && WEXITSTATUS(status) == 0);
+}
 
 int main(void)
 {
@@ -37,6 +78,64 @@ int main(void)
     assert(!btcF_p2p_frame_encode(magic, "ping", payload,
                                   BTCF_P2P_MAX_PAYLOAD_SIZE + 1u,
                                   frame, sizeof(frame), &written));
+
+    /* Empty payloads are valid and use the checksum of the empty byte string. */
+    {
+        uint8_t empty_frame[BTCF_P2P_HEADER_SIZE];
+        assert(btcF_p2p_frame_encode(magic, "ping", NULL, 0u,
+                                     empty_frame, sizeof(empty_frame), &written));
+        assert(written == sizeof(empty_frame));
+        assert(btcF_p2p_frame_decode(magic, empty_frame, written, command,
+                                     &decoded_payload, &decoded_size));
+        assert(strcmp(command, "ping") == 0 && decoded_size == 0u);
+    }
+
+    /* Command padding must be canonical: non-NUL bytes cannot follow padding. */
+    {
+        uint8_t malformed[BTCF_P2P_HEADER_SIZE + sizeof(payload)];
+        assert(btcF_p2p_frame_encode(magic, "ping", payload, sizeof(payload),
+                                     malformed, sizeof(malformed), &written));
+        malformed[4u + 6u] = (uint8_t)'x';
+        assert(!btcF_p2p_frame_decode(magic, malformed, written, command,
+                                      &decoded_payload, &decoded_size));
+    }
+
+    /* The stream reader must tolerate arbitrary TCP-style fragmentation. */
+    {
+        uint8_t fragmented_frame[BTCF_P2P_HEADER_SIZE + sizeof(payload)];
+        assert(btcF_p2p_frame_encode(magic, "fragment", payload,
+                                     sizeof(payload), fragmented_frame,
+                                     sizeof(fragmented_frame), &written));
+        test_fragmented_stream_receive(magic, fragmented_frame, written,
+                                       payload, sizeof(payload));
+    }
+
+    /* Reject an oversized length immediately after reading the fixed header. */
+    {
+        int sockets[2];
+        uint8_t header[BTCF_P2P_HEADER_SIZE] = {0};
+        uint8_t receive_buffer[BTCF_P2P_HEADER_SIZE];
+        const uint8_t *received = NULL;
+        size_t received_size = 0u;
+        char received_command[BTCF_P2P_COMMAND_BUFFER_SIZE];
+        uint32_t oversized = BTCF_P2P_MAX_PAYLOAD_SIZE + 1u;
+        size_t i;
+        memcpy(header, magic, sizeof(magic));
+        memcpy(header + 4u, "ping", 4u);
+        for (i = 0u; i < 4u; ++i) {
+            header[16u + i] = (uint8_t)(oversized & 0xffu);
+            oversized >>= 8u;
+        }
+        assert(socketpair(AF_UNIX, SOCK_STREAM, 0, sockets) == 0);
+        assert(send(sockets[0], header, sizeof(header), 0) ==
+               (ssize_t)sizeof(header));
+        assert(!btcF_p2p_receive_frame_fd(
+            sockets[1], magic, receive_buffer, sizeof(receive_buffer),
+            received_command, &received, &received_size));
+        close(sockets[0]);
+        close(sockets[1]);
+    }
+
     {
         int sockets[2];
         uint8_t send_frame[BTCF_P2P_HEADER_SIZE + sizeof(payload)];
@@ -57,6 +156,7 @@ int main(void)
         close(sockets[0]);
         close(sockets[1]);
     }
-    puts("BTCF P2P frame tests passed.");
+
+    puts("BTCF P2P frame and stream tests passed.");
     return 0;
 }
