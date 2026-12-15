@@ -116,7 +116,11 @@ static void handle_peer(
     uint32_t negotiated = 0u;
     struct timeval timeout;
     bool ready = false;
+    btcF_p2p_version_message session_local = *local;
 
+    session_local.timestamp = (uint64_t)time(NULL);
+    if (RAND_bytes((unsigned char *)&session_local.nonce, sizeof(session_local.nonce)) != 1 ||
+        session_local.nonce == 0u) goto done;
     timeout.tv_sec = 60;
     timeout.tv_usec = 0;
     (void)setsockopt(peer_fd, SOL_SOCKET, SO_RCVTIMEO, &timeout, sizeof(timeout));
@@ -125,7 +129,7 @@ static void handle_peer(
     if (frame == NULL) goto done;
 
     if (!btcF_p2p_handshake_fd(
-            peer_fd, network_magic, local, (uint64_t)time(NULL), 300u,
+            peer_fd, network_magic, &session_local, session_local.timestamp, 300u,
             nonce_seen, NULL, &negotiated, frame, BTCN_NODE_FRAME_SIZE))
         goto done;
 
@@ -146,8 +150,10 @@ static void handle_peer(
                                      BTCN_NODE_FRAME_SIZE, command,
                                      &payload, &payload_size)) {
         if (strcmp(command, "ping") == 0 && payload_size == 8u) {
+            uint8_t pong_nonce[8];
+            memcpy(pong_nonce, payload, sizeof(pong_nonce));
             if (!btcF_p2p_send_frame_fd(peer_fd, network_magic, "pong",
-                                        payload, payload_size, frame,
+                                        pong_nonce, sizeof(pong_nonce), frame,
                                         BTCN_NODE_FRAME_SIZE))
                 break;
         } else if (strcmp(command, "pong") == 0 && payload_size == 8u) {
