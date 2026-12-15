@@ -5,6 +5,8 @@
 #include <openssl/evp.h>
 #include <openssl/x509.h>
 
+#include <string.h>
+
 bool btcF_pq_ml_dsa_65_available(void)
 {
     EVP_PKEY_CTX *context =
