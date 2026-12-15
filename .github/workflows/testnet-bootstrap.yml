@@ -47,7 +47,7 @@ jobs:
       - name: Build node and protocol tests
         run: cmake --build build --parallel 2
 
-      - name: Run complete CTest suite including three-node P2P smoke
+      - name: Run complete CTest suite including direct P2P header synchronization
         run: ctest --test-dir build --output-on-failure
 
       - name: Upload diagnostic logs on failure
