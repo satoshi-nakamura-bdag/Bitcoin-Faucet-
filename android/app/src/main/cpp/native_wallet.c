@@ -93,3 +93,52 @@ Java_org_bitcoinfaucet_wallet_MainActivity_nativeChangePassphrase(
     (*env)->ReleaseStringUTFChars(env, path, path_utf);
     return result;
 }
+
+JNIEXPORT jstring JNICALL
+Java_org_bitcoinfaucet_wallet_MainActivity_nativeImportWif(
+    JNIEnv *env, jobject self, jstring wif, jstring path,
+    jbyteArray passphrase, jint wif_version, jint address_version) {
+    const char *wif_utf = NULL, *path_utf = NULL;
+    char *pass = NULL;
+    size_t pass_size = 0u;
+    char address[BTCF_ADDRESS_BUFFER_SIZE] = {0};
+    jstring result = NULL;
+    (void)self;
+    if (wif_version < 0 || wif_version > 255 ||
+        address_version < 0 || address_version > 255 ||
+        wif == NULL || path == NULL) return NULL;
+    wif_utf = (*env)->GetStringUTFChars(env, wif, NULL);
+    path_utf = (*env)->GetStringUTFChars(env, path, NULL);
+    if (wif_utf == NULL || path_utf == NULL) goto done;
+    pass = copy_passphrase(env, passphrase, &pass_size);
+    if (pass != NULL &&
+        btcF_wallet_import_wif_file(wif_utf, (uint8_t)wif_version,
+            path_utf, pass, pass_size, (uint8_t)address_version,
+            address, sizeof(address))) result = (*env)->NewStringUTF(env, address);
+done:
+    OPENSSL_cleanse(address, sizeof(address));
+    if (pass != NULL) OPENSSL_clear_free(pass, pass_size + 1u);
+    if (wif_utf != NULL) (*env)->ReleaseStringUTFChars(env, wif, wif_utf);
+    if (path_utf != NULL) (*env)->ReleaseStringUTFChars(env, path, path_utf);
+    return result;
+}
+
+JNIEXPORT jstring JNICALL
+Java_org_bitcoinfaucet_wallet_MainActivity_nativeExportWif(
+    JNIEnv *env, jobject self, jstring path, jbyteArray passphrase, jint version) {
+    const char *path_utf = NULL;
+    char *pass = NULL;
+    size_t pass_size = 0u;
+    char wif[BTCF_WIF_BUFFER_SIZE] = {0};
+    jstring result = NULL;
+    (void)self;
+    if (version < 0 || version > 255 || get_path(env, path, &path_utf) == NULL) return NULL;
+    pass = copy_passphrase(env, passphrase, &pass_size);
+    if (pass != NULL &&
+        btcF_wallet_export_wif_file(path_utf, pass, pass_size, (uint8_t)version,
+                                    wif, sizeof(wif))) result = (*env)->NewStringUTF(env, wif);
+    OPENSSL_cleanse(wif, sizeof(wif));
+    if (pass != NULL) OPENSSL_clear_free(pass, pass_size + 1u);
+    (*env)->ReleaseStringUTFChars(env, path, path_utf);
+    return result;
+}
