@@ -1,5 +1,5 @@
 #define _POSIX_C_SOURCE 200809L
-#include "bnet_ponp_participation.h"
+#include "btcn_ponp_participation.h"
 
 #include <assert.h>
 #include <stdint.h>
@@ -7,7 +7,7 @@
 #include <string.h>
 #include <unistd.h>
 
-static bool verify_test_event(const bnet_ponp_participation_event *event,
+static bool verify_test_event(const btcn_ponp_participation_event *event,
                               void *context)
 {
     unsigned int *calls = (unsigned int *)context;
@@ -18,17 +18,17 @@ static bool verify_test_event(const bnet_ponp_participation_event *event,
 
 int main(void)
 {
-    bnet_ponp_participation_registry *registry, *restored;
-    bnet_ponp_participation_event event;
+    btcn_ponp_participation_registry *registry, *restored;
+    btcn_ponp_participation_event event;
     uint8_t proof[4] = {'v', 'a', 'l', 'i'};
     unsigned int verifier_calls = 0u;
     char path[128];
     FILE *file;
 
-    (void)snprintf(path, sizeof(path), "/tmp/btcf-ponp-%ld.snapshot",
+    (void)snprintf(path, sizeof(path), "/tmp/btcn-ponp-%ld.snapshot",
                    (long)getpid());
     (void)unlink(path);
-    registry = bnet_ponp_participation_registry_create();
+    registry = btcn_ponp_participation_registry_create();
     assert(registry != NULL);
     memset(&event, 0, sizeof(event));
     memset(event.chain_id, 0x11, sizeof(event.chain_id));
@@ -36,43 +36,43 @@ int main(void)
     memset(event.event_id, 0x33, sizeof(event.event_id));
     memset(event.nonce, 0x44, sizeof(event.nonce));
     event.epoch = 3u;
-    event.role = BNET_PONP_ROLE_PARTICIPANT;
+    event.role = BTCN_PONP_ROLE_PARTICIPANT;
     event.proof = proof;
     event.proof_size = sizeof(proof);
 
-    assert(bnet_ponp_participation_verify_and_record(
+    assert(btcn_ponp_participation_verify_and_record(
         registry, &event, verify_test_event, &verifier_calls));
     assert(verifier_calls == 1u);
-    assert(!bnet_ponp_participation_verify_and_record(
+    assert(!btcn_ponp_participation_verify_and_record(
         registry, &event, verify_test_event, &verifier_calls));
     assert(verifier_calls == 1u);
 
     memset(event.event_id, 0x55, 32u);
-    event.role = BNET_PONP_ROLE_NETWORK_NODE;
-    assert(!bnet_ponp_participation_verify_and_record(
+    event.role = BTCN_PONP_ROLE_NETWORK_NODE;
+    assert(!btcn_ponp_participation_verify_and_record(
         registry, &event, verify_test_event, &verifier_calls));
     assert(verifier_calls == 1u);
 
     memset(event.subject_id, 0x66, 32u);
     memset(event.event_id, 0x33, 32u);
     memset(event.nonce, 0x77, 32u);
-    assert(!bnet_ponp_participation_verify_and_record(
+    assert(!btcn_ponp_participation_verify_and_record(
         registry, &event, verify_test_event, &verifier_calls));
     assert(verifier_calls == 1u);
 
     memset(event.event_id, 0x88, 32u);
-    assert(bnet_ponp_participation_verify_and_record(
+    assert(btcn_ponp_participation_verify_and_record(
         registry, &event, verify_test_event, &verifier_calls));
-    assert(bnet_ponp_participation_registry_count(registry) == 2u);
+    assert(btcn_ponp_participation_registry_count(registry) == 2u);
 
-    assert(bnet_ponp_participation_registry_save(registry, path));
-    restored = bnet_ponp_participation_registry_load(path);
+    assert(btcn_ponp_participation_registry_save(registry, path));
+    restored = btcn_ponp_participation_registry_load(path);
     assert(restored != NULL);
-    assert(bnet_ponp_participation_registry_count(restored) == 2u);
+    assert(btcn_ponp_participation_registry_count(restored) == 2u);
 
     /* A restored registry must still reject replay without a proof callback. */
-    event.role = BNET_PONP_ROLE_PARTICIPANT;
-    assert(!bnet_ponp_participation_verify_and_record(
+    event.role = BTCN_PONP_ROLE_PARTICIPANT;
+    assert(!btcn_ponp_participation_verify_and_record(
         restored, &event, verify_test_event, &verifier_calls));
     assert(verifier_calls == 2u);
 
@@ -86,10 +86,10 @@ int main(void)
         assert(fputc(byte ^ 0x01, file) != EOF);
     }
     assert(fclose(file) == 0);
-    assert(bnet_ponp_participation_registry_load(path) == NULL);
+    assert(btcn_ponp_participation_registry_load(path) == NULL);
 
-    bnet_ponp_participation_registry_destroy(restored);
-    bnet_ponp_participation_registry_destroy(registry);
+    btcn_ponp_participation_registry_destroy(restored);
+    btcn_ponp_participation_registry_destroy(registry);
     assert(unlink(path) == 0);
     puts("BNET PoNP participation persistence tests passed.");
     return 0;
