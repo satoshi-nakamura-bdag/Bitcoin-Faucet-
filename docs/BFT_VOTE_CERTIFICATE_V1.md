@@ -9,6 +9,9 @@ complete BFT consensus engine and must not be used to finalize Mainnet blocks.
 
 The fixed-width vote fields serialize to 209 bytes: chain ID (32), height (8), round (8), step (1), block ID (32), validator ID (32), public key (32), and signature (64). This size describes the field encoding only; a dedicated wire serializer and decoder are not implemented yet.
 
+Vote signing and verification reject zero chain IDs, block IDs, validator IDs,
+and public keys. A failed signing attempt clears the vote signature output.
+
 Votes are Ed25519-signed over the domain `BTCF-BFT-VOTE-V1`, chain ID,
 height, round, step, block ID, and validator ID. The public key in each vote
 must match the signing seed during signing and must match the configured
