@@ -4,6 +4,7 @@
 #include "btcn_protocol_identity_v2.h"
 
 #include <openssl/rand.h>
+#include <errno.h>
 #include <openssl/ssl.h>
 #include <netdb.h>
 #include <pthread.h>
@@ -440,8 +441,15 @@ int main(int argc, char **argv)
         (void)fprintf(stderr, "Unable to bind BTCN P2P listener on port %s.\n", port);
         return EXIT_FAILURE;
     }
-    (void)signal(SIGINT, stop_node);
-    (void)signal(SIGTERM, stop_node);
+    {
+        struct sigaction action;
+        memset(&action, 0, sizeof(action));
+        action.sa_handler = stop_node;
+        sigemptyset(&action.sa_mask);
+        action.sa_flags = 0;
+        (void)sigaction(SIGINT, &action, NULL);
+        (void)sigaction(SIGTERM, &action, NULL);
+    }
     (void)printf("%s node transport listening on port %s\n",
                  BTCN_NETWORK_NAME, port);
     (void)printf("Transport bootstrap only: block sync and consensus are not active.\n");
@@ -468,6 +476,7 @@ int main(int argc, char **argv)
         int peer_fd = accept(listener, NULL, NULL);
         if (peer_fd < 0) {
             if (!running) break;
+            if (errno == EINTR || errno == EAGAIN || errno == EWOULDBLOCK) continue;
             continue;
         }
         (void)spawn_peer_worker(peer_fd, network_magic, &local);
