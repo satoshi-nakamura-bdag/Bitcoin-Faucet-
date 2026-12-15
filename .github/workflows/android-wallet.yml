@@ -16,7 +16,7 @@ on:
       - "include/btcF_wallet_keys.h"
       - ".github/workflows/android-wallet.yml"
   pull_request:
-    branches: [main, 'protocol/btcn-v2-foundation']
+    branches: [main, 'protocol/btcn-v2-foundation', 'testnet/identity-v1']
     paths:
       - "android/**"
       - "src/**"
