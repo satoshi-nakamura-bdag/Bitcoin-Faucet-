@@ -294,11 +294,18 @@ if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
     target_compile_options(btcn_node PRIVATE -Wall -Wextra -Wpedantic -Werror)
 endif()
 
+add_executable(btcn_header_store_fixture tests/btcn_header_store_fixture.c)
+target_link_libraries(btcn_header_store_fixture PRIVATE btcF_core)
+if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
+    target_compile_options(btcn_header_store_fixture PRIVATE -Wall -Wextra -Wpedantic -Werror)
+endif()
+
 add_test(
-    NAME btcn_three_node_transport_smoke
-    COMMAND sh ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_btcn_three_node_transport.sh $<TARGET_FILE:btcn_node>
+    NAME btcn_p2p_header_sync_integration
+    COMMAND sh ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_btcn_three_node_transport.sh
+        $<TARGET_FILE:btcn_node> $<TARGET_FILE:btcn_header_store_fixture>
 )
-set_tests_properties(btcn_three_node_transport_smoke PROPERTIES TIMEOUT 45)
+set_tests_properties(btcn_p2p_header_sync_integration PROPERTIES TIMEOUT 45)
 
 
 add_executable(btcn_bft_commit_tests tests/test_btcn_bft_commit.c)
