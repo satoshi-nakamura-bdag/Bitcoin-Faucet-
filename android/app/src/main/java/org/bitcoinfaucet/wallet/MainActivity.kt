@@ -116,12 +116,48 @@ class MainActivity : Activity() {
         body.addView(text("TOTAL BALANCE", 13f))
         body.addView(text("Unavailable", 34f))
         body.addView(text("Node connection required. No real BTCN balance is being reported.", 14f))
+        body.addView(button("MINING DEVICES") { showMiningDevices() })
         body.addView(button("SEND") { showSend() })
         body.addView(button("RECEIVE") { showReceive() })
         body.addView(text("WALLET ADDRESS", 13f))
         body.addView(text(currentAddress, 14f))
         body.addView(button("COPY ADDRESS") { copyText("Bitcoin Network address", currentAddress) })
         body.addView(text("Network status: Not connected", 13f))
+    }
+
+
+    private fun showMiningDevices() {
+        base("Mining Devices", "Bitcoin Network participation hardware")
+        val body = addScrollContent()
+        body.addView(text("PARTICIPATION ENGINE", 13f))
+        body.addView(text("V-SHA256 — Not connected", 25f))
+        body.addView(text("V-SHA256 is a virtual participation scheduler, not SHA-256 proof-of-work. This screen does not generate hashes or rewards.", 14f))
+        body.addView(text("AVAILABLE DEVICE PROFILES", 13f))
+        val devices = listOf(
+            Triple("BTCN Mobile Unit", "Phone participation client", "APP CLIENT"),
+            Triple("BTCN Network Appliance", "ASIC-style dedicated network device profile", "DEVICE PROFILE"),
+            Triple("BTCN Validator Station", "Independent BFT validator node profile", "NODE PROFILE")
+        )
+        devices.forEach { device ->
+            val panel = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(16, 16, 16, 16)
+                setBackgroundColor(0xFFECEFF1.toInt())
+            }
+            panel.addView(text(device.first, 19f))
+            panel.addView(text(device.second, 14f))
+            panel.addView(text(device.third + "  •  NOT CONNECTED", 12f))
+            panel.addView(button("SELECT DEVICE") {
+                showMessage(device.first + " selected. No participation engine or node is connected yet.")
+            })
+            body.addView(panel, LinearLayout.LayoutParams(-1, -2).apply {
+                bottomMargin = 16
+            })
+        }
+        body.addView(text("LIVE METRICS", 13f))
+        body.addView(text("Accepted shares: —\nVirtual rate: —\nRewards: —\nNetwork peers: 0", 16f))
+        body.addView(text("Live mining and rewards remain disabled until the V-SHA256 rules, verified participation backend, P2P node, and consensus integration are implemented and tested.", 14f))
+        body.addView(button("BACK TO WALLET") { showDashboard() })
     }
 
     private fun showSend() {
