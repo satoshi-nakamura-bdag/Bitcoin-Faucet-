@@ -1,36 +1,27 @@
-# BTCN Android Wallet and Miner
+# Bitcoin Network Android Apps
 
-The repository contains two separate Android applications:
+The Wallet and Miner are separate Android applications for BTCN Testnet V1.
 
-- Wallet: local key/address development flow and wallet UI.
-- Miner: device catalogue and the proposed V-SHA256 participation UI.
+## P2P connection
 
-Both manifests request Android INTERNET permission. Both applications contain a BTCN Testnet V1 P2P client implementation with version/chain/genesis handshake checks, verack, ping/pong, and bounded handling of lightweight getheaders requests.
+Both apps accept an operator-provided BTCN node hostname/IP and TCP port (default 19444), persist the peer locally, and attempt to reconnect on later launches. They perform the existing P2P v2 version/verack handshake and verify network magic, protocol compatibility, chain ID, genesis hash, timestamp, and peer nonce. They maintain the connection with ping/pong keepalives and display the verified connection or disconnect error.
 
-## Current connection status
+Use **SET / CONNECT BTCN NODE** and enter a real reachable BTCN Testnet V1 node. Do not enter an HTTPS website URL. The network identity is compiled into the apps:
 
-The current APK build is successful, but the applications are **not yet automatically connected to the BTCN network**. The P2P client exists in source, but the current Activity screens do not invoke its connect method, there is no embedded/working public bootstrap peer list, and there is no live peer-discovery flow. Do not interpret a successful APK build as a successful network connection.
-
-The node side currently provides direct TCP P2P handshake and bounded linear header exchange only. Wallet balance/synchronization, transaction broadcast, Miner authenticated participation submission, and reward reporting are not active. The Miner must not display estimated participation as accepted network rewards.
-
-## Network identity
-
-Testnet V1 identity is compiled into the applications and node. Users must not enter or change network magic, chain ID, genesis hash, or P2P port manually.
-
-- Protocol: 2
 - Network magic: `42544354`
-- P2P port: `19444`
+- P2P TCP port: `19444`
+- Protocol: `2`
 - Genesis: `b56ba9ee09f2f05318b822d75ac4650ac6e11bfbf583242bccc4e6a0accbcebb`
 - Chain ID: `50ab5b32f3d1cdb39f02cb88dd2514f532e0803ef4a524ca22f1df37ea2a4ea9`
 
+No public bootstrap peer or automatic peer-discovery service is currently published. The apps do not invent a node address. A connection succeeds only after an operator deploys the BTCN native P2P node and supplies its reachable address.
+
+## Important limitations
+
+A successful P2P handshake confirms reachability and matching Testnet identity only. It does **not** mean that the Wallet has synchronized balances or can broadcast transactions, or that the Miner is authorized to participate in PoNP or earn rewards. Full block/transaction synchronization, authenticated participation, reward accounting, and consensus activation remain separate protocol milestones.
+
+Wallet keys remain local to the Wallet app; the Miner stores only its public reward address. Never enter or share private keys or recovery phrases in the Miner.
+
 ## Build
 
-The GitHub Actions workflow builds both arm64 Debug APKs. The Wallet build compiles OpenSSL 3.5.5 for Android arm64 before Gradle packaging. Artifacts are temporary CI outputs, not production-signed releases.
-
-```sh
-cd android
-gradle assembleDebug -PopensslRootDir=/absolute/path/to/android-openssl-arm64
-gradle :miner:assembleDebug
-```
-
-Do not use these development builds to store real funds. Official address/WIF prefixes, production key protection, transaction validation, wallet RPC, peer discovery, and independent security review remain unfinished.
+GitHub Actions builds arm64 Debug APKs for both apps. These are development artifacts, not production-signed releases.
