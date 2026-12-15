@@ -48,7 +48,7 @@ if [ "$attempt" -ge 15 ]; then
     exit 1
 fi
 
-printf '127.0.0.1:%s\\n' "$SOURCE_PORT" >"$WORK_DIR/peers.conf"
+printf '127.0.0.1:%s\n' "$SOURCE_PORT" >"$WORK_DIR/peers.conf"
 "$NODE_BIN" --listen "$SYNC_PORT" --headers-file "$WORK_DIR/sync.headers" \
     --peers-file "$WORK_DIR/peers.conf" >"$WORK_DIR/sync.log" 2>&1 &
 PID_SYNC=$!
