@@ -24,7 +24,7 @@ Protocol version payload encoding and version/chain negotiation are specified se
 
 ## Remaining network work
 
-Peer sockets, connection lifecycle, handshake/version negotiation, peer identity and bans, rate limits, inventory/getdata, block and transaction relay, sync state machine, eclipse resistance, and adversarial network testing remain unimplemented. Framing success is not evidence of a working decentralized network.
+Peer sockets, connection lifecycle, handshake/version negotiation, peer identity and bans, rate limits, inventory message transport, object serving, block and transaction relay, sync state machine, eclipse resistance, and adversarial network testing remain unimplemented. Framing success is not evidence of a working decentralized network.
 
 ## POSIX stream transport scaffold
 
@@ -33,3 +33,7 @@ The C module also provides blocking send/receive helpers for an already-connecte
 The transport layer now also has a nonce-bound ping/pong helper: it sends an eight-byte little-endian nonce in `ping`, waits for `pong`, and accepts the response only when the nonce matches exactly. This provides a basic keepalive round-trip check, not authentication or a timeout policy; the caller must configure socket timeouts and decide how to penalize or disconnect an unresponsive peer. A socket-pair test covers matching and mismatched pong nonces.
 
 This is not peer discovery or a complete P2P network. DNS/address management, outbound connection policy, listening/accept loops, handshake/version negotiation, peer identity/authentication, protocol message semantics, synchronization, relay policy, rate limits, timeouts, bans, eclipse resistance, and network magic values remain unimplemented or unset. The caller is responsible for socket lifecycle and nonblocking/event-loop integration.
+
+## Inventory command transport
+
+The companion `P2P_INVENTORY_MESSAGES_V1.md` module now binds the canonical inventory payload to `inv`, `getdata`, and `notfound` frame commands. Its socket helpers send or receive one bounded inventory message over an already-connected blocking socket. This is message transport only: object lookup/serving, outstanding-request tracking, quotas, validation, retry policy, and synchronization remain unimplemented.
