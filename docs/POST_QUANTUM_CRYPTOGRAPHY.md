@@ -11,6 +11,8 @@ BTCF must support cryptographic agility across wallet keys, transaction authoriz
 - Provider-backed ML-DSA-65 capability detection through OpenSSL EVP.
 - ML-DSA-65 key-pair generation with DER-encoded private/public key output.
 - ML-DSA-65 message signing and verification using DER-encoded keys.
+- Provider-backed ML-KEM-768 key generation, encapsulation, and decapsulation.
+- ML-KEM shared-secret agreement self-test, including secret-buffer clearing on failed operations.
 - A self-test that performs key generation, signature verification, and altered-message rejection when the active OpenSSL provider supports ML-DSA-65.
 - On older OpenSSL/provider builds without ML-DSA-65, the capability test reports unavailable instead of pretending that PQ protection is active.
 
@@ -21,13 +23,13 @@ The implementation is an isolated cryptographic primitive. It is not yet wired i
 | Purpose | Candidate | Status |
 | --- | --- | --- |
 | Digital signatures | ML-DSA-65 (FIPS 204) | Primitive wrapper implemented; provider-dependent; integration pending |
-| Key encapsulation | ML-KEM-768 (FIPS 203) | Not implemented |
+| Key encapsulation | ML-KEM-768 (FIPS 203) | Primitive wrapper implemented; provider-dependent; integration pending |
 | Transition | Classical + PQ hybrid | Format and downgrade policy not finalized |
 | Legacy wallet compatibility | secp256k1/WIF | Existing prototype; not quantum-resistant |
 
 ## Required next stages
 
-1. Add ML-KEM-768 encapsulation/decapsulation and interoperability tests.
+1. Validate ML-KEM-768 against independent FIPS 203 test vectors and another implementation.
 2. Define canonical versioned key and signature encodings, algorithm identifiers, and domain separation.
 3. Define hybrid signature verification rules, including exact acceptance policy and downgrade resistance.
 4. Add wallet key generation/import/export and encrypted-keystore support for PQ key material.
