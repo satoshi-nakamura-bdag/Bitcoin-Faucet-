@@ -10,6 +10,7 @@ Status: experimental development milestone; not a complete node or network relea
 - BTCN P2P version handshake using the existing V1 frame and handshake primitives.
 - Exact chain/genesis identity and protocol-version negotiation.
 - A bounded in-memory remote-nonce replay cache.
+- An optional TLS 1.2+ HTTPS health endpoint at GET /health, enabled only when the operator supplies a certificate and private key.
 - verack exchange and ping/pong response handling.
 - Socket read/write timeouts and clean process shutdown signals.
 
@@ -21,9 +22,9 @@ Status: experimental development milestone; not a complete node or network relea
 
 ## Run
 
-    ./build/btcn_node --listen 19444 --network-magic 4254434e --chain-id <64-hex-character-chain-id> --genesis-hash <64-hex-character-genesis-hash> --connect 127.0.0.1:19445
+    ./build/btcn_node --listen 19444 --network-magic 4254434e --chain-id <64-hex-character-chain-id> --genesis-hash <64-hex-character-genesis-hash> --connect 127.0.0.1:19445 --rpc-listen 18432 --tls-cert node.crt --tls-key node.key
 
-The example port and magic are local development examples only. Chain ID and genesis hash must be identical across peers and must be supplied explicitly. Do not use this executable with real funds or expose it as a public Mainnet node.
+The optional HTTPS endpoint serves GET /health with the BTCN identity contract used by the mobile apps. It reports process/network endpoint availability only; it does not report synchronization, finality, balance, or participation. The example ports and magic are local development examples only. Chain ID and genesis hash must be identical across peers and must be supplied explicitly. Do not use this executable with real funds or expose it as a public Mainnet node.
 
 ## Current limitations
 
