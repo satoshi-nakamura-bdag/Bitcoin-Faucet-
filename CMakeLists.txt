@@ -15,6 +15,7 @@ add_library(btcF_core
     src/block.c
     src/merkle.c
     src/crypto.c
+    src/post_quantum.c
     src/transaction.c
     src/utxo.c
     src/wallet_keys.c
@@ -82,6 +83,13 @@ if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
     target_compile_options(btcF_merkle_tests PRIVATE -Wall -Wextra -Wpedantic -Werror)
 endif()
 add_test(NAME merkle_tree_invariants COMMAND btcF_merkle_tests)
+
+add_executable(btcF_post_quantum_tests tests/test_post_quantum.c)
+target_link_libraries(btcF_post_quantum_tests PRIVATE btcF_core)
+if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
+    target_compile_options(btcF_post_quantum_tests PRIVATE -Wall -Wextra -Wpedantic -Werror)
+endif()
+add_test(NAME post_quantum_ml_dsa_65 COMMAND btcF_post_quantum_tests)
 
 add_executable(btcF_crypto_tests tests/test_crypto.c)
 target_link_libraries(btcF_crypto_tests PRIVATE btcF_core)
