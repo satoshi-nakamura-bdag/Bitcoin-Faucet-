@@ -271,6 +271,6 @@ endif()
 
 add_test(
     NAME btcn_three_node_transport_smoke
-    COMMAND sh \${CMAKE_CURRENT_SOURCE_DIR}/tests/test_btcn_three_node_transport.sh $<TARGET_FILE:btcn_node>
+    COMMAND sh ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_btcn_three_node_transport.sh $<TARGET_FILE:btcn_node>
 )
 set_tests_properties(btcn_three_node_transport_smoke PROPERTIES TIMEOUT 45)
