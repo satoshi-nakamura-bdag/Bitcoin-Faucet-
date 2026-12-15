@@ -14,7 +14,7 @@ int main(void)
     uint8_t seeds[3][32], chain[32], block[32];
     btcF_bft_vote votes[3];
     btcF_bft_validator validators[3];
-    size_t i;
+    size_t i;\n    uint8_t wire[BTCF_BFT_VOTE_V1_SIZE];\n    btcF_bft_vote decoded;
     memset(chain, 0x41, sizeof(chain));
     memset(block, 0x52, sizeof(block));
     memset(seeds, 0, sizeof(seeds));
@@ -34,6 +34,26 @@ int main(void)
         assert(btcF_bft_vote_verify(&votes[i]));
     }
     assert(btcF_bft_certificate_verify(votes, 3u, validators, 3u, 2u));
+    assert(btcF_bft_vote_encode(&votes[0], wire, sizeof(wire)));
+    memset(&decoded, 0xA5, sizeof(decoded));
+    assert(btcF_bft_vote_decode(wire, sizeof(wire), &decoded));
+    assert(decoded.height == votes[0].height);
+    assert(decoded.round == votes[0].round && decoded.step == votes[0].step);
+    assert(memcmp(&decoded.chain_id, &votes[0].chain_id, 32u) == 0);
+    assert(memcmp(&decoded.signature, &votes[0].signature, 64u) == 0);
+    wire[BTCF_BFT_VOTE_V1_SIZE - 1u] ^= 1u;
+    assert(!btcF_bft_vote_decode(wire, sizeof(wire), &decoded));
+    {
+        btcF_bft_vote zero;
+        memset(&zero, 0xA5, sizeof(zero));
+        assert(!btcF_bft_vote_decode(wire, sizeof(wire) - 1u, &zero));
+        {
+            const uint8_t *bytes = (const uint8_t *)&zero;
+            size_t k;
+            for (k = 0u; k < sizeof(zero); ++k) assert(bytes[k] == 0u);
+        }
+    }
+    assert(!btcF_bft_vote_encode(&votes[0], wire, sizeof(wire) - 1u));
     {
         btcF_bft_vote invalid = votes[0];
         memset(invalid.chain_id, 0, sizeof(invalid.chain_id));
