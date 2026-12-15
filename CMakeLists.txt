@@ -36,6 +36,7 @@ add_library(btcF_core
     src/bft_hybrid.c
     src/pof_participation.c
     src/btcn_participation_event_v2.c
+    src/btcn_bft_commit.c
 )
 target_include_directories(btcF_core PUBLIC include)
 target_link_libraries(btcF_core PUBLIC OpenSSL::Crypto)
@@ -274,3 +275,11 @@ add_test(
     COMMAND sh ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_btcn_three_node_transport.sh $<TARGET_FILE:btcn_node>
 )
 set_tests_properties(btcn_three_node_transport_smoke PROPERTIES TIMEOUT 45)
+
+
+add_executable(btcn_bft_commit_tests tests/test_btcn_bft_commit.c)
+target_link_libraries(btcn_bft_commit_tests PRIVATE btcF_core)
+if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
+    target_compile_options(btcn_bft_commit_tests PRIVATE -Wall -Wextra -Wpedantic -Werror)
+endif()
+add_test(NAME btcn_bft_commit_gate COMMAND btcn_bft_commit_tests)
