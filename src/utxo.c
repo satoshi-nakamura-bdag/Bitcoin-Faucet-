@@ -221,6 +221,83 @@ size_t btcF_utxo_ledger_count(const btcF_utxo_ledger *ledger)
     return ledger == NULL ? 0u : ledger->count;
 }
 
+static btcF_utxo_ledger *clone_ledger(const btcF_utxo_ledger *source)
+{
+    btcF_utxo_ledger *copy;
+    size_t i;
+
+    if (source == NULL) return NULL;
+    copy = btcF_utxo_ledger_create();
+    if (copy == NULL) return NULL;
+    if (!reserve_entries(copy, source->count)) {
+        btcF_utxo_ledger_destroy(copy);
+        return NULL;
+    }
+    for (i = 0u; i < source->count; ++i) {
+        const btcF_utxo_entry *original = &source->entries[i];
+        btcF_utxo_entry *entry = &copy->entries[copy->count];
+        uint8_t *locking_copy = NULL;
+        if (original->locking_data_size != 0u) {
+            locking_copy = (uint8_t *)malloc(original->locking_data_size);
+            if (locking_copy == NULL) {
+                btcF_utxo_ledger_destroy(copy);
+                return NULL;
+            }
+            memcpy(locking_copy, original->locking_data,
+                   original->locking_data_size);
+        }
+        *entry = *original;
+        entry->locking_data = locking_copy;
+        ++copy->count;
+    }
+    return copy;
+}
+
+bool btcF_utxo_ledger_apply_block(
+    btcF_utxo_ledger *ledger,
+    const btcF_block_v1 *block,
+    btcF_utxo_authorize_input_fn authorize_input,
+    void *context,
+    uint64_t *total_fees)
+{
+    btcF_utxo_ledger *staged;
+    btcF_utxo_entry *old_entries;
+    size_t old_count, old_capacity, i;
+    uint64_t fees = 0u;
+
+    if (ledger == NULL || block == NULL || authorize_input == NULL ||
+        total_fees == NULL || !btcF_block_v1_is_well_formed(block))
+        return false;
+
+    staged = clone_ledger(ledger);
+    if (staged == NULL) return false;
+
+    for (i = 0u; i < block->transaction_count; ++i) {
+        uint64_t transaction_fee = 0u;
+        if (!btcF_utxo_ledger_apply_transaction(
+                staged, &block->transactions[i], authorize_input,
+                context, &transaction_fee) ||
+            transaction_fee > BTCF_MAX_SUPPLY_UNITS - fees) {
+            btcF_utxo_ledger_destroy(staged);
+            return false;
+        }
+        fees += transaction_fee;
+    }
+
+    old_entries = ledger->entries;
+    old_count = ledger->count;
+    old_capacity = ledger->capacity;
+    ledger->entries = staged->entries;
+    ledger->count = staged->count;
+    ledger->capacity = staged->capacity;
+    staged->entries = old_entries;
+    staged->count = old_count;
+    staged->capacity = old_capacity;
+    btcF_utxo_ledger_destroy(staged);
+    *total_fees = fees;
+    return true;
+}
+
 
 #define BTCF_UTXO_SNAPSHOT_HEADER_SIZE 16u
 #define BTCF_UTXO_SNAPSHOT_CHECKSUM_SIZE 32u
