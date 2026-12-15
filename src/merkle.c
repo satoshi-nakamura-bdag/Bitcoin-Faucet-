@@ -52,8 +52,12 @@ bool btcF_merkle_root(
     size_t index;
     size_t active_count;
 
+    if (output_root == NULL) {
+        return false;
+    }
+    memset(output_root, 0, BTCF_MERKLE_HASH_SIZE);
     if (transaction_ids == NULL || scratch == NULL ||
-        output_root == NULL || transaction_count == 0u ||
+        transaction_count == 0u ||
         transaction_count > SIZE_MAX / BTCF_MERKLE_HASH_SIZE) {
         return false;
     }
@@ -75,6 +79,7 @@ bool btcF_merkle_root(
                 NULL,
                 0u,
                 scratch + (index * BTCF_MERKLE_HASH_SIZE))) {
+            memset(output_root, 0, BTCF_MERKLE_HASH_SIZE);
             return false;
         }
     }
@@ -104,6 +109,7 @@ bool btcF_merkle_root(
                     right,
                     BTCF_MERKLE_HASH_SIZE,
                     scratch + (index * BTCF_MERKLE_HASH_SIZE))) {
+                memset(output_root, 0, BTCF_MERKLE_HASH_SIZE);
                 return false;
             }
         }
