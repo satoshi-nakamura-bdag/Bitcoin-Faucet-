@@ -17,7 +17,7 @@ write_files:
       #!/bin/bash
       set -euo pipefail
       REPO_URL="https://github.com/satoshi-nakamura-bdag/Bitcoin-Network.git"
-      SOURCE_COMMIT="2e677eb9151365996ddc475ec719a3a05e3b36f0ee2bab99af54ce83d5784e16"
+      SOURCE_COMMIT="374df1566e65876d4c0898d6cdf1e2534607c04e61347d9a8ddf37b926103bbb"
       SOURCE_DIR="/opt/Bitcoin-Network"
       if [ ! -d "$SOURCE_DIR/.git" ]; then
         git clone --no-checkout "$REPO_URL" "$SOURCE_DIR"
@@ -25,9 +25,9 @@ write_files:
       git -C "$SOURCE_DIR" fetch --depth 1 origin "$SOURCE_COMMIT"
       git -C "$SOURCE_DIR" checkout --detach "$SOURCE_COMMIT"
       cmake -S "$SOURCE_DIR" -B "$SOURCE_DIR/build-node" -DCMAKE_BUILD_TYPE=Release
-      cmake --build "$SOURCE_DIR/build-node" --target btcn_node --parallel 2
+      cmake --build "$SOURCE_DIR/build-node" --target btcn_network_server --parallel 2
       install -d -o root -g root -m 0755 /opt/btcn/bin
-      install -m 0755 "$SOURCE_DIR/build-node/btcn_node" /opt/btcn/bin/btcn_node
+      install -m 0755 "$SOURCE_DIR/build-node/btcn_network_server" /opt/btcn/bin/btcn_network_server
       install -d -o btcn -g btcn -m 0750 /var/lib/btcn
       cat > /etc/systemd/system/btcn-node.service <<'UNIT'
       [Unit]
@@ -38,7 +38,7 @@ write_files:
       Type=simple
       User=btcn
       Group=btcn
-      ExecStart=/opt/btcn/bin/btcn_node --listen 19444 --headers-file /var/lib/btcn/headers.dat
+      ExecStart=/opt/btcn/bin/btcn_network_server --listen 19444 --headers-file /var/lib/btcn/headers.dat
       Restart=always
       RestartSec=5
       LimitNOFILE=65536
