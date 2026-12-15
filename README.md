@@ -23,6 +23,7 @@ Bitcoin Network is an independent blockchain project exploring **Proof of Networ
 - [Wallet WIF and key-management specification](docs/WALLET_PRIVATE_KEY_FORMAT_V1.md)
 - [UTXO ledger engineering status](docs/UTXO_LEDGER_V1.md)
 - [BTCN node transport bootstrap](docs/BTCN_NODE_TRANSPORT_BOOTSTRAP_V1.md)
+- [BTCN full-block envelope V1](docs/BTCN_BLOCK_ENVELOPE_V1.md)
 - [BTCN BFT commit gate](docs/BTCN_BFT_COMMIT_GATE_V1.md)
 - [P2P frame protocol](docs/P2P_FRAME_V1.md)
 - [P2P connected peer registry](docs/P2P_PEER_REGISTRY_V1.md)
