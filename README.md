@@ -12,6 +12,7 @@ Bitcoin Network is an independent blockchain project exploring **Proof of Networ
 - [Whitepaper draft 0.1](docs/WHITEPAPER.md)
 - [Monetary design](docs/ECONOMICS.md)
 - [Proof of Network Participation engineering status](docs/CONSENSUS_STATUS.md)
+- [V-SHA256 virtual participation engine specification](docs/V-SHA256_V1.md)
 - [Transaction encoding and parser](docs/TRANSACTION_ENCODING_V1.md)
 - [Virtual participation accounting units (legacy VFH/VFD engineering names)](docs/VIRTUAL_POF_UNITS_V1.md)
 - [PoNP participation registry and recovery snapshot](docs/POF_PARTICIPATION_REGISTRY_V1.md)
