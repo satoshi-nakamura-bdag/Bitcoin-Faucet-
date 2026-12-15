@@ -20,10 +20,8 @@ import java.util.concurrent.Executors
 
 class MainActivity : Activity() {
     private lateinit var content: LinearLayout
-    private lateinit var connectionButton: Button
     private var connected = false
-    private var p2pStatus = "P2P NOT CONNECTED"
-    private val networkPrefs by lazy { getSharedPreferences("btcn_p2p", Context.MODE_PRIVATE) }
+    private val p2pStatus = "PEER DISCOVERY NOT AVAILABLE — TESTNET SEEDS NOT DEPLOYED"
     private var selectedDevice = "BTCN STARTER"
     private val executor = Executors.newSingleThreadExecutor()
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -74,10 +72,10 @@ class MainActivity : Activity() {
         root.addView(label("BITCOIN NETWORK", 13f, true))
         root.addView(label("MINER", 30f, true))
         root.addView(label("Proof of Network Participation • V-SHA256"))
-        connectionButton = action(if (connected) "🟢 P2P CONNECTED" else "🔴 P2P NOT CONNECTED") { showNetworkSettings() }
-        connectionButton.setBackgroundColor(if (connected) 0xFF16834A.toInt() else 0xFFB3261E.toInt())
-        connectionButton.setTextColor(0xFFFFFFFF.toInt())
-        root.addView(connectionButton)
+        val networkButton = action("TESTNET DETAILS — NOT CONNECTED") { showNetworkInfo() }
+        networkButton.setBackgroundColor(0xFFB3261E.toInt())
+        networkButton.setTextColor(0xFFFFFFFF.toInt())
+        root.addView(networkButton)
         val scroll = ScrollView(this)
         content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(0, 12, 0, 12) }
         scroll.addView(content)
@@ -89,8 +87,8 @@ class MainActivity : Activity() {
         panel("DEVICE CATALOGUE", "Selected: $selectedDevice\nFree and paid virtual device profiles.",) { showDevices() }
         panel("LIVE MINING DATA", if (connected) "Node reachable. Live VFH/s, VFD, VShare and reward data require the authenticated participation API." else "VFH/s: —   VFD: —   Accepted VShares: —   Blocks: —   Rewards: —")
         panel("DEPOSITS", "USDT-BEP20 and BTC-BEP20 deposit support is not activated. Deposit addresses must come from a verified BSC deposit service; do not send funds to an unverified address.") { showDepositInfo() }
-        root.addView(action("P2P CONNECTION STATUS") { showNetworkSettings() })
-        root.addView(action("SETTINGS") { showNetworkSettings() })
+        root.addView(action("NETWORK DETAILS") { showNetworkInfo() })
+        root.addView(action("SETTINGS") { showNetworkInfo() })
         setContentView(root)
     }
 
@@ -118,45 +116,20 @@ class MainActivity : Activity() {
     }
 
 
-    private fun showNetworkSettings() {
-        val form = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(24, 8, 24, 0) }
-        fun field(key: String, hintText: String, numeric: Boolean = false): EditText {
-            val input = EditText(this).apply {
-                hint = hintText
-                isSingleLine = true
-                setText(networkPrefs.getString(key, ""))
-                if (numeric) inputType = 2
-            }
-            form.addView(input)
-            return input
-        }
-        form.addView(label("Direct TCP peer connection. No central server. Network identity must match the node.", 13f))
-        val host = field("host", "Peer host or IP")
-        val port = field("port", "P2P port", true)
-        val magic = field("magic", "Network magic — 8 hex characters")
-        val chain = field("chain", "Chain ID — 64 hex characters")
-        val genesis = field("genesis", "Genesis hash — 64 hex characters")
-        AlertDialog.Builder(this).setTitle("Connect to BTCN Peer").setView(form)
-            .setNegativeButton("CANCEL", null)
-            .setPositiveButton("CONNECT") { _, _ ->
-                val h = host.text.toString().trim()
-                val p = port.text.toString().trim().toIntOrNull() ?: 0
-                val m = magic.text.toString().trim()
-                val c = chain.text.toString().trim()
-                val g = genesis.text.toString().trim()
-                networkPrefs.edit().putString("host", h).putString("port", port.text.toString().trim())
-                    .putString("magic", m).putString("chain", c).putString("genesis", g).apply()
-                connected = false
-                p2pStatus = "P2P CONNECTING…"
-                renderDashboard()
-                BtcnP2PClient.connect(h, p, m, c, g) { status ->
-                    mainHandler.post {
-                        p2pStatus = status
-                        connected = status.startsWith("CONNECTED")
-                        renderDashboard()
-                    }
-                }
-            }.show()
+    private fun showNetworkInfo() {
+        AlertDialog.Builder(this)
+            .setTitle("Bitcoin Network Testnet V1")
+            .setMessage(
+                "Network: BTCN Testnet V1\\n" +
+                "Protocol: 2\\n" +
+                "Network magic: 42544354\\n" +
+                "P2P port: 19444\\n" +
+                "Genesis: b56ba9ee09f2f05318b822d75ac4650ac6e11bfbf583242bccc4e6a0accbcebb\\n" +
+                "Chain ID: 50ab5b32f3d1cdb39f02cb88dd2514f532e0803ef4a524ca22f1df37ea2a4ea9\\n\\n" +
+                "No public bootstrap peers are deployed. Automatic peer discovery and authenticated PoNP participation remain unavailable. Mining is not active and no rewards are being earned."
+            )
+            .setPositiveButton("OK", null)
+            .show()
     }
 
 
