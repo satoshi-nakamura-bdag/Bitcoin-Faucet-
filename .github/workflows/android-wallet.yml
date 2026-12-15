@@ -5,7 +5,8 @@ on:
     branches: [main, 'protocol/btcn-v2-foundation']
     paths:
       - "android/**"
-      - "src/wallet.c"
+      - "src/**"
+      - "include/**"
       - "src/wallet_keys.c"
       - "include/btcF_wallet.h"
       - "include/btcF_wallet_keys.h"
