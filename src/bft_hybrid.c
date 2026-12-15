@@ -25,7 +25,7 @@ static uint64_t r64(const uint8_t *p) { uint64_t v=0u; size_t i; for(i=0;i<8u;++
 static bool context_valid(const btcF_bft_hybrid_vote *v) {
     return v != NULL &&
         (v->step == BTCF_BFT_HYBRID_PREVOTE || v->step == BTCF_BFT_HYBRID_PRECOMMIT) &&
-        v->height != 0u && nonzero(v->chain_id,32u) && nonzero(v->block_id,32u) &&
+        v->height != 0u && nonzero(v->chain_id,32u) &&
         nonzero(v->validator_id,32u) && nonzero(v->ed25519_public_key,32u) &&
         v->ml_dsa_public_key_der != NULL && v->ml_dsa_public_key_der_size > 0u &&
         v->ml_dsa_public_key_der_size <= BTCF_BFT_HYBRID_MAX_PUBLIC_KEY_DER;
