@@ -13,6 +13,8 @@ BTCF must support cryptographic agility across wallet keys, transaction authoriz
 - ML-DSA-65 message signing and verification using DER-encoded keys.
 - Provider-backed ML-KEM-768 key generation, encapsulation, and decapsulation.
 - ML-KEM shared-secret agreement self-test, including secret-buffer clearing on failed operations.
+- A versioned hybrid signature envelope requiring both Ed25519 and ML-DSA-65 signatures, with domain separation and strict rejection of classical-only/downgraded envelopes.
+- Hybrid envelope tests for valid verification, altered-message rejection, and algorithm-ID downgrade rejection.
 - A self-test that performs key generation, signature verification, and altered-message rejection when the active OpenSSL provider supports ML-DSA-65.
 - On older OpenSSL/provider builds without ML-DSA-65, the capability test reports unavailable instead of pretending that PQ protection is active.
 
@@ -24,14 +26,14 @@ The implementation is an isolated cryptographic primitive. It is not yet wired i
 | --- | --- | --- |
 | Digital signatures | ML-DSA-65 (FIPS 204) | Primitive wrapper implemented; provider-dependent; integration pending |
 | Key encapsulation | ML-KEM-768 (FIPS 203) | Primitive wrapper implemented; provider-dependent; integration pending |
-| Transition | Classical + PQ hybrid | Format and downgrade policy not finalized |
+| Transition | Ed25519 + ML-DSA-65 hybrid envelope | Experimental primitive implemented; not integrated into consensus or wallet formats |
 | Legacy wallet compatibility | secp256k1/WIF | Existing prototype; not quantum-resistant |
 
 ## Required next stages
 
 1. Validate ML-KEM-768 against independent FIPS 203 test vectors and another implementation.
 2. Define canonical versioned key and signature encodings, algorithm identifiers, and domain separation.
-3. Define hybrid signature verification rules, including exact acceptance policy and downgrade resistance.
+3. Review the experimental hybrid envelope and define its normative use, key identities, canonical wire encoding, and network activation rules.
 4. Add wallet key generation/import/export and encrypted-keystore support for PQ key material.
 5. Define transaction authorization and address/script versioning for classical, PQ, and hybrid spends.
 6. Integrate PQ/hybrid validator signatures into the BFT protocol without conflating validator identity with wallet identity.
