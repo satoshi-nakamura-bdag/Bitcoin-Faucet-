@@ -5,6 +5,7 @@
 
 #include <openssl/rand.h>
 #include <netdb.h>
+#include <pthread.h>
 #include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -21,6 +22,7 @@ static volatile sig_atomic_t running = 1;
 static uint64_t nonce_cache[BTCN_NODE_NONCE_CACHE_SIZE];
 static size_t nonce_cache_count;
 static size_t nonce_cache_next;
+static pthread_mutex_t nonce_mutex = PTHREAD_MUTEX_INITIALIZER;
 
 static void stop_node(int signal_number)
 {
@@ -65,13 +67,19 @@ static int parse_port(const char *text, char output[6])
 static bool nonce_seen(uint64_t nonce, void *context)
 {
     size_t i;
+    bool seen = false;
     (void)context;
-    for (i = 0u; i < nonce_cache_count; ++i)
-        if (nonce_cache[i] == nonce) return true;
-    nonce_cache[nonce_cache_next] = nonce;
-    nonce_cache_next = (nonce_cache_next + 1u) % BTCN_NODE_NONCE_CACHE_SIZE;
-    if (nonce_cache_count < BTCN_NODE_NONCE_CACHE_SIZE) ++nonce_cache_count;
-    return false;
+    (void)pthread_mutex_lock(&nonce_mutex);
+    for (i = 0u; i < nonce_cache_count; ++i) {
+        if (nonce_cache[i] == nonce) { seen = true; break; }
+    }
+    if (!seen) {
+        nonce_cache[nonce_cache_next] = nonce;
+        nonce_cache_next = (nonce_cache_next + 1u) % BTCN_NODE_NONCE_CACHE_SIZE;
+        if (nonce_cache_count < BTCN_NODE_NONCE_CACHE_SIZE) ++nonce_cache_count;
+    }
+    (void)pthread_mutex_unlock(&nonce_mutex);
+    return seen;
 }
 
 static int create_listener(const char *port)
@@ -158,11 +166,86 @@ done:
     (void)close(peer_fd);
 }
 
+typedef struct {
+    int socket_fd;
+    uint8_t network_magic[4];
+    btcF_p2p_version_message local;
+} peer_worker_args;
+
+static void *peer_worker(void *opaque)
+{
+    peer_worker_args *args = (peer_worker_args *)opaque;
+    if (args != NULL) {
+        handle_peer(args->socket_fd, args->network_magic, &args->local);
+        free(args);
+    }
+    return NULL;
+}
+
+static int spawn_peer_worker(
+    int socket_fd, const uint8_t network_magic[4],
+    const btcF_p2p_version_message *local)
+{
+    peer_worker_args *args;
+    pthread_t thread;
+    args = (peer_worker_args *)calloc(1u, sizeof(*args));
+    if (args == NULL) { (void)close(socket_fd); return 0; }
+    args->socket_fd = socket_fd;
+    memcpy(args->network_magic, network_magic, 4u);
+    args->local = *local;
+    if (pthread_create(&thread, NULL, peer_worker, args) != 0) {
+        free(args);
+        (void)close(socket_fd);
+        return 0;
+    }
+    (void)pthread_detach(thread);
+    return 1;
+}
+
+static int connect_target(const char *target)
+{
+    char host[256], service[6];
+    const char *separator;
+    size_t host_size;
+    struct addrinfo hints, *addresses = NULL, *entry;
+    int socket_fd = -1, attempt;
+
+    if (target == NULL) return -1;
+    separator = strrchr(target, ':');
+    if (separator == NULL) return -1;
+    host_size = (size_t)(separator - target);
+    if (host_size == 0u || host_size >= sizeof(host)) return -1;
+    memcpy(host, target, host_size);
+    host[host_size] = '\0';
+    if (!parse_port(separator + 1, service)) return -1;
+
+    memset(&hints, 0, sizeof(hints));
+    hints.ai_family = AF_UNSPEC;
+    hints.ai_socktype = SOCK_STREAM;
+    if (getaddrinfo(host, service, &hints, &addresses) != 0) return -1;
+
+    for (attempt = 0; attempt < 10 && socket_fd < 0 && running; ++attempt) {
+        for (entry = addresses; entry != NULL; entry = entry->ai_next) {
+            int candidate = socket(entry->ai_family, entry->ai_socktype,
+                                   entry->ai_protocol);
+            if (candidate < 0) continue;
+            if (connect(candidate, entry->ai_addr, entry->ai_addrlen) == 0) {
+                socket_fd = candidate;
+                break;
+            }
+            (void)close(candidate);
+        }
+        if (socket_fd < 0) (void)sleep(1u);
+    }
+    freeaddrinfo(addresses);
+    return socket_fd;
+}
+
 static void usage(const char *program)
 {
     (void)fprintf(stderr,
         "Bitcoin Network Node bootstrap (experimental)\n"
-        "Usage: %s --listen PORT --network-magic HEX8 --chain-id HEX64 --genesis-hash HEX64\n"
+        "Usage: %s --listen PORT --network-magic HEX8 --chain-id HEX64 --genesis-hash HEX64 [--connect HOST:PORT ...]\n"
         "All network identity values are explicit; no Mainnet/Testnet defaults exist.\n",
         program);
 }
@@ -171,6 +254,8 @@ int main(int argc, char **argv)
 {
     uint8_t network_magic[4] = {0}, chain_id[32] = {0}, genesis_hash[32] = {0};
     char port[6] = {0};
+    char peer_targets[16][256];
+    size_t peer_count = 0u, peer_index;
     btcF_p2p_version_message local;
     int i, listener;
 
@@ -185,6 +270,11 @@ int main(int argc, char **argv)
             if (!decode_hex(argv[i + 1], chain_id, sizeof(chain_id))) { usage(argv[0]); return EXIT_FAILURE; }
         } else if (strcmp(argv[i], "--genesis-hash") == 0) {
             if (!decode_hex(argv[i + 1], genesis_hash, sizeof(genesis_hash))) { usage(argv[0]); return EXIT_FAILURE; }
+        } else if (strcmp(argv[i], "--connect") == 0) {
+            size_t target_size = strlen(argv[i + 1]);
+            if (peer_count >= 16u || target_size == 0u || target_size >= sizeof(peer_targets[0])) { usage(argv[0]); return EXIT_FAILURE; }
+            memcpy(peer_targets[peer_count], argv[i + 1], target_size + 1u);
+            ++peer_count;
         } else {
             usage(argv[0]);
             return EXIT_FAILURE;
@@ -223,13 +313,22 @@ int main(int argc, char **argv)
     (void)printf("Transport bootstrap only: block sync and consensus are not active.\n");
     (void)fflush(stdout);
 
+    for (peer_index = 0u; peer_index < peer_count; ++peer_index) {
+        int peer_fd = connect_target(peer_targets[peer_index]);
+        if (peer_fd < 0) {
+            (void)fprintf(stderr, "Unable to connect to peer %s\n", peer_targets[peer_index]);
+            continue;
+        }
+        (void)spawn_peer_worker(peer_fd, network_magic, &local);
+    }
+
     while (running) {
         int peer_fd = accept(listener, NULL, NULL);
         if (peer_fd < 0) {
             if (!running) break;
             continue;
         }
-        handle_peer(peer_fd, network_magic, &local);
+        (void)spawn_peer_worker(peer_fd, network_magic, &local);
     }
     (void)close(listener);
     return EXIT_SUCCESS;
