@@ -4,6 +4,7 @@ import java.io.DataInputStream
 import java.io.DataOutputStream
 import java.net.InetSocketAddress
 import java.net.Socket
+import java.net.SocketTimeoutException
 import java.security.MessageDigest
 import java.security.SecureRandom
 import java.util.concurrent.ConcurrentHashMap
@@ -65,18 +66,30 @@ internal object BtcnP2PClient {
                 writeFrame(output, magic, "verack", ByteArray(0))
                 val ack = readFrame(input, magic)
                 require(ack.first == "verack" && ack.second.isEmpty()) { "Peer did not complete verack." }
-                peer.soTimeout = 0
+                peer.soTimeout = 25_000
                 socket = peer
                 running = true
                 callback("CONNECTED — P2P v2; chain ID and genesis verified.")
+                var pendingPing: Long? = null
                 while (running && !peer.isClosed) {
-                    val frame = readFrame(input, magic)
+                    val frame = try { readFrame(input, magic) } catch (_: SocketTimeoutException) {
+                        require(pendingPing == null) { "Peer did not answer the keepalive ping." }
+                        val nonce = random.nextLong().let { if (it == 0L) 1L else it }
+                        val ping = ByteArray(8)
+                        putU64(ping, 0, nonce)
+                        writeFrame(output, magic, "ping", ping)
+                        pendingPing = nonce
+                        continue
+                    }
                     when (frame.first) {
                         "ping" -> {
                             require(frame.second.size == 8) { "Invalid ping payload." }
                             writeFrame(output, magic, "pong", frame.second)
                         }
-                        "pong" -> require(frame.second.size == 8) { "Invalid pong payload." }
+                        "pong" -> {
+                            require(frame.second.size == 8 && pendingPing != null && getU64(frame.second, 0) == pendingPing) { "Unexpected pong response." }
+                            pendingPing = null
+                        }
                         else -> throw IllegalStateException("Unsupported peer command: ${frame.first}")
                     }
                 }
