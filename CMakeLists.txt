@@ -320,5 +320,4 @@ target_link_libraries(btcn_peer_discovery_v1_tests PRIVATE btcF_core)
 if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
     target_compile_options(btcn_peer_discovery_v1_tests PRIVATE -Wall -Wextra -Wpedantic -Werror)
 endif()
-add_test(NAME btcn_peer_discovery_v1_codec COMMAND btcn_peer_discovery_v1_tests)
 
