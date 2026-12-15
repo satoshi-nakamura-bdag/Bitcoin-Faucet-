@@ -65,8 +65,22 @@ handshake, persistence, and restart behavior.
 
 ## 4. Limitations
 
-- This node does not automatically discover other peers. A peer must currently
-  dial it explicitly using HOST:19444.
+- Outbound peers configured with `--connect HOST:19444` are retried
+  automatically after failed dials or disconnected sessions.
+- No public seed peer is currently deployed, so there is no real public peer
+  address to configure yet. Do not invent or publish a placeholder address.
+- After a real peer is independently verified, add it to systemd:
+  
+      sudo systemctl edit btcn-node
+  
+  Add:
+  
+      [Service]
+      ExecStart=
+      ExecStart=/opt/btcn/bin/btcn_node --listen 19444 --headers-file /var/lib/btcn/headers.dat --connect PEER_PUBLIC_IP:19444
+  
+  Then run `sudo systemctl daemon-reload && sudo systemctl restart btcn-node`.
+  Replace the example with the verified peer address.
 - A public IP and cloud ingress rule are required for inbound peers.
 - The current implementation is experimental header transport, not full chain
   validation or consensus.
