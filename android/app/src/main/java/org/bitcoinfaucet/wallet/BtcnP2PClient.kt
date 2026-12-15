@@ -39,7 +39,7 @@ internal object BtcnP2PClient {
                 val version = ByteArray(104)
                 putU32(version, 0, 2)
                 putU32(version, 4, 2)
-                putU64(version, 8, 1)
+                putU64(version, 8, 0)
                 putU64(version, 16, System.currentTimeMillis() / 1000L)
                 putU64(version, 24, localNonce)
                 putU64(version, 32, 0)
