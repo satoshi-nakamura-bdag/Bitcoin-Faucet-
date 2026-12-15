@@ -1,0 +1,31 @@
+# BTCN Node Transport Bootstrap V1
+
+Status: experimental development milestone; not a complete node or network release.
+
+## Included in this milestone
+
+- A btcn_node executable with an explicit TCP listen port.
+- Explicit network magic, chain ID, and genesis hash arguments. No Mainnet or Testnet identity is silently selected.
+- BTCN P2P version handshake using the existing V1 frame and handshake primitives.
+- Exact chain/genesis identity and protocol-version negotiation.
+- A bounded in-memory remote-nonce replay cache.
+- verack exchange and ping/pong response handling.
+- Socket read/write timeouts and clean process shutdown signals.
+
+## Build
+
+    cmake -S . -B build
+    cmake --build build --parallel
+    ctest --test-dir build --output-on-failure
+
+## Run
+
+    ./build/btcn_node --listen 19444 --network-magic 4254434e --chain-id <64-hex-character-chain-id> --genesis-hash <64-hex-character-genesis-hash>
+
+The example port and magic are local development examples only. Chain ID and genesis hash must be identical across peers and must be supplied explicitly. Do not use this executable with real funds or expose it as a public Mainnet node.
+
+## Current limitations
+
+This milestone is only a TCP transport bootstrap. It is single-connection-at-a-time and accepts inbound peers only. It does not yet dial outbound peers, discover peers, serve or synchronize headers/blocks/transactions, maintain a mempool, validate blocks against a persistent chainstate, or connect BFT certificates to block commits. The nonce cache is process-local and is not a durable authenticated peer-identity system.
+
+No BFT consensus, PoNP/VFH/VFD/VShare reward logic, wallet RPC, Miner participation RPC, Testnet deployment, or Mainnet activation is claimed by this milestone. Those require subsequent protocol implementations and adversarial multi-node tests.
