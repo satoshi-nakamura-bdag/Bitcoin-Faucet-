@@ -10,6 +10,12 @@ packages:
   - ufw
 
 write_files:
+  - path: /etc/btcn/peers.conf
+    owner: root:btcn
+    permissions: "0640"
+    content: |
+      # Add one verified BTCN peer per line as HOST:19444.
+      # Leave empty until a real peer has completed the BTCN V1 handshake.
   - path: /usr/local/sbin/install-btcn-testnet
     owner: root:root
     permissions: "0755"
@@ -17,7 +23,7 @@ write_files:
       #!/bin/bash
       set -euo pipefail
       REPO_URL="https://github.com/satoshi-nakamura-bdag/Bitcoin-Network.git"
-      SOURCE_COMMIT="374df1566e65876d4c0898d6cdf1e2534607c04e61347d9a8ddf37b926103bbb"
+      SOURCE_COMMIT="d60f16c55a9972b51523bc0086ea76a3251ce2616b2d359c708e77bcfd545ee6"
       SOURCE_DIR="/opt/Bitcoin-Network"
       if [ ! -d "$SOURCE_DIR/.git" ]; then
         git clone --no-checkout "$REPO_URL" "$SOURCE_DIR"
@@ -38,7 +44,7 @@ write_files:
       Type=simple
       User=btcn
       Group=btcn
-      ExecStart=/opt/btcn/bin/btcn_network_server --listen 19444 --headers-file /var/lib/btcn/headers.dat
+      ExecStart=/opt/btcn/bin/btcn_network_server --listen 19444 --headers-file /var/lib/btcn/headers.dat --peers-file /etc/btcn/peers.conf
       Restart=always
       RestartSec=5
       LimitNOFILE=65536
