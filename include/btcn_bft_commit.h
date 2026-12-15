@@ -35,6 +35,16 @@ bool btcn_bft_commit_gate_verify_and_commit(
     const btcF_bft_vote *votes,
     size_t vote_count);
 
+/* Saves the committed tip atomically with chain/genesis/validator-set binding. */
+bool btcn_bft_commit_gate_save_snapshot(
+    const btcn_bft_commit_gate *gate,
+    const char *path);
+
+/* Loads a previously saved tip only when chain, genesis and validator set match. */
+bool btcn_bft_commit_gate_load_snapshot(
+    btcn_bft_commit_gate *gate,
+    const char *path);
+
 bool btcn_bft_commit_gate_get_tip(
     const btcn_bft_commit_gate *gate,
     btcF_block_header *tip,
