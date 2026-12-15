@@ -11,8 +11,8 @@ packages:
 
 write_files:
   - path: /etc/btcn/peers.conf
-    owner: root:btcn
-    permissions: "0640"
+    owner: root:root
+    permissions: "0644"
     content: |
       # Add one verified BTCN peer per line as HOST:19444.
       # Leave empty until a real peer has completed the BTCN V1 handshake.
