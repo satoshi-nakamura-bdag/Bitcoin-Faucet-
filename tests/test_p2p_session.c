@@ -34,10 +34,14 @@ int main(void)
                                       &services, &height));
 
     assert(btcF_p2p_session_track_request(manager, peer_a, &tx));
-    assert(btcF_p2p_session_track_request(manager, peer_a, &block));
+    assert(btcF_p2p_session_track_request_until(manager, peer_a, &block, 500u));
     assert(btcF_p2p_session_track_request(manager, peer_b, &tx));
     assert(btcF_p2p_session_pending_request_count(manager) == 3u);
     assert(!btcF_p2p_session_track_request(manager, unknown, &block));
+
+    assert(btcF_p2p_session_expire_requests(manager, 499u) == 0u);
+    assert(btcF_p2p_session_expire_requests(manager, 500u) == 1u);
+    assert(btcF_p2p_session_pending_request_count(manager) == 2u);
 
     assert(btcF_p2p_session_remove_peer(manager, peer_a));
     assert(btcF_p2p_session_peer_count(manager) == 1u);
