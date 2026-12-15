@@ -28,11 +28,27 @@ typedef struct {
     uint32_t multiplier_bps;
 } btcF_device_entitlement;
 
+typedef bool (*btcF_device_entitlement_revocation_check)(
+    const uint8_t entitlement_id[BTCF_DEVICE_ENTITLEMENT_ID_SIZE],
+    uint64_t revocation_version,
+    void *context);
+
 /*
- * Verify a canonical, domain-separated Ed25519 entitlement signature.
- * The caller must separately enforce payment finality, revocation state,
- * epoch validity, product catalogue policy, and consensus weight caps.
+ * Verify signature and runtime policy against a trusted chain ID, current
+ * epoch, configured multiplier ceiling, and caller-supplied revocation state.
+ * issuer_public_key must come from the node's trusted, versioned key set.
+ * Payment finality and product authorization remain external consensus checks.
  */
+bool btcF_device_entitlement_verify_active(
+    const btcF_device_entitlement *entitlement,
+    const uint8_t issuer_public_key[BTCF_CRYPTO_PUBLIC_KEY_SIZE],
+    const uint8_t signature[BTCF_CRYPTO_SIGNATURE_SIZE],
+    const uint8_t expected_chain_id[32],
+    uint64_t current_epoch,
+    uint32_t maximum_multiplier_bps,
+    btcF_device_entitlement_revocation_check is_revoked,
+    void *revocation_context);
+
 bool btcF_device_entitlement_verify(
     const btcF_device_entitlement *entitlement,
     const uint8_t issuer_public_key[BTCF_CRYPTO_PUBLIC_KEY_SIZE],
