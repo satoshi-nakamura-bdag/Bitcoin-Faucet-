@@ -32,6 +32,7 @@ add_library(btcF_core
     src/eligibility.c
     src/proposer.c
     src/bft.c
+    src/bft_hybrid.c
     src/pof_participation.c
 )
 target_include_directories(btcF_core PUBLIC include)
@@ -203,6 +204,13 @@ if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
     target_compile_options(btcF_bft_tests PRIVATE -Wall -Wextra -Wpedantic -Werror)
 endif()
 add_test(NAME bft_vote_certificate_invariants COMMAND btcF_bft_tests)
+
+add_executable(btcF_bft_hybrid_tests tests/test_bft_hybrid.c)
+target_link_libraries(btcF_bft_hybrid_tests PRIVATE btcF_core)
+if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
+    target_compile_options(btcF_bft_hybrid_tests PRIVATE -Wall -Wextra -Wpedantic -Werror)
+endif()
+add_test(NAME bft_hybrid_v2_invariants COMMAND btcF_bft_hybrid_tests)
 
 add_executable(btcF_pof_participation_tests tests/test_pof_participation.c)
 target_link_libraries(btcF_pof_participation_tests PRIVATE btcF_core)
