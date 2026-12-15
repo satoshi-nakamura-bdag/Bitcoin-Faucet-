@@ -11,7 +11,28 @@ permissions:
 
 jobs:
   build-and-test:
+    name: ${{ matrix.compiler }} / ${{ matrix.profile }}
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - compiler: gcc
+            profile: release
+            cflags: "-O2"
+            linker_flags: ""
+          - compiler: clang
+            profile: release
+            cflags: "-O2"
+            linker_flags: ""
+          - compiler: gcc
+            profile: sanitizers
+            cflags: "-O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer"
+            linker_flags: "-fsanitize=address,undefined"
+          - compiler: clang
+            profile: sanitizers
+            cflags: "-O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer"
+            linker_flags: "-fsanitize=address,undefined"
     steps:
       - name: Download source archive
         run: |
@@ -22,10 +43,17 @@ jobs:
           tar -xzf source.tar.gz --strip-components=1 -C source
       - name: Configure
         working-directory: source
-        run: cmake -S . -B build
+        run: |
+          cmake -S . -B build \
+            -DCMAKE_C_COMPILER=${{ matrix.compiler }} \
+            -DCMAKE_C_FLAGS="${{ matrix.cflags }}" \
+            -DCMAKE_EXE_LINKER_FLAGS="${{ matrix.linker_flags }}"
       - name: Build
         working-directory: source
         run: cmake --build build --parallel 2
       - name: Test
         working-directory: source
+        env:
+          ASAN_OPTIONS: detect_leaks=1:strict_string_checks=1
+          UBSAN_OPTIONS: print_stacktrace=1:halt_on_error=1
         run: ctest --test-dir build --output-on-failure
