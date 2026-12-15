@@ -60,6 +60,28 @@ Quorum policy, validator governance, >2/3 weighted quorum arithmetic,
 timeouts, view changes, locking, equivocation handling, persistence, and
 multi-node safety/liveness tests remain protocol blockers.
 
-The latest CI run for commit `c0a10f7` passed all four compiler/sanitizer jobs
-and all 28 tests. This is software test evidence, not a security audit or
-Mainnet readiness claim.
+## Full-block envelope V1 engineering status
+
+A bounded canonical block-envelope codec is now implemented in
+`btcF_block_v1`. It carries the existing 116-byte header, a bounded
+transaction count, and length-prefixed canonical V1 transactions. The codec
+recomputes transaction IDs and verifies the ordered transaction Merkle root;
+it rejects malformed encodings, truncation, trailing bytes, insufficient
+caller buffers, and envelopes larger than 4 MiB.
+
+This is a transport/codec milestone only. It is not yet connected to the node's
+P2P block download/relay path, a persistent block store, UTXO chainstate
+application, transaction authorization/script execution, reward validation,
+PoNP, or BFT finality. See
+[`BTCN_BLOCK_ENVELOPE_V1.md`](BTCN_BLOCK_ENVELOPE_V1.md).
+
+## Latest automated validation
+
+Commit `56c55d7d` passed the four-job GCC/Clang Release and
+ASan/UBSan CI matrix and all 37 CTest tests. The direct P2P header-sync
+integration also passed. These are software build/test results, not a security
+audit, public-network deployment, or Mainnet readiness evidence.
+
+The Android APK workflow for this source revision is separate from the C
+protocol validation and must be checked independently. No production release
+or Mainnet activation is authorized by these results.
