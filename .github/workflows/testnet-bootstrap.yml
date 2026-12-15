@@ -50,6 +50,39 @@ jobs:
       - name: Run complete CTest suite including direct P2P header synchronization
         run: ctest --test-dir build --output-on-failure
 
+      - name: Package tested Linux node
+        run: |
+          mkdir -p dist/btcn-testnet-node
+          install -m 0755 build/btcn_node dist/btcn-testnet-node/btcn_node
+          cp docs/BTCN_NODE_TRANSPORT_BOOTSTRAP_V1.md dist/btcn-testnet-node/README.md
+          cat > dist/btcn-testnet-node/RUN.txt <<'EOF'
+          BTCN Testnet V1 experimental node
+          Platform: Linux x86_64 (GitHub ubuntu-latest runner)
+          Runtime dependency: OpenSSL 3 shared libraries
+
+          Start:
+            ./btcn_node --listen 19444
+
+          Connect to an independently operated peer:
+            ./btcn_node --listen 19445 --connect HOST:19444
+
+          The current node supports direct TCP peer handshake and bounded
+          linear header exchange only. It is NOT a full blockchain node:
+          no block sync/validation, transaction relay, BFT finality,
+          PoNP rewards, or automatic peer discovery are active.
+          No public bootstrap peers are currently deployed.
+          EOF
+          sha256sum dist/btcn-testnet-node/btcn_node > dist/btcn-testnet-node/SHA256SUMS
+          tar -czf dist/btcn-testnet-node-linux-x86_64.tar.gz -C dist btcn-testnet-node
+
+      - name: Upload tested Linux node artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: btcn-testnet-node-linux-x86_64
+          path: dist/btcn-testnet-node-linux-x86_64.tar.gz
+          if-no-files-found: error
+          retention-days: 30
+
       - name: Upload diagnostic logs on failure
         if: failure()
         uses: actions/upload-artifact@v4
