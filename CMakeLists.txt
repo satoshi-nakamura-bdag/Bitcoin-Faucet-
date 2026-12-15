@@ -19,6 +19,7 @@ add_library(btcF_core
     src/transaction.c
     src/utxo.c
     src/wallet_keys.c
+    src/wallet_hybrid.c
     src/wallet.c
     src/p2p.c
     src/p2p_handshake.c
@@ -132,6 +133,13 @@ if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
     target_compile_options(btcF_wallet_keys_tests PRIVATE -Wall -Wextra -Wpedantic -Werror)
 endif()
 add_test(NAME wallet_wif_invariants COMMAND btcF_wallet_keys_tests)
+
+add_executable(btcF_wallet_hybrid_tests tests/test_wallet_hybrid.c)
+target_link_libraries(btcF_wallet_hybrid_tests PRIVATE btcF_core)
+if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
+    target_compile_options(btcF_wallet_hybrid_tests PRIVATE -Wall -Wextra -Wpedantic -Werror)
+endif()
+add_test(NAME wallet_hybrid_signature_invariants COMMAND btcF_wallet_hybrid_tests)
 
 add_executable(btcF_p2p_tests tests/test_p2p.c)
 target_link_libraries(btcF_p2p_tests PRIVATE btcF_core)
