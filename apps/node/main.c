@@ -223,13 +223,8 @@ static void handle_peer(
                 (void)pthread_mutex_lock(&header_store_mutex);
                 if (btcn_header_store_get_tip(header_store, &tip) &&
                     btcF_p2p_headers_extend_tip(&tip, headers, header_count)) {
-                    accepted = true;
-                    for (index = 0u; index < header_count; ++index) {
-                        if (!btcn_header_store_append(header_store, &headers[index])) {
-                            accepted = false;
-                            break;
-                        }
-                    }
+                    accepted = btcn_header_store_append_batch(
+                        header_store, headers, header_count);
                 }
                 request.start_height = btcn_header_store_count(header_store);
                 (void)pthread_mutex_unlock(&header_store_mutex);
