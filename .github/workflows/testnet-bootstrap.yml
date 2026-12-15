@@ -3,7 +3,7 @@ name: BTCN P2P Testnet Bootstrap
 on:
   workflow_dispatch:
   push:
-    branches: [main, 'protocol/btcn-v2-foundation', 'testnet/identity-v1']
+    branches: [main, 'protocol/btcn-v2-foundation']
     paths:
       - "apps/node/**"
       - "deploy/**"
