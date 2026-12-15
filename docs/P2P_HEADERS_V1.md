@@ -15,3 +15,5 @@ The first header is checked for V1 structural validity. Every subsequent header 
 ## Limitations
 
 This message transports headers only. It does not request or transfer full blocks, validate PoF commitments, verify transaction execution, calculate cumulative chain weight, select a best chain, persist headers, or provide BFT finality. The first header's parent context must be checked by the caller against its known chain state. The current P2P session/request manager is not yet integrated with this message handler.
+
+`btcF_p2p_headers_extend_tip` additionally verifies that a decoded batch starts immediately after the caller's known tip. Callers should use it before accepting the batch into their header store; this helper does not choose among competing branches.
