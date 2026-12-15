@@ -15,6 +15,12 @@ bool btcF_p2p_headers_encode(
     const btcF_block_header *headers, size_t header_count,
     uint8_t *output, size_t output_size, size_t *written_size);
 
+/* Verify a decoded batch begins immediately after the caller's known tip. */
+bool btcF_p2p_headers_extend_tip(
+    const btcF_block_header *known_tip,
+    const btcF_block_header *headers,
+    size_t header_count);
+
 bool btcF_p2p_headers_decode(
     const uint8_t *payload, size_t payload_size,
     btcF_block_header *headers, size_t header_capacity, size_t *header_count);
