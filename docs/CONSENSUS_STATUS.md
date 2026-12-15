@@ -1,6 +1,6 @@
-# Proof of Faucet: Engineering Status
+# Proof of Network Participation: Engineering Status
 
-Proof of Faucet (PoF) is the proposed block-production and reward-validation model for Bitcoin Faucet. It is not conventional CPU/GPU proof-of-work mining.
+Proof of Network Participation (PoNP) is the proposed block-production and reward-validation model for Bitcoin Network. It is not conventional CPU/GPU proof-of-work mining.
 
 ## Required protocol properties
 
@@ -9,7 +9,7 @@ Proof of Faucet (PoF) is the proposed block-production and reward-validation mod
 - Claim identifiers must be replay-protected and bound to the relevant chain, account, and validity window.
 - Sybil resistance must not rely on a single easily spoofed device identifier.
 - The protocol must define who proposes blocks, how competing proposals are resolved, and how nodes reach finality.
-- Reward accounting must be deterministic and bounded by the 21,000,000 BTCF maximum.
+- Reward accounting must be deterministic and bounded by the 21,000,000 BTC maximum.
 - Network time, client clocks, and centralized API responses must not independently authorize issuance.
 
 ## Not yet specified
@@ -28,7 +28,7 @@ A centralized faucet service alone is not a decentralized consensus mechanism. T
 
 ## Approved architecture
 
-The project owner has approved the PoF architecture recorded in
+The project owner has approved the PoNP architecture recorded in
 [`POF_CONSENSUS_V1.md`](POF_CONSENSUS_V1.md): verifiable eligibility,
 verifiable random proposer selection, and BFT checkpoint finality. Paid
 participation must not guarantee blocks or rewards and must not purchase
@@ -40,7 +40,7 @@ or a claim that consensus is implemented. Those items remain open as described
 in the architecture document.
 
 
-## Virtual PoF units
+## Virtual PoNP units
 
 The approved design direction now includes VFH/VFH/s, VFD, and accepted VShares for proposer eligibility/weighting and network-node participation assessment. These are virtual participation accounting units, not physical mining hashes. VFH does not grant BFT voting power. Numeric formulas, event proofs, retargeting, node metrics, and thresholds remain unspecified. The design is documented in [`VIRTUAL_POF_UNITS_V1.md`](VIRTUAL_POF_UNITS_V1.md); no implementation or live dashboard is claimed.
 
