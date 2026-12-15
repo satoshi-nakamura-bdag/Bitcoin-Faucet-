@@ -4,7 +4,8 @@ Status: experimental Testnet V1 transport milestone. This is not a complete node
 
 ## Included
 
-- `btcn_node` accepts inbound TCP peers and can dial explicitly configured outbound peers.
+- `btcn_node` accepts inbound TCP peers and can dial outbound peers loaded from a bounded local `--peers-file` registry or explicit `--connect` arguments.
+- Peer registry entries are operator-provided `HOST:PORT` endpoints; they are not discovered or authenticated by a central service.
 - Each peer session is handled by a worker thread.
 - The node uses the repository's compiled Testnet V1 identity from `btcn_testnet_v1.h`; operators do not supply network magic, chain ID, or genesis hash as command-line overrides.
 - P2P version handshake checks network magic, negotiated protocol version, chain ID, genesis hash, timestamp skew, and a bounded process-local nonce replay cache.
@@ -54,7 +55,7 @@ A passing test proves local direct-P2P transport and this limited header-transfe
 
 ## Current limitations and required next work
 
-- No peer discovery is wired into the node. Outbound connections still require an explicitly configured peer. No public seed peers are published or assumed.
+- No peer discovery is wired into the node. Outbound connections still require an explicitly configured peer in `--peers-file` or `--connect`. The registry is local operator configuration, not live `getaddr`/`addr` discovery. No public seed peers are published or assumed.
 - The peer-discovery V1 address codec is a bounded serialization primitive; it is not yet a live `getaddr`/`addr` exchange, peer database, gossip system, or automatic dialer.
 - The node now serves and requests bounded `getheaders`/ `headers` batches and persists a linear header extension. This is header transport only: it does not validate consensus rules, select/reorganize competing chains, download blocks, or establish canonical finality.
 - There is no complete block-import pipeline, persistent validated chainstate, mempool, transaction relay, or wallet RPC.
