@@ -128,7 +128,7 @@ int main(void)
             sockets[1], magic, receive_buffer, sizeof(receive_buffer),
             received_command, &received, &received_size));
         assert(received == NULL && received_size == 0u);
-        assert(received_command[0] == '\\0');
+        assert(received_command[0] == '\0');
         close(sockets[0]);
         close(sockets[1]);
     }
