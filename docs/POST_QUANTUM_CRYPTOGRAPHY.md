@@ -1,0 +1,47 @@
+# BTCF Post-Quantum Cryptography
+
+**Status:** Active implementation; not Mainnet-ready and not yet independently audited.
+
+## Security goals
+
+BTCF must support cryptographic agility across wallet keys, transaction authorization, validator signatures, peer communication, and key establishment. A post-quantum migration must prevent downgrade attacks and must not silently reinterpret legacy signatures.
+
+## Implemented code in this milestone
+
+- Provider-backed ML-DSA-65 capability detection through OpenSSL EVP.
+- ML-DSA-65 key-pair generation with DER-encoded private/public key output.
+- ML-DSA-65 message signing and verification using DER-encoded keys.
+- A self-test that performs key generation, signature verification, and altered-message rejection when the active OpenSSL provider supports ML-DSA-65.
+- On older OpenSSL/provider builds without ML-DSA-65, the capability test reports unavailable instead of pretending that PQ protection is active.
+
+The implementation is an isolated cryptographic primitive. It is not yet wired into wallet address derivation, transaction authorization, P2P handshakes, BFT votes, or consensus serialization.
+
+## Algorithm choices under implementation
+
+| Purpose | Candidate | Status |
+| --- | --- | --- |
+| Digital signatures | ML-DSA-65 (FIPS 204) | Primitive wrapper implemented; provider-dependent; integration pending |
+| Key encapsulation | ML-KEM-768 (FIPS 203) | Not implemented |
+| Transition | Classical + PQ hybrid | Format and downgrade policy not finalized |
+| Legacy wallet compatibility | secp256k1/WIF | Existing prototype; not quantum-resistant |
+
+## Required next stages
+
+1. Add ML-KEM-768 encapsulation/decapsulation and interoperability tests.
+2. Define canonical versioned key and signature encodings, algorithm identifiers, and domain separation.
+3. Define hybrid signature verification rules, including exact acceptance policy and downgrade resistance.
+4. Add wallet key generation/import/export and encrypted-keystore support for PQ key material.
+5. Define transaction authorization and address/script versioning for classical, PQ, and hybrid spends.
+6. Integrate PQ/hybrid validator signatures into the BFT protocol without conflating validator identity with wallet identity.
+7. Add authenticated P2P key establishment and session-key derivation using ML-KEM with a reviewed hybrid combiner.
+8. Define migration/rotation, recovery, key revocation, and long-term archival verification.
+9. Add official test vectors, cross-implementation interoperability tests, fuzzing, performance benchmarks on Android, and independent cryptographic review.
+10. Activate only through an explicit network upgrade with version negotiation, activation height/epoch, and strict downgrade protection.
+
+## Safety constraints
+
+- Do not claim that BTCF is quantum-resistant until all consensus-critical and wallet-critical paths are migrated and reviewed.
+- Do not invent a custom post-quantum algorithm or hybrid combiner.
+- Do not embed private keys in source, logs, command-line arguments, or server requests.
+- Do not activate an algorithm merely because it is available in a local OpenSSL provider; all nodes must agree on exact standardized encodings and verification rules.
+- Existing Ed25519 and secp256k1 code remains classical and is not made quantum-safe by adding an ML-DSA library wrapper.
