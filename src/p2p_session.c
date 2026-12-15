@@ -49,8 +49,7 @@ bool btcF_p2p_session_remove_peer(
     const uint8_t peer_id[BTCF_P2P_PEER_ID_SIZE])
 {
     if (manager == NULL ||
-        !btcF_p2p_peer_contains(manager->peers, peer_id))
-        return false;
+        !btcF_p2p_peer_contains(manager->peers, peer_id)) return false;
     (void)btcF_p2p_request_remove_peer(manager->requests, peer_id);
     return btcF_p2p_peer_remove(manager->peers, peer_id);
 }
@@ -75,6 +74,17 @@ bool btcF_p2p_session_track_request(
     return btcF_p2p_request_track(manager->requests, peer_id, item);
 }
 
+bool btcF_p2p_session_track_request_until(
+    btcF_p2p_session_manager *manager,
+    const uint8_t peer_id[BTCF_P2P_PEER_ID_SIZE],
+    const btcF_p2p_inventory_item *item, uint64_t deadline_tick)
+{
+    if (manager == NULL || !btcF_p2p_peer_contains(manager->peers, peer_id))
+        return false;
+    return btcF_p2p_request_track_until(manager->requests, peer_id, item,
+                                        deadline_tick);
+}
+
 bool btcF_p2p_session_complete_request(
     btcF_p2p_session_manager *manager,
     const uint8_t peer_id[BTCF_P2P_PEER_ID_SIZE],
@@ -83,6 +93,13 @@ bool btcF_p2p_session_complete_request(
     if (manager == NULL || !btcF_p2p_peer_contains(manager->peers, peer_id))
         return false;
     return btcF_p2p_request_complete(manager->requests, peer_id, item);
+}
+
+size_t btcF_p2p_session_expire_requests(
+    btcF_p2p_session_manager *manager, uint64_t now_tick)
+{
+    return manager == NULL ? 0u :
+        btcF_p2p_request_expire(manager->requests, now_tick);
 }
 
 size_t btcF_p2p_session_peer_count(
