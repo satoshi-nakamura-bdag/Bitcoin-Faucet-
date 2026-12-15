@@ -4,6 +4,8 @@ import android.app.Activity
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import android.text.InputType
 import android.view.Gravity
@@ -14,6 +16,8 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import java.io.File
+import java.io.FileInputStream
+import java.io.FileOutputStream
 
 class MainActivity : Activity() {
     companion object {
@@ -33,6 +37,7 @@ class MainActivity : Activity() {
     private lateinit var oldPassphrase: EditText
 
     private val walletFile: File by lazy { File(noBackupFilesDir, "btcf-wallet-v1.dat") }
+    private val backupTempFile: File by lazy { File(cacheDir, "btcf-wallet-import.tmp") }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -98,6 +103,14 @@ class MainActivity : Activity() {
             text = "Unlock wallet"
             setOnClickListener { unlockWallet() }
         })
+        content.addView(Button(this).apply {
+            text = "Export encrypted wallet backup"
+            setOnClickListener { exportBackup() }
+        })
+        content.addView(Button(this).apply {
+            text = "Import encrypted wallet backup"
+            setOnClickListener { importBackup() }
+        })
 
         addressView = TextView(this).apply {
             textSize = 14f
@@ -132,7 +145,7 @@ class MainActivity : Activity() {
         })
 
         content.addView(TextView(this).apply {
-            text = "Security and current limitations\n• The private key is generated locally and stored in an encrypted app-private file.\n• Android cloud backup is disabled for this app. Keep a safe copy of the encrypted wallet file and remember its passphrase.\n• WIF export is disabled until BTCF's official WIF prefix is approved. No recovery phrase is used.\n• This version does not connect to a BTCF node and has no balance, send, receive, or transaction history functions.\n• Do not use this development build to store funds."
+            text = "Security and current limitations\n• The private key is generated locally and stored in an encrypted app-private file.\n• Android cloud backup is disabled. Export the encrypted backup and keep it and the passphrase separately.\n• WIF export is disabled until BTCF's official WIF prefix is approved. No recovery phrase is used.\n• This version does not connect to a BTCF node and has no balance, send, receive, or transaction history functions.\n• Do not use this development build to store funds."
             textSize = 13f
             setPadding(0, 24, 0, 24)
         })
@@ -190,17 +203,82 @@ class MainActivity : Activity() {
                 status.text = "Enter the wallet passphrase (at least 12 characters)."
                 return
             }
-            val address = nativeGetAddress(walletFile.absolutePath, secret, DEVELOPMENT_ADDRESS_VERSION)
+            val target = if (pendingRestore) backupTempFile else walletFile
+            val address = nativeGetAddress(target.absolutePath, secret, DEVELOPMENT_ADDRESS_VERSION)
             if (address == null) {
                 status.text = "Unable to unlock wallet. Check the passphrase and wallet file."
                 addressView.text = ""
             } else {
+                if (pendingRestore) {
+                    if (!backupTempFile.renameTo(walletFile)) {
+                        status.text = "Backup validated, but final import failed. The temporary file remains in app cache."
+                        return
+                    }
+                    pendingRestore = false
+                }
                 status.text = "Wallet unlocked. The address below is development-only."
                 addressView.text = address
             }
         } finally {
             secret.fill(0)
             clearAllInputs()
+        }
+    }
+
+    private fun exportBackup() {
+        if (!walletFile.exists()) {
+            status.text = "Create or import a wallet before exporting a backup."
+            return
+        }
+        val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "application/octet-stream"
+            putExtra(Intent.EXTRA_TITLE, "btcf-wallet-encrypted-backup.dat")
+        }
+        startActivityForResult(intent, 4101)
+    }
+
+    private fun importBackup() {
+        if (walletFile.exists()) {
+            status.text = "A wallet already exists. Export its backup and move it safely before restoring another wallet."
+            return
+        }
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "application/octet-stream"
+        }
+        startActivityForResult(intent, 4102)
+    }
+
+    private var pendingRestore = false
+
+    @Deprecated("Uses the platform document picker for broad Android compatibility.")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (resultCode != RESULT_OK || data?.data == null) return
+        val uri: Uri = data.data!!
+        try {
+            when (requestCode) {
+                4101 -> {
+                    contentResolver.openOutputStream(uri, "w")?.use { output ->
+                        FileInputStream(walletFile).use { input -> input.copyTo(output) }
+                    } ?: throw IllegalStateException("Unable to open backup destination")
+                    status.text = "Encrypted wallet backup exported. Keep it and the passphrase separately."
+                }
+                4102 -> {
+                    contentResolver.openInputStream(uri)?.use { input ->
+                        FileOutputStream(backupTempFile, false).use { output -> input.copyTo(output) }
+                    } ?: throw IllegalStateException("Unable to open selected backup")
+                    if (backupTempFile.length() != 81L) {
+                        backupTempFile.delete()
+                        throw IllegalArgumentException("Unsupported wallet backup size")
+                    }
+                    pendingRestore = true
+                    status.text = "Backup copied temporarily. Enter its passphrase above, then tap Unlock wallet to validate and import it."
+                }
+            }
+        } catch (error: Exception) {
+            status.text = "Backup operation failed: " + (error.message ?: "unknown error")
         }
     }
 
