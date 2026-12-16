@@ -342,6 +342,13 @@ if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
     target_compile_options(btcn_header_store_fixture PRIVATE -Wall -Wextra -Wpedantic -Werror)
 endif()
 
+
+add_executable(btcn_block_sync_fixture tests/btcn_block_sync_fixture.c)
+target_link_libraries(btcn_block_sync_fixture PRIVATE btcF_core)
+if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
+    target_compile_options(btcn_block_sync_fixture PRIVATE -Wall -Wextra -Wpedantic -Werror -UNDEBUG)
+endif()
+
 add_test(
     NAME btcn_p2p_header_sync_integration
     COMMAND sh ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_btcn_three_node_transport.sh

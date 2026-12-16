@@ -773,7 +773,7 @@ static void usage(const char *program)
 {
     (void)fprintf(stderr,
         "Bitcoin Network Node bootstrap (experimental)\n"
-        "Usage: %s [--listen PORT] [--headers-file FILE] [--connect HOST:PORT ...] [--peers-file FILE] [--rpc-listen PORT --tls-cert FILE --tls-key FILE]\n"
+        "Usage: %s [--listen PORT] [--headers-file FILE] [--blocks-file FILE] [--connect HOST:PORT ...] [--peers-file FILE] [--rpc-listen PORT --tls-cert FILE --tls-key FILE]\n"
         "Bitcoin Network Testnet V1 identity is built in.\n",
         program);
 }
@@ -783,6 +783,7 @@ int btcn_node_run(int argc, char **argv)
     uint8_t network_magic[4], chain_id[32], genesis_hash[32];
     char port[6] = "19444", rpc_port[6] = {0};
     const char *headers_path = "btcn-testnet-headers.dat";
+    const char *blocks_path = "btcn-testnet-blocks.dat";
     const char *peers_path = NULL;
     char *tls_certificate = NULL, *tls_private_key = NULL;
     char peer_targets[16][256];
@@ -799,6 +800,9 @@ int btcn_node_run(int argc, char **argv)
     for (i = 1; i + 1 < argc; i += 2) {
         if (strcmp(argv[i], "--listen") == 0) {
             if (!parse_port(argv[i + 1], port)) { usage(argv[0]); return EXIT_FAILURE; }
+        } else if (strcmp(argv[i], "--blocks-file") == 0) {
+            if (argv[i + 1][0] == 0) { usage(argv[0]); return EXIT_FAILURE; }
+            blocks_path = argv[i + 1];
         } else if (strcmp(argv[i], "--headers-file") == 0) {
             if (argv[i + 1][0] == '\0') { usage(argv[0]); return EXIT_FAILURE; }
             headers_path = argv[i + 1];
@@ -840,7 +844,7 @@ int btcn_node_run(int argc, char **argv)
     {
         btcF_block_header genesis = btcn_testnet_v1_genesis_header();
         header_store = btcn_header_store_open(headers_path, &genesis);
-        block_store = btcn_block_store_v1_open("btcn-testnet-blocks.dat", &genesis);
+        block_store = btcn_block_store_v1_open(blocks_path, &genesis);
         if (header_store == NULL || block_store == NULL) {
             (void)fprintf(stderr, "Unable to open or validate Testnet header store: %s\n", headers_path);
             return EXIT_FAILURE;
