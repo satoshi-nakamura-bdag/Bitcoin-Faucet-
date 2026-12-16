@@ -10,6 +10,7 @@ plugins {
 android {
     namespace = "org.bitcoinnetwork.miner"
     compileSdk = 35
+    ndkVersion = "27.2.12479018"
     defaultConfig {
         applicationId = "org.bitcoinnetwork.miner"
         minSdk = 26
