@@ -41,7 +41,7 @@ static bool participant_id(const uint8_t public_key[32], uint8_t out[32])
     return ok;
 }
 
-static bool message(const btcn_pon_event_v1 *e, uint8_t out[201])
+static bool message(const btcn_pon_event_v1 *e, uint8_t out[186])
 {
     size_t o = 0u;
     if (e == NULL || out == NULL ||
@@ -62,7 +62,7 @@ static bool message(const btcn_pon_event_v1 *e, uint8_t out[201])
 
 bool btcn_pon_event_v1_sign(btcn_pon_event_v1 *e, const uint8_t seed[32])
 {
-    uint8_t derived[32], msg[201];
+    uint8_t derived[32], msg[186];
     bool ok = false;
     if (e == NULL || seed == NULL) return false;
     memset(e->signature, 0, sizeof(e->signature));
@@ -81,7 +81,7 @@ bool btcn_pon_event_v1_verify(const btcn_pon_event_v1 *e,
                               const uint8_t chain[32],
                               uint64_t min_epoch, uint64_t max_epoch)
 {
-    uint8_t msg[201], id[32];
+    uint8_t msg[186], id[32];
     bool ok = false;
     if (e == NULL || chain == NULL || min_epoch > max_epoch ||
         e->epoch < min_epoch || e->epoch > max_epoch ||
@@ -98,7 +98,7 @@ done:
 
 bool btcn_pon_event_v1_encode(const btcn_pon_event_v1 *e, uint8_t out[265])
 {
-    uint8_t msg[201];
+    uint8_t msg[186];
     if (e == NULL || out == NULL || !message(e, msg)) return false;
     memcpy(out, e->chain_id, 32u);
     memcpy(out + 32u, e->participant_id, 32u);
