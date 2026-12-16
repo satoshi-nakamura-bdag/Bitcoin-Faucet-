@@ -7,6 +7,7 @@
 #include "btcn_protocol_identity_v2.h"
 #include "btcn_testnet_v1.h"
 #include "btcn_peer_discovery_v1.h"
+#include "btcn_peer_book_v1.h"
 #include "btcn_block_store_v1.h"
 #include "btcF_block_v1.h"
 
@@ -44,6 +45,9 @@ static SSL_CTX *rpc_ssl_context;
 static char rpc_bearer_token[129];
 static btcn_header_store *header_store;
 static btcn_block_store_v1 *block_store;
+static btcn_peer_book_v1 peer_book;
+static pthread_mutex_t peer_book_mutex = PTHREAD_MUTEX_INITIALIZER;
+static char peer_book_path[1024] = "btcn-testnet-peerbook.dat";
 static pthread_mutex_t block_store_mutex = PTHREAD_MUTEX_INITIALIZER;
 static pthread_mutex_t header_store_mutex = PTHREAD_MUTEX_INITIALIZER;
 static pthread_mutex_t inbound_peer_mutex = PTHREAD_MUTEX_INITIALIZER;
@@ -279,6 +283,10 @@ done:
     return ok;
 }
 
+static int start_reconnect_peer(const char *target,
+    const uint8_t network_magic[4],
+    const btcF_p2p_version_message *local);
+
 static void handle_peer(
     int peer_fd,
     const uint8_t network_magic[4],
@@ -423,17 +431,60 @@ static void handle_peer(
                     request_payload, sizeof(request_payload), frame,
                     BTCN_NODE_FRAME_SIZE)) break;
         } else if (strcmp(command, "getaddr") == 0 && payload_size == 0u) {
-            uint8_t empty_addresses[BTCN_ADDR_V1_HEADER_SIZE] = {0u, 0u, 0u, 0u};
-            if (!btcF_p2p_send_frame_fd(peer_fd, network_magic, "addr",
-                    empty_addresses, sizeof(empty_addresses), frame,
+            btcn_peer_address_v1 known[BTCN_ADDR_V1_MAX_PEERS];
+            uint8_t address_payload[BTCN_ADDR_V1_MAX_PAYLOAD];
+            size_t known_count, address_size = 0u;
+            (void)pthread_mutex_lock(&peer_book_mutex);
+            known_count = btcn_peer_book_v1_export(&peer_book, known,
+                                                    BTCN_ADDR_V1_MAX_PEERS);
+            (void)pthread_mutex_unlock(&peer_book_mutex);
+            if (!btcn_addr_v1_encode(known, known_count, address_payload,
+                                     sizeof(address_payload), &address_size) ||
+                !btcF_p2p_send_frame_fd(peer_fd, network_magic, "addr",
+                    address_payload, address_size, frame,
                     BTCN_NODE_FRAME_SIZE)) break;
         } else if (strcmp(command, "addr") == 0) {
             btcn_peer_address_v1 advertised[BTCN_ADDR_V1_MAX_PEERS];
-            size_t advertised_count = 0u;
+            size_t advertised_count = 0u, i;
+            int book_changed = 0;
             if (!btcn_addr_v1_decode(payload, payload_size,
                     (uint32_t)time(NULL), 300u, advertised,
                     BTCN_ADDR_V1_MAX_PEERS, &advertised_count)) break;
-            continue;
+            for (i = 0u; i < advertised_count; ++i) {
+                char host[INET_ADDRSTRLEN], target[256];
+                size_t before;
+                static const uint8_t mapped_prefix[12] =
+                    {0u,0u,0u,0u,0u,0u,0u,0u,0u,0u,0xffu,0xffu};
+                if (memcmp(advertised[i].ip, mapped_prefix, sizeof(mapped_prefix)) != 0)
+                    continue;
+                if (inet_ntop(AF_INET, advertised[i].ip + 12u, host,
+                              sizeof(host)) == NULL ||
+                    strcmp(host, "0.0.0.0") == 0 ||
+                    strcmp(host, "127.0.0.1") == 0 ||
+                    strncmp(host, "10.", 3u) == 0 ||
+                    strncmp(host, "192.168.", 8u) == 0 ||
+                    (strncmp(host, "172.", 4u) == 0 &&
+                     atoi(host + 4) >= 16 && atoi(host + 4) <= 31))
+                    continue;
+                (void)pthread_mutex_lock(&peer_book_mutex);
+                before = peer_book.count;
+                if (btcn_peer_book_v1_add(&peer_book, &advertised[i]) &&
+                    peer_book.count > before) {
+                    book_changed = 1;
+                    (void)snprintf(target, sizeof(target), "%s:%u", host,
+                                   (unsigned int)advertised[i].port);
+                } else {
+                    target[0] = '\0';
+                }
+                (void)pthread_mutex_unlock(&peer_book_mutex);
+                if (target[0] != '\0' && running)
+                    (void)start_reconnect_peer(target, network_magic, local);
+            }
+            if (book_changed) {
+                (void)pthread_mutex_lock(&peer_book_mutex);
+                (void)btcn_peer_book_v1_save(&peer_book, peer_book_path);
+                (void)pthread_mutex_unlock(&peer_book_mutex);
+            }
         } else {
             break;
         }
@@ -853,6 +904,10 @@ int btcn_node_run(int argc, char **argv)
         } else if (strcmp(argv[i], "--peers-file") == 0) {
             if (argv[i + 1][0] == '\0' || peers_path != NULL) { usage(argv[0]); return EXIT_FAILURE; }
             peers_path = argv[i + 1];
+        } else if (strcmp(argv[i], "--peer-book-file") == 0) {
+            if (argv[i + 1][0] == '\0' ||
+                strlen(argv[i + 1]) >= sizeof(peer_book_path)) { usage(argv[0]); return EXIT_FAILURE; }
+            (void)snprintf(peer_book_path, sizeof(peer_book_path), "%s", argv[i + 1]);
         } else {
             usage(argv[0]);
             return EXIT_FAILURE;
@@ -902,6 +957,10 @@ int btcn_node_run(int argc, char **argv)
         }
     }
 
+    btcn_peer_book_v1_init(&peer_book);
+    (void)btcn_peer_book_v1_load(&peer_book, peer_book_path,
+                                 (uint32_t)time(NULL), 30u * 24u * 60u * 60u,
+                                 300u);
     local.minimum_protocol_version = 2u;
     local.maximum_protocol_version = 2u;
     local.services = 1u;
@@ -933,6 +992,7 @@ int btcn_node_run(int argc, char **argv)
     (void)printf("%s node transport listening on port %s\n",
                  BTCN_NETWORK_NAME, port);
     (void)printf("Testnet header and persistent block synchronization enabled; transaction relay and consensus remain gated.\n");
+    (void)printf("Persistent peer discovery enabled; learned IPv4 peers are exchanged and redialed.\n");
     if (rpc_port[0] != '\0') {
         if (!start_https_health(rpc_port, tls_certificate, tls_private_key)) {
             (void)fprintf(stderr, "Unable to start HTTPS health API. Check certificate, key, and port.\n");
