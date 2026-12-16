@@ -7,6 +7,8 @@
 #include "btcn_protocol_identity_v2.h"
 #include "btcn_testnet_v1.h"
 #include "btcn_peer_discovery_v1.h"
+#include "btcn_block_store_v1.h"
+#include "btcF_block_v1.h"
 
 #include <openssl/rand.h>
 #include <errno.h>
@@ -38,6 +40,8 @@ static size_t nonce_cache_next;
 static pthread_mutex_t nonce_mutex = PTHREAD_MUTEX_INITIALIZER;
 static SSL_CTX *rpc_ssl_context;
 static btcn_header_store *header_store;
+static btcn_block_store_v1 *block_store;
+static pthread_mutex_t block_store_mutex = PTHREAD_MUTEX_INITIALIZER;
 static pthread_mutex_t header_store_mutex = PTHREAD_MUTEX_INITIALIZER;
 static pthread_mutex_t inbound_peer_mutex = PTHREAD_MUTEX_INITIALIZER;
 static pthread_cond_t peer_worker_condition = PTHREAD_COND_INITIALIZER;
@@ -175,6 +179,83 @@ static int create_listener(const char *port)
     return listener;
 }
 
+
+static int request_next_block(int peer_fd, const uint8_t network_magic[4],
+                              uint8_t *frame, size_t frame_size)
+{
+    btcF_block_header wanted;
+    uint8_t hash[32];
+    uint64_t next_height;
+    int available = 0;
+    (void)pthread_mutex_lock(&block_store_mutex);
+    next_height = btcn_block_store_v1_count(block_store) + 1u;
+    (void)pthread_mutex_unlock(&block_store_mutex);
+    (void)pthread_mutex_lock(&header_store_mutex);
+    if (next_height < btcn_header_store_count(header_store) &&
+        btcn_header_store_get(header_store, next_height, &wanted) &&
+        btcF_block_header_hash(&wanted, hash)) available = 1;
+    (void)pthread_mutex_unlock(&header_store_mutex);
+    return !available || btcF_p2p_send_frame_fd(
+        peer_fd, network_magic, "getblock", hash, sizeof(hash), frame, frame_size);
+}
+
+static int send_stored_block(int peer_fd, const uint8_t network_magic[4],
+                             const uint8_t wanted_hash[32],
+                             uint8_t *frame, size_t frame_size)
+{
+    uint8_t *bytes = malloc(BTCN_BLOCK_STORE_V1_MAX_BLOCK_SIZE);
+    size_t size = 0u;
+    int found;
+    if (bytes == NULL) return 0;
+    (void)pthread_mutex_lock(&block_store_mutex);
+    found = btcn_block_store_v1_read(block_store, wanted_hash, bytes,
+        BTCN_BLOCK_STORE_V1_MAX_BLOCK_SIZE, &size);
+    (void)pthread_mutex_unlock(&block_store_mutex);
+    if (found && size > 0u)
+        found = btcF_p2p_send_frame_fd(peer_fd, network_magic, "block",
+                                       bytes, size, frame, frame_size);
+    free(bytes);
+    return found;
+}
+
+static int accept_block_payload(const uint8_t *payload, size_t payload_size)
+{
+    const size_t capacity = 100000u;
+    btcF_transaction *transactions = calloc(BTCF_BLOCK_V1_MAX_TRANSACTIONS,
+                                             sizeof(*transactions));
+    btcF_tx_input *inputs = calloc(capacity, sizeof(*inputs));
+    btcF_tx_output *outputs = calloc(capacity, sizeof(*outputs));
+    uint8_t *scripts = malloc(BTCF_BLOCK_V1_MAX_SIZE);
+    btcF_block_v1 block;
+    btcF_block_header expected, tip;
+    uint8_t expected_hash[32], actual_hash[32];
+    int ok = 0;
+    memset(&block, 0, sizeof(block));
+    if (transactions == NULL || inputs == NULL || outputs == NULL || scripts == NULL)
+        goto done;
+    if (!btcF_block_v1_deserialize(payload, payload_size, transactions,
+            BTCF_BLOCK_V1_MAX_TRANSACTIONS, inputs, capacity, outputs, capacity,
+            scripts, BTCF_BLOCK_V1_MAX_SIZE, &block)) goto done;
+    (void)pthread_mutex_lock(&header_store_mutex);
+    ok = btcn_header_store_get(header_store, block.header.height, &expected) &&
+         btcF_block_header_hash(&expected, expected_hash) &&
+         btcF_block_header_hash(&block.header, actual_hash) &&
+         memcmp(expected_hash, actual_hash, 32u) == 0;
+    (void)pthread_mutex_unlock(&header_store_mutex);
+    if (!ok) goto done;
+    (void)pthread_mutex_lock(&block_store_mutex);
+    ok = btcn_block_store_v1_get_tip(block_store, &tip) &&
+         btcF_block_header_extends(&tip, &block.header) &&
+         btcn_block_store_v1_append(block_store, payload, payload_size, actual_hash);
+    (void)pthread_mutex_unlock(&block_store_mutex);
+done:
+    free(transactions);
+    free(inputs);
+    free(outputs);
+    free(scripts);
+    return ok;
+}
+
 static void handle_peer(
     int peer_fd,
     const uint8_t network_magic[4],
@@ -253,6 +334,13 @@ static void handle_peer(
                 break;
         } else if (strcmp(command, "pong") == 0 && payload_size == 8u) {
             continue;
+        } else if (strcmp(command, "getblock") == 0 && payload_size == 32u) {
+            if (!send_stored_block(peer_fd, network_magic, payload, frame,
+                                   BTCN_NODE_FRAME_SIZE)) break;
+        } else if (strcmp(command, "block") == 0) {
+            if (!accept_block_payload(payload, payload_size) ||
+                !request_next_block(peer_fd, network_magic, frame,
+                                    BTCN_NODE_FRAME_SIZE)) break;
         } else if (strcmp(command, "getheaders") == 0) {
             btcn_getheaders_v2 request;
             btcF_block_header *headers;
@@ -304,6 +392,8 @@ static void handle_peer(
             }
             free(headers);
             if (!accepted) break;
+            if (!request_next_block(peer_fd, network_magic, frame,
+                                    BTCN_NODE_FRAME_SIZE)) break;
             request.max_headers = BTCN_P2P_MAX_HEADERS_PER_RESPONSE;
             if (!btcn_getheaders_v2_encode(&request, request_payload) ||
                 !btcF_p2p_send_frame_fd(peer_fd, network_magic, "getheaders",
@@ -750,7 +840,8 @@ int btcn_node_run(int argc, char **argv)
     {
         btcF_block_header genesis = btcn_testnet_v1_genesis_header();
         header_store = btcn_header_store_open(headers_path, &genesis);
-        if (header_store == NULL) {
+        block_store = btcn_block_store_v1_open("btcn-testnet-blocks.dat", &genesis);
+        if (header_store == NULL || block_store == NULL) {
             (void)fprintf(stderr, "Unable to open or validate Testnet header store: %s\n", headers_path);
             return EXIT_FAILURE;
         }
@@ -786,7 +877,7 @@ int btcn_node_run(int argc, char **argv)
     }
     (void)printf("%s node transport listening on port %s\n",
                  BTCN_NETWORK_NAME, port);
-    (void)printf("Testnet header synchronization enabled; block sync and consensus are not active.\n");
+    (void)printf("Testnet header and persistent block synchronization enabled; transaction relay and consensus remain gated.\n");
     if (rpc_port[0] != '\0') {
         if (!start_https_health(rpc_port, tls_certificate, tls_private_key)) {
             (void)fprintf(stderr, "Unable to start HTTPS health API. Check certificate, key, and port.\n");
@@ -823,6 +914,8 @@ int btcn_node_run(int argc, char **argv)
     (void)pthread_mutex_unlock(&inbound_peer_mutex);
     btcn_header_store_close(header_store);
     header_store = NULL;
+    btcn_block_store_v1_close(block_store);
+    block_store = NULL;
     return EXIT_SUCCESS;
 }
 
