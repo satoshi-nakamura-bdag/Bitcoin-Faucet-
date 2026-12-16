@@ -218,9 +218,10 @@ class MainActivity : Activity() {
             val target = try {
                 peersFile.takeIf { it.isFile }?.readLines()?.firstOrNull { line ->
                     val value = line.trim()
+                    val port = value.substringAfterLast(':').toIntOrNull()
                     value.isNotEmpty() && !value.startsWith("#") &&
                         value.matches(Regex("[A-Za-z0-9.-]+:[0-9]{1,5}")) &&
-                        value.substringAfterLast(':').toIntOrNull() in 1..65535
+                        port != null && port in 1..65535
                 }?.trim()
             } catch (_: Exception) { null }
             if (target == null) {

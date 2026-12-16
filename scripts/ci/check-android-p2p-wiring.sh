@@ -8,7 +8,7 @@ WALLET_SERVICE="$ROOT/android/app/src/main/java/org/bitcoinfaucet/wallet/Bitcoin
 MINER_SERVICE="$ROOT/android/miner/src/main/java/org/bitcoinnetwork/miner/BitcoinNetworkNodeService.kt"
 
 for activity in "$WALLET_ACTIVITY" "$MINER_ACTIVITY"; do
-  grep -q 'AUTOMATIC BTCN PEER DISCOVERY' "$activity"
+  grep -q 'AUTOMATIC INTERNET PEER DISCOVERY' "$activity"
   grep -q 'private val reconnectRunnable' "$activity"
   grep -q 'private val bootstrapDiscoveryRunnable' "$activity"
   grep -q 'File(filesDir, "btcn-peers.conf")' "$activity"
