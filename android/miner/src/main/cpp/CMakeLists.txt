@@ -49,6 +49,7 @@ set(BTCN_CORE_SOURCES
     "${BTCN_ROOT}/src/btcn_peer_discovery_v1.c"
     "${BTCN_ROOT}/src/btcn_bft_commit.c"
     "${BTCN_ROOT}/src/btcn_header_store.c"
+    "${BTCN_ROOT}/src/btcn_block_store_v1.c"
     "${BTCN_ROOT}/apps/node/main.c"
     native_node_jni.c
 )
