@@ -245,3 +245,14 @@ if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
     target_compile_options(btcF_p2p_session_tests PRIVATE -Wall -Wextra -Wpedantic -Werror)
 endif()
 add_test(NAME p2p_session_lifecycle COMMAND btcF_p2p_session_tests)
+
+# Release and RelWithDebInfo define NDEBUG; keep assert-based test checks active.
+# Apply after every test target has been declared so no test silently compiles
+# its assertions away in CI.
+get_property(BTCN_ALL_TARGETS DIRECTORY PROPERTY BUILDSYSTEM_TARGETS)
+foreach(BTCN_TARGET IN LISTS BTCN_ALL_TARGETS)
+    if(BTCN_TARGET MATCHES "_tests$")
+        target_compile_options(${BTCN_TARGET} PRIVATE
+            $<$<C_COMPILER_ID:GNU,Clang>:-UNDEBUG>)
+    endif()
+endforeach()
