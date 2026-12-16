@@ -1,6 +1,6 @@
 # V-SHA256 Virtual Participation Engine V1
 
-**Status:** Concept specification only; not implemented and not consensus-active.  
+**Status:** Partial implementation. The authenticated PoN event envelope is implemented; V-SHA256 accounting is not implemented and no PoN consensus activation is enabled.  
 **Project:** Bitcoin Network (BTC)  
 **Parent architecture:** Proof of Network Participation (PoNP)
 
@@ -70,6 +70,6 @@ No numeric values are invented by this document.
 
 ## 8. Implementation status
 
-This document records a design direction only. The repository's existing eligibility, proposer-selection, participation-registry, and BFT components are experimental scaffolding with incomplete protocol rules. V-SHA256 itself is not implemented, has no production mining engine, and is not active on a testnet or Mainnet.
+This document records a design direction only. The repository now includes a signed, chain- and epoch-bound PoN event envelope. This authenticates key possession only. Evidence verification, Sybil resistance, VFH/VFD/VShare accounting, rate control, proposer selection and reward integration remain incomplete. V-SHA256 is not active on a testnet or Mainnet.
 
 The project must not advertise V-SHA256 as SHA-256 proof-of-work, a zero-energy miner, a Sybil-proof mechanism, or a completed source of blockchain security.

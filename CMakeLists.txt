@@ -37,9 +37,15 @@ add_library(btcF_core
     src/bft_hybrid.c
     src/pof_participation.c
     src/btcn_participation_event_v2.c
+    src/btcn_pon_event_v1.c
     src/btcn_p2p_sync_v2.c
     src/btcn_peer_discovery_v1.c
+    src/btcn_node_identity_v1.c
+    src/btcn_peer_book_v1.c
+    src/btcn_block_transfer_v1.c
+    src/btcn_block_store_v1.c
     src/btcn_bft_commit.c
+    src/btcn_bft_state_v1.c
     src/btcn_header_store.c
 )
 target_include_directories(btcF_core PUBLIC include)
@@ -92,6 +98,21 @@ if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
     target_compile_options(btcF_block_v1_tests PRIVATE -Wall -Wextra -Wpedantic -Werror)
 endif()
 add_test(NAME full_block_v1_envelope COMMAND btcF_block_v1_tests)
+
+add_executable(btcn_block_store_v1_tests tests/test_btcn_block_store_v1.c)
+target_link_libraries(btcn_block_store_v1_tests PRIVATE btcF_core)
+if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
+    target_compile_options(btcn_block_store_v1_tests PRIVATE -Wall -Wextra -Wpedantic -Werror -UNDEBUG)
+endif()
+add_test(NAME btcn_block_store_v1_persistence COMMAND btcn_block_store_v1_tests)
+
+add_executable(btcn_block_transfer_v1_tests tests/test_btcn_block_transfer_v1.c)
+target_link_libraries(btcn_block_transfer_v1_tests PRIVATE btcF_core)
+if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
+    target_compile_options(btcn_block_transfer_v1_tests PRIVATE -Wall -Wextra -Wpedantic -Werror)
+endif()
+add_test(NAME btcn_block_transfer_v1 COMMAND btcn_block_transfer_v1_tests)
+
 
 add_executable(btcF_merkle_tests tests/test_merkle.c)
 target_link_libraries(btcF_merkle_tests PRIVATE btcF_core)
@@ -288,6 +309,13 @@ if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
 endif()
 add_test(NAME btcn_testnet_v1_identity COMMAND btcn_testnet_v1_tests)
 
+add_executable(btcn_node_identity_v1_tests tests/test_btcn_node_identity_v1.c)
+target_link_libraries(btcn_node_identity_v1_tests PRIVATE btcF_core OpenSSL::Crypto)
+if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
+    target_compile_options(btcn_node_identity_v1_tests PRIVATE -Wall -Wextra -Wpedantic -Werror -UNDEBUG)
+endif()
+add_test(NAME btcn_node_identity_v1_endpoint_independent COMMAND btcn_node_identity_v1_tests)
+
 add_executable(btcn_peer_discovery_v1_tests tests/test_btcn_peer_discovery_v1.c)
 target_link_libraries(btcn_peer_discovery_v1_tests PRIVATE btcF_core)
 if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
@@ -320,6 +348,13 @@ add_executable(btcn_header_store_fixture tests/btcn_header_store_fixture.c)
 target_link_libraries(btcn_header_store_fixture PRIVATE btcF_core)
 if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
     target_compile_options(btcn_header_store_fixture PRIVATE -Wall -Wextra -Wpedantic -Werror)
+endif()
+
+
+add_executable(btcn_block_sync_fixture tests/btcn_block_sync_fixture.c)
+target_link_libraries(btcn_block_sync_fixture PRIVATE btcF_core)
+if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
+    target_compile_options(btcn_block_sync_fixture PRIVATE -Wall -Wextra -Wpedantic -Werror -UNDEBUG)
 endif()
 
 add_test(
@@ -360,3 +395,27 @@ if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
     target_compile_options(btcn_peer_discovery_v1_tests PRIVATE -Wall -Wextra -Wpedantic -Werror)
 endif()
 
+
+add_executable(btcn_peer_book_v1_tests tests/test_btcn_peer_book_v1.c)
+target_link_libraries(btcn_peer_book_v1_tests PRIVATE btcF_core)
+if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
+    target_compile_options(btcn_peer_book_v1_tests PRIVATE -Wall -Wextra -Wpedantic -Werror -UNDEBUG)
+endif()
+add_test(NAME btcn_peer_book_v1_persistence COMMAND btcn_peer_book_v1_tests)
+
+add_executable(btcn_pon_event_v1_tests tests/test_btcn_pon_event_v1.c)
+target_link_libraries(btcn_pon_event_v1_tests PRIVATE btcF_core)
+if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
+    target_compile_options(btcn_pon_event_v1_tests PRIVATE -Wall -Wextra -Wpedantic -Werror -UNDEBUG)
+endif()
+add_test(NAME btcn_pon_event_v1_signature_and_epoch COMMAND btcn_pon_event_v1_tests)
+
+add_executable(btcn_bft_round_lock_tests tests/test_btcn_bft_state_v1.c)
+target_link_libraries(btcn_bft_round_lock_tests PRIVATE btcF_core)
+if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
+    target_compile_options(btcn_bft_round_lock_tests PRIVATE -Wall -Wextra -Wpedantic -Werror -UNDEBUG)
+endif()
+add_test(NAME btcn_bft_state_v1_round_lock_finality COMMAND btcn_bft_round_lock_tests)
+
+add_test(NAME btcn_localhost_rpc_security COMMAND sh ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_btcn_localhost_rpc.sh $<TARGET_FILE:btcn_node>)
+set_tests_properties(btcn_localhost_rpc_security PROPERTIES TIMEOUT 30)

@@ -10,6 +10,7 @@ val opensslRoot = providers.gradleProperty("opensslRootDir")
 android {
     namespace = "org.bitcoinfaucet.wallet"
     compileSdk = 35
+    ndkVersion = "27.2.12479018"
 
     defaultConfig {
         applicationId = "org.bitcoinfaucet.wallet"
