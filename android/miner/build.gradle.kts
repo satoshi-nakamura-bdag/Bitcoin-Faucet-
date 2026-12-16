@@ -12,7 +12,10 @@ android {
         targetSdk = 35
         versionCode = 2
         versionName = "0.2.0"
+        ndk { abiFilters += listOf("arm64-v8a") }
+        externalNativeBuild { cmake { arguments += listOf("-DOPENSSL_ROOT_DIR=${rootProject.projectDir}/../openssl-arm64") } }
     }
+    externalNativeBuild { cmake { path = file("src/main/cpp/CMakeLists.txt"); version = "3.22.1" } }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
