@@ -2,7 +2,7 @@ name: Bitcoin Network Android Applications
 
 on:
   push:
-    branches: [main, 'protocol/btcn-v2-foundation', 'testnet/identity-v1']
+    branches: [main, 'protocol/btcn-v2-foundation', 'testnet/identity-v1', 'protocol/pon-vsha256-v1']
     paths:
       - "android/**"
       - "scripts/ci/**"
@@ -95,6 +95,38 @@ jobs:
           file android/app/build/outputs/apk/debug/app-debug.apk
           sha256sum android/app/build/outputs/apk/debug/app-debug.apk
 
+      - name: Require a published and reachable BTCN bootstrap peer before artifact upload
+        working-directory: source
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import re
+          import socket
+          from pathlib import Path
+
+          peers = []
+          for raw in Path("seeds/testnet-v1.txt").read_text(encoding="utf-8").splitlines():
+              line = raw.strip()
+              if not line or line.startswith("#"):
+                  continue
+              match = re.fullmatch(r"([A-Za-z0-9.-]+):([0-9]{1,5})", line)
+              if not match or not 1 <= int(match.group(2)) <= 65535:
+                  raise SystemExit(f"Invalid BTCN bootstrap peer entry: {line!r}")
+              peers.append((match.group(1), int(match.group(2))))
+          if not peers:
+              raise SystemExit("No public BTCN bootstrap peers are published; APK distribution is blocked.")
+          failures = []
+          for host, port in peers:
+              try:
+                  with socket.create_connection((host, port), timeout=5):
+                      print(f"TCP reachable: {host}:{port}")
+                      break
+              except OSError as error:
+                  failures.append(f"{host}:{port}: {error}")
+          else:
+              raise SystemExit("No published BTCN bootstrap peer is reachable: " + "; ".join(failures))
+          PY
+
       - name: Upload wallet debug APK
         uses: actions/upload-artifact@v4
         with:
@@ -145,6 +177,38 @@ jobs:
         run: |
           test -s android/miner/build/outputs/apk/debug/miner-debug.apk
           sha256sum android/miner/build/outputs/apk/debug/miner-debug.apk
+      - name: Require a published and reachable BTCN bootstrap peer before artifact upload
+        working-directory: source
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import re
+          import socket
+          from pathlib import Path
+
+          peers = []
+          for raw in Path("seeds/testnet-v1.txt").read_text(encoding="utf-8").splitlines():
+              line = raw.strip()
+              if not line or line.startswith("#"):
+                  continue
+              match = re.fullmatch(r"([A-Za-z0-9.-]+):([0-9]{1,5})", line)
+              if not match or not 1 <= int(match.group(2)) <= 65535:
+                  raise SystemExit(f"Invalid BTCN bootstrap peer entry: {line!r}")
+              peers.append((match.group(1), int(match.group(2))))
+          if not peers:
+              raise SystemExit("No public BTCN bootstrap peers are published; APK distribution is blocked.")
+          failures = []
+          for host, port in peers:
+              try:
+                  with socket.create_connection((host, port), timeout=5):
+                      print(f"TCP reachable: {host}:{port}")
+                      break
+              except OSError as error:
+                  failures.append(f"{host}:{port}: {error}")
+          else:
+              raise SystemExit("No published BTCN bootstrap peer is reachable: " + "; ".join(failures))
+          PY
+
       - name: Upload miner debug APK
         uses: actions/upload-artifact@v4
         with:
