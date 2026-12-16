@@ -115,17 +115,30 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
-      - name: Set up Android SDK
+      - name: Set up Android SDK and NDK
         uses: android-actions/setup-android@v3
         with:
-          packages: "platform-tools platforms;android-35 build-tools;35.0.0"
+          packages: "platform-tools platforms;android-35 build-tools;35.0.0 ndk;27.2.12479018 cmake;3.22.1"
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.9"
+      - name: Build OpenSSL 3.5.5 for Android arm64
+        working-directory: source
+        shell: bash
+        run: |
+          set -euo pipefail
+          export ANDROID_NDK_ROOT="${ANDROID_NDK_HOME}"
+          export PATH="${ANDROID_NDK_HOME}/toolchains/llvm/prebuilt/linux-x86_64/bin:${PATH}"
+          curl --fail --location --retry 3 https://www.openssl.org/source/openssl-3.5.5.tar.gz --output openssl-3.5.5.tar.gz
+          tar -xzf openssl-3.5.5.tar.gz
+          cd openssl-3.5.5
+          ./Configure android-arm64 -D__ANDROID_API__=26 -Wl,-z,max-page-size=16384 no-shared no-tests --prefix="${GITHUB_WORKSPACE}/source/android/openssl-arm64"
+          make -j2
+          make install_sw
       - name: Build miner debug APK
         working-directory: source/android
-        run: gradle --no-daemon :miner:assembleDebug
+        run: gradle --no-daemon :miner:assembleDebug -PopensslRootDir="${GITHUB_WORKSPACE}/source/android/openssl-arm64"
       - name: Verify miner APK
         working-directory: source
         run: |
