@@ -33,7 +33,9 @@ for app in app miner; do
   grep -q 'foregroundServiceType="specialUse"' "$APP_ROOT/AndroidManifest.xml"
   grep -q 'btcn_node_runtime SHARED' "$APP_ROOT/cpp/CMakeLists.txt"
   grep -q -- '--peers-file' "$JNI"
-  grep -q 'btcn_node_run(9, argv)' "$JNI"
+  grep -q 'btcn_node_run(11, argv)' "$JNI"
+  grep -q -- '--peer-book-file' "$JNI"
+  grep -q 'btcn-testnet-peerbook.dat' "$JNI"
 done
 
 test -s "$ROOT/seeds/testnet-v1.txt"
