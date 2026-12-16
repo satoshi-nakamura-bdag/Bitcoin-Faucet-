@@ -17,6 +17,7 @@ import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import java.io.File
 import java.util.concurrent.Executors
 
 class MainActivity : Activity() {
@@ -33,13 +34,14 @@ class MainActivity : Activity() {
     private val mainHandler = Handler(Looper.getMainLooper())
     private val prefs by lazy { getSharedPreferences("miner_preferences", Context.MODE_PRIVATE) }
     private val rewardAddress get() = prefs.getString("reward_wallet_address", "") ?: ""
-    private val peerHost get() = prefs.getString("btcn_peer_host", "") ?: ""
-    private val peerPort get() = prefs.getInt("btcn_peer_port", 19444)
+    private var activePeerHost: String? = null
+    private var activePeerPort = 19444
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         startForegroundService(Intent(this, BitcoinNetworkNodeService::class.java))
         renderDashboard()
+        mainHandler.post(bootstrapDiscoveryRunnable)
     }
 
     override fun onDestroy() {
@@ -120,13 +122,17 @@ class MainActivity : Activity() {
                 if (h.isBlank() || p == null || p !in 1..65535) {
                     showInfo("Enter a valid node hostname/IP and TCP port.")
                 } else {
-                    prefs.edit().putString("btcn_peer_host", h).putInt("btcn_peer_port", p).apply()
+                    activePeerHost = h
+                    activePeerPort = p
                     connectToPeer(h, p)
                 }
             }.show()
     }
 
     private fun connectToPeer(host: String, port: Int) {
+        activePeerHost = host
+        activePeerPort = port
+        mainHandler.removeCallbacks(bootstrapDiscoveryRunnable)
         connected = false
         p2pStatus = "CONNECTING — $host:$port"
         renderDashboard()
@@ -134,7 +140,7 @@ class MainActivity : Activity() {
             mainHandler.post {
                 p2pStatus = status
                 connected = status.startsWith("PEER HANDSHAKE VERIFIED")
-                if (status.startsWith("DISCONNECTED") && reconnectEnabled && peerHost.isNotBlank()) {
+                if (status.startsWith("DISCONNECTED") && reconnectEnabled) {
                     mainHandler.removeCallbacks(reconnectRunnable)
                     mainHandler.postDelayed(reconnectRunnable, reconnectDelayMs)
                 } else if (connected) {
@@ -146,7 +152,33 @@ class MainActivity : Activity() {
     }
 
     private val reconnectRunnable = Runnable {
-        if (reconnectEnabled && peerHost.isNotBlank()) connectToPeer(peerHost, peerPort)
+        val host = activePeerHost
+        if (reconnectEnabled && !host.isNullOrBlank()) connectToPeer(host, activePeerPort)
+        else if (reconnectEnabled) mainHandler.post(bootstrapDiscoveryRunnable)
+    }
+
+    private val bootstrapDiscoveryRunnable = object : Runnable {
+        override fun run() {
+            if (!reconnectEnabled || connected) return
+            val peersFile = File(filesDir, "btcn-peers.conf")
+            val target = try {
+                peersFile.takeIf { it.isFile }?.readLines()?.firstOrNull { line ->
+                    val value = line.trim()
+                    value.isNotEmpty() && !value.startsWith("#") &&
+                        value.matches(Regex("[A-Za-z0-9.-]+:[0-9]{1,5}")) &&
+                        value.substringAfterLast(':').toIntOrNull() in 1..65535
+                }?.trim()
+            } catch (_: Exception) { null }
+            if (target == null) {
+                p2pStatus = "WAITING — no BTCN bootstrap peers published"
+                renderDashboard()
+                mainHandler.postDelayed(this, 5_000L)
+                return
+            }
+            activePeerHost = target.substringBeforeLast(':')
+            activePeerPort = target.substringAfterLast(':').toInt()
+            connectToPeer(activePeerHost!!, activePeerPort)
+        }
     }
 
     private fun showRewardWallet() {

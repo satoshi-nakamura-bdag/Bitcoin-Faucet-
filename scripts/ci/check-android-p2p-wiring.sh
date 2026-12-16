@@ -10,6 +10,10 @@ MINER_SERVICE="$ROOT/android/miner/src/main/java/org/bitcoinnetwork/miner/Bitcoi
 for activity in "$WALLET_ACTIVITY" "$MINER_ACTIVITY"; do
   grep -q 'AUTOMATIC BTCN PEER DISCOVERY' "$activity"
   grep -q 'private val reconnectRunnable' "$activity"
+  grep -q 'private val bootstrapDiscoveryRunnable' "$activity"
+  grep -q 'File(filesDir, "btcn-peers.conf")' "$activity"
+  grep -q 'BtcnP2PClient.connect' "$activity"
+
 done
 
 for service in "$WALLET_SERVICE" "$MINER_SERVICE"; do

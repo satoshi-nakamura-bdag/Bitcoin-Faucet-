@@ -16,6 +16,7 @@ import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import java.io.File
 
 class MainActivity : Activity() {
     companion object {
@@ -37,8 +38,8 @@ class MainActivity : Activity() {
     private val networkMagic = "42544354"
     private val chainId = "50ab5b32f3d1cdb39f02cb88dd2514f532e0803ef4a524ca22f1df37ea2a4ea9"
     private val genesisHash = "b56ba9ee09f2f05318b822d75ac4650ac6e11bfbf583242bccc4e6a0accbcebb"
-    private val peerHost get() = prefs.getString("btcn_peer_host", "") ?: ""
-    private val peerPort get() = prefs.getInt("btcn_peer_port", 19444)
+    private var activePeerHost: String? = null
+    private var activePeerPort = 19444
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -46,6 +47,7 @@ class MainActivity : Activity() {
         currentAddress = ""
         privateKey = ""
         showAccessScreen()
+        mainHandler.post(bootstrapDiscoveryRunnable)
     }
 
     override fun onDestroy() {
@@ -139,8 +141,9 @@ class MainActivity : Activity() {
                 }
             }
         })
+        body.addView(text(p2pStatus, 14f))
         body.addView(button("AUTOMATIC INTERNET PEER DISCOVERY") { showNetworkInfo() })
-        body.addView(text("A peer address is required until public BTCN seed discovery is deployed. The peer handshake is checked against the compiled Testnet identity; this does not enable chain sync or transactions.", 14f))
+        body.addView(text("The wallet discovers BTCN peers from the published HTTPS bootstrap list and verifies the Testnet identity automatically.", 14f))
     }
 
     private fun showDashboard() {
@@ -176,18 +179,22 @@ class MainActivity : Activity() {
                 if (h.isBlank() || p == null || p !in 1..65535) {
                     showMessage("Enter a valid node hostname/IP and TCP port.")
                 } else {
-                    prefs.edit().putString("btcn_peer_host", h).putInt("btcn_peer_port", p).apply()
+                    activePeerHost = h
+                    activePeerPort = p
                     connectToPeer(h, p)
                 }
             }.show()
     }
 
     private fun connectToPeer(host: String, port: Int) {
+        activePeerHost = host
+        activePeerPort = port
+        mainHandler.removeCallbacks(bootstrapDiscoveryRunnable)
         p2pStatus = "CONNECTING — $host:$port"
         BtcnP2PClient.connect(host, port, networkMagic, chainId, genesisHash) { status ->
             mainHandler.post {
                 p2pStatus = status
-                if (status.startsWith("DISCONNECTED") && reconnectEnabled && peerHost.isNotBlank()) {
+                if (status.startsWith("DISCONNECTED") && reconnectEnabled) {
                     mainHandler.removeCallbacks(reconnectRunnable)
                     mainHandler.postDelayed(reconnectRunnable, reconnectDelayMs)
                 } else if (status.startsWith("PEER HANDSHAKE VERIFIED")) {
@@ -199,7 +206,33 @@ class MainActivity : Activity() {
     }
 
     private val reconnectRunnable = Runnable {
-        if (reconnectEnabled && peerHost.isNotBlank()) connectToPeer(peerHost, peerPort)
+        val host = activePeerHost
+        if (reconnectEnabled && !host.isNullOrBlank()) connectToPeer(host, activePeerPort)
+        else if (reconnectEnabled) mainHandler.post(bootstrapDiscoveryRunnable)
+    }
+
+    private val bootstrapDiscoveryRunnable = object : Runnable {
+        override fun run() {
+            if (!reconnectEnabled || networkConnected) return
+            val peersFile = File(filesDir, "btcn-peers.conf")
+            val target = try {
+                peersFile.takeIf { it.isFile }?.readLines()?.firstOrNull { line ->
+                    val value = line.trim()
+                    value.isNotEmpty() && !value.startsWith("#") &&
+                        value.matches(Regex("[A-Za-z0-9.-]+:[0-9]{1,5}")) &&
+                        value.substringAfterLast(':').toIntOrNull() in 1..65535
+                }?.trim()
+            } catch (_: Exception) { null }
+            if (target == null) {
+                p2pStatus = "WAITING — no BTCN bootstrap peers published"
+                if (currentAddress.isNotBlank()) showDashboard() else showAccessScreen()
+                mainHandler.postDelayed(this, 5_000L)
+                return
+            }
+            activePeerHost = target.substringBeforeLast(':')
+            activePeerPort = target.substringAfterLast(':').toInt()
+            connectToPeer(activePeerHost!!, activePeerPort)
+        }
     }
 
     private fun showNetworkInfo() {
