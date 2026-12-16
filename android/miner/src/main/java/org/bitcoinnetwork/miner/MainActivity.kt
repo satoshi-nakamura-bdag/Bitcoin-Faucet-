@@ -22,7 +22,7 @@ import java.util.concurrent.Executors
 class MainActivity : Activity() {
     private lateinit var content: LinearLayout
     private var connected = false
-    private var p2pStatus = "AUTOMATIC BTCN PEER DISCOVERY — embedded node starting"
+    private var p2pStatus = "WAITING"
     @Volatile private var reconnectEnabled = true
     private val reconnectDelayMs = 10_000L
     private val networkMagic = "42544354"
@@ -83,10 +83,11 @@ class MainActivity : Activity() {
         root.addView(label("BITCOIN NETWORK", 13f, true))
         root.addView(label("MINER", 30f, true))
         root.addView(label("Proof of Network Participation • V-SHA256"))
-        val networkButton = action("AUTOMATIC BTCN PEER DISCOVERY") { showNetworkInfo() }
-        networkButton.setBackgroundColor(if (connected) 0xFF147D54.toInt() else 0xFFB3261E.toInt())
-        networkButton.setTextColor(0xFFFFFFFF.toInt())
-        root.addView(networkButton)
+        val connectionIndicator = label(if (connected) "● CONNECTED" else "● WAITING", 18f, true)
+        connectionIndicator.setTextColor(if (connected) 0xFF168447.toInt() else 0xFFB3261E.toInt())
+        connectionIndicator.contentDescription = if (connected) "BTCN network connected" else "Waiting for BTCN network connection"
+        root.addView(connectionIndicator)
+        root.addView(action("NETWORK DETAILS") { showNetworkInfo() })
         val scroll = ScrollView(this)
         content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(0, 12, 0, 12) }
         scroll.addView(content)

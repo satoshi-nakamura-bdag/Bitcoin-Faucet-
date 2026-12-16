@@ -28,7 +28,8 @@ class MainActivity : Activity() {
     private lateinit var root: LinearLayout
     private lateinit var currentAddress: String
     private lateinit var privateKey: String
-    private var p2pStatus = "AUTOMATIC BTCN PEER DISCOVERY — embedded node starting"
+    private var p2pStatus = "WAITING"
+    private val networkConnected get() = p2pStatus.startsWith("PEER HANDSHAKE VERIFIED")
     @Volatile private var reconnectEnabled = true
     private val reconnectDelayMs = 10_000L
     private val prefs by lazy { getSharedPreferences("wallet_preferences", Context.MODE_PRIVATE) }
@@ -59,6 +60,15 @@ class MainActivity : Activity() {
 
     private fun button(label: String, action: () -> Unit): Button =
         Button(this).apply { text = label; setOnClickListener { action() } }
+
+    private fun networkIndicator(): TextView = text(
+        if (networkConnected) "● CONNECTED" else "● WAITING",
+        16f
+    ).apply {
+        setTextColor(if (networkConnected) 0xFF168447.toInt() else 0xFFB3261E.toInt())
+        setTypeface(typeface, android.graphics.Typeface.BOLD)
+        contentDescription = if (networkConnected) "BTCN network connected" else "Waiting for BTCN network connection"
+    }
 
     private fun base(title: String, subtitle: String? = null) {
         root = LinearLayout(this).apply {
@@ -96,6 +106,7 @@ class MainActivity : Activity() {
     private fun showAccessScreen() {
         base("Bitcoin Network Wallet", "Development build only. Do not use this build to store real funds.")
         val body = addScrollContent()
+        body.addView(networkIndicator())
         body.addView(button("GENERATE PRIVATE KEY") {
             val generated = nativeGeneratePrivateKey(DEV_VERSION)
             if (generated == null) {
@@ -144,6 +155,7 @@ class MainActivity : Activity() {
         body.addView(text(currentAddress, 14f))
         body.addView(button("COPY ADDRESS") { copyText("Bitcoin Network address", currentAddress) })
         body.addView(text("NETWORK CONNECTION", 13f))
+        body.addView(networkIndicator())
         body.addView(text(p2pStatus, 14f))
         body.addView(button("AUTOMATIC INTERNET PEER DISCOVERY") { showNetworkInfo() })
         body.addView(button("TESTNET NETWORK DETAILS") { showNetworkInfo() })
