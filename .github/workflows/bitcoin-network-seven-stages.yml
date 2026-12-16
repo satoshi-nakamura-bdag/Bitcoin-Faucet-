@@ -116,7 +116,32 @@ jobs:
           test -f android/miner/src/main/java/org/bitcoinnetwork/miner/BitcoinNetworkNodeService.kt || { echo "::error::Miner embedded node service is not implemented."; exit 1; }
           grep -R -q 'startForegroundService' android/app/src/main/java
           grep -R -q 'startForegroundService' android/miner/src/main/java
-          test -s seeds/testnet-v1.txt
+          python3 - <<'PY'
+          import re
+          import socket
+          from pathlib import Path
+
+          peers = []
+          for raw in Path("seeds/testnet-v1.txt").read_text(encoding="utf-8").splitlines():
+              line = raw.strip()
+              if not line or line.startswith("#"):
+                  continue
+              match = re.fullmatch(r"([A-Za-z0-9.-]+):([0-9]{1,5})", line)
+              if not match or not 1 <= int(match.group(2)) <= 65535:
+                  raise SystemExit(f"Invalid BTCN bootstrap peer entry: {line!r}")
+              peers.append((match.group(1), int(match.group(2))))
+          if not peers:
+              raise SystemExit("No public BTCN bootstrap peers are published; Android node integration cannot pass.")
+          for host, port in peers:
+              try:
+                  with socket.create_connection((host, port), timeout=5):
+                      print(f"Reachable BTCN bootstrap peer: {host}:{port}")
+                      break
+              except OSError:
+                  continue
+          else:
+              raise SystemExit("No published BTCN bootstrap peer is TCP reachable.")
+          PY
           grep -q 'BOOTSTRAP_URL' android/app/src/main/java/org/bitcoinfaucet/wallet/BitcoinNetworkNodeService.kt
           grep -q 'BOOTSTRAP_URL' android/miner/src/main/java/org/bitcoinnetwork/miner/BitcoinNetworkNodeService.kt
           grep -q -- '--peers-file' android/app/src/main/cpp/native_node_jni.c
