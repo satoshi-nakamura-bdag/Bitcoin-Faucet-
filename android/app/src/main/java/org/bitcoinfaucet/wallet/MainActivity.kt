@@ -45,7 +45,6 @@ class MainActivity : Activity() {
         currentAddress = ""
         privateKey = ""
         showAccessScreen()
-        if (peerHost.isNotBlank()) connectToPeer(peerHost, peerPort)
     }
 
     override fun onDestroy() {
@@ -146,7 +145,7 @@ class MainActivity : Activity() {
         body.addView(button("COPY ADDRESS") { copyText("Bitcoin Network address", currentAddress) })
         body.addView(text("NETWORK CONNECTION", 13f))
         body.addView(text(p2pStatus, 14f))
-        body.addView(button("SET / CONNECT BTCN NODE") { showPeerDialog() })
+        body.addView(button("AUTOMATIC INTERNET PEER DISCOVERY") { showNetworkInfo() })
         body.addView(button("TESTNET NETWORK DETAILS") { showNetworkInfo() })
     }
 

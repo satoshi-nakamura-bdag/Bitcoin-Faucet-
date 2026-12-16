@@ -40,7 +40,6 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
         startForegroundService(Intent(this, BitcoinNetworkNodeService::class.java))
         renderDashboard()
-        if (peerHost.isNotBlank()) connectToPeer(peerHost, peerPort)
     }
 
     override fun onDestroy() {
