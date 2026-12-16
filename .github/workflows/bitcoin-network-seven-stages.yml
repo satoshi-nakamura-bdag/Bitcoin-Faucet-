@@ -116,7 +116,8 @@ jobs:
           sudo apt-get install -y cmake ninja-build libssl-dev
           cmake -S . -B build-local-rpc -G Ninja -DCMAKE_BUILD_TYPE=Debug
           cmake --build build-local-rpc --target btcn_node --parallel 2
-          ctest --test-dir build-local-rpc --output-on-failure -R '^btcn_localhost_rpc_security
+          ctest --test-dir build-local-rpc --output-on-failure -R '^btcn_localhost_rpc_security$'
+      - name: Enforce embedded-node integration gate
         run: |
           set -euo pipefail
           test -f android/app/src/main/java/org/bitcoinfaucet/wallet/BitcoinNetworkNodeService.kt || { echo "::error::Wallet embedded node service is not implemented (expected package path: org.bitcoinfaucet.wallet)."; exit 1; }
