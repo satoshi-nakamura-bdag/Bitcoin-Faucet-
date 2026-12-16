@@ -6,6 +6,7 @@
 #include "btcn_header_store.h"
 #include "btcn_protocol_identity_v2.h"
 #include "btcn_testnet_v1.h"
+#include "btcn_peer_discovery_v1.h"
 
 #include <openssl/rand.h>
 #include <errno.h>
@@ -308,6 +309,18 @@ static void handle_peer(
                 !btcF_p2p_send_frame_fd(peer_fd, network_magic, "getheaders",
                     request_payload, sizeof(request_payload), frame,
                     BTCN_NODE_FRAME_SIZE)) break;
+        } else if (strcmp(command, "getaddr") == 0 && payload_size == 0u) {
+            uint8_t empty_addresses[BTCN_ADDR_V1_HEADER_SIZE] = {0u, 0u, 0u, 0u};
+            if (!btcF_p2p_send_frame_fd(peer_fd, network_magic, "addr",
+                    empty_addresses, sizeof(empty_addresses), frame,
+                    BTCN_NODE_FRAME_SIZE)) break;
+        } else if (strcmp(command, "addr") == 0) {
+            btcn_peer_address_v1 advertised[BTCN_ADDR_V1_MAX_PEERS];
+            size_t advertised_count = 0u;
+            if (!btcn_addr_v1_decode(payload, payload_size,
+                    (uint32_t)time(NULL), 300u, advertised,
+                    BTCN_ADDR_V1_MAX_PEERS, &advertised_count)) break;
+            continue;
         } else {
             break;
         }
