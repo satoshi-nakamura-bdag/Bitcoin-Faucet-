@@ -118,8 +118,8 @@ btcn_block_store_v1 *btcn_block_store_v1_open(
 {
     btcn_block_store_v1 *store=NULL;
     struct stat st;
-    uint8_t prefix[STORE_PREFIX_SIZE],encoded[BTCF_BLOCK_HEADER_V1_SIZE];
-    btcF_block_header previous,current;
+    uint8_t prefix[STORE_PREFIX_SIZE];
+    btcF_block_header previous;
     off_t at, end;
     int fd;
     bool created=false;
@@ -206,8 +206,11 @@ bool btcn_block_store_v1_append(btcn_block_store_v1 *store,
     if(lseek(store->fd,original_end,SEEK_SET)!=original_end ||
        !write_all(store->fd,prefix,sizeof(prefix)) ||
        !write_all(store->fd,data,size) || fsync(store->fd)!=0) {
-        (void)ftruncate(store->fd,original_end);
-        (void)fsync(store->fd);
+        {
+            int rollback_status = ftruncate(store->fd, original_end);
+            if (rollback_status == 0) rollback_status = fsync(store->fd);
+            (void)rollback_status;
+        }
         OPENSSL_cleanse(hash,sizeof(hash));
         OPENSSL_cleanse(checksum,sizeof(checksum));
         return false;
