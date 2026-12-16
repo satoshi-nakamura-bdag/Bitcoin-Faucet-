@@ -19,6 +19,7 @@ on:
     branches: [main, 'protocol/btcn-v2-foundation', 'testnet/identity-v1']
     paths:
       - "android/**"
+      - "scripts/ci/**"
       - "src/**"
       - "include/**"
       - "tests/**"

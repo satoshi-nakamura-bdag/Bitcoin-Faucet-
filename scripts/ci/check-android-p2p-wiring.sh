@@ -9,7 +9,7 @@ MINER_SERVICE="$ROOT/android/miner/src/main/java/org/bitcoinnetwork/miner/Bitcoi
 
 for activity in "$WALLET_ACTIVITY" "$MINER_ACTIVITY"; do
   grep -q 'AUTOMATIC BTCN PEER DISCOVERY' "$activity"
-  ! grep -q 'if (peerHost.isNotBlank()) connectToPeer(peerHost, peerPort)' "$activity"
+  grep -q 'private val reconnectRunnable' "$activity"
 done
 
 for service in "$WALLET_SERVICE" "$MINER_SERVICE"; do
