@@ -10,7 +10,7 @@ on:
         type: choice
         options: ["10", "30", "60", "120"]
   push:
-    branches: ["testnet/identity-v1"]
+    branches: ["testnet/identity-v1", "protocol/pon-vsha256-v1"]
     paths:
       - "src/**"
       - "include/**"
@@ -45,11 +45,13 @@ jobs:
       - name: Checkout SHA-256 Git repository
         env:
           CHECKOUT_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           git init --object-format=sha256
           git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
-          git fetch --no-tags --depth=1 origin "${CHECKOUT_SHA}"
+          AUTH_HEADER="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          git -c http.extraheader="AUTHORIZATION: basic ${AUTH_HEADER}" fetch --no-tags --depth=1 origin "${CHECKOUT_SHA}"
           git checkout --detach FETCH_HEAD
       - name: Install dependencies
         run: sudo apt-get update && sudo apt-get install -y cmake ninja-build libssl-dev
@@ -75,11 +77,13 @@ jobs:
       - name: Checkout SHA-256 Git repository
         env:
           CHECKOUT_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           git init --object-format=sha256
           git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
-          git fetch --no-tags --depth=1 origin "${CHECKOUT_SHA}"
+          AUTH_HEADER="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          git -c http.extraheader="AUTHORIZATION: basic ${AUTH_HEADER}" fetch --no-tags --depth=1 origin "${CHECKOUT_SHA}"
           git checkout --detach FETCH_HEAD
       - uses: actions/setup-java@v4
         with:
@@ -135,11 +139,13 @@ jobs:
       - name: Checkout SHA-256 Git repository
         env:
           CHECKOUT_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           git init --object-format=sha256
           git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
-          git fetch --no-tags --depth=1 origin "${CHECKOUT_SHA}"
+          AUTH_HEADER="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          git -c http.extraheader="AUTHORIZATION: basic ${AUTH_HEADER}" fetch --no-tags --depth=1 origin "${CHECKOUT_SHA}"
           git checkout --detach FETCH_HEAD
       - name: Install and build
         run: sudo apt-get update && sudo apt-get install -y cmake ninja-build libssl-dev && cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug && cmake --build build --parallel 2
@@ -159,11 +165,13 @@ jobs:
       - name: Checkout SHA-256 Git repository
         env:
           CHECKOUT_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           git init --object-format=sha256
           git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
-          git fetch --no-tags --depth=1 origin "${CHECKOUT_SHA}"
+          AUTH_HEADER="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          git -c http.extraheader="AUTHORIZATION: basic ${AUTH_HEADER}" fetch --no-tags --depth=1 origin "${CHECKOUT_SHA}"
           git checkout --detach FETCH_HEAD
       - name: Build native targets
         run: sudo apt-get update && sudo apt-get install -y cmake ninja-build libssl-dev && cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug && cmake --build build --parallel 2
@@ -182,11 +190,13 @@ jobs:
       - name: Checkout SHA-256 Git repository
         env:
           CHECKOUT_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           git init --object-format=sha256
           git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
-          git fetch --no-tags --depth=1 origin "${CHECKOUT_SHA}"
+          AUTH_HEADER="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          git -c http.extraheader="AUTHORIZATION: basic ${AUTH_HEADER}" fetch --no-tags --depth=1 origin "${CHECKOUT_SHA}"
           git checkout --detach FETCH_HEAD
       - name: Build native targets
         run: sudo apt-get update && sudo apt-get install -y cmake ninja-build libssl-dev && cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug && cmake --build build --parallel 2
@@ -206,11 +216,13 @@ jobs:
       - name: Checkout SHA-256 Git repository
         env:
           CHECKOUT_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           git init --object-format=sha256
           git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
-          git fetch --no-tags --depth=1 origin "${CHECKOUT_SHA}"
+          AUTH_HEADER="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          git -c http.extraheader="AUTHORIZATION: basic ${AUTH_HEADER}" fetch --no-tags --depth=1 origin "${CHECKOUT_SHA}"
           git checkout --detach FETCH_HEAD
       - name: Build native targets
         run: sudo apt-get update && sudo apt-get install -y cmake ninja-build libssl-dev && cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug && cmake --build build --parallel 2
@@ -236,11 +248,13 @@ jobs:
       - name: Checkout SHA-256 Git repository
         env:
           CHECKOUT_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           git init --object-format=sha256
           git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
-          git fetch --no-tags --depth=1 origin "${CHECKOUT_SHA}"
+          AUTH_HEADER="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          git -c http.extraheader="AUTHORIZATION: basic ${AUTH_HEADER}" fetch --no-tags --depth=1 origin "${CHECKOUT_SHA}"
           git checkout --detach FETCH_HEAD
       - name: Install dependencies
         run: sudo apt-get update && sudo apt-get install -y cmake ninja-build libssl-dev
