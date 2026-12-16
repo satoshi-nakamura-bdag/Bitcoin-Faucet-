@@ -339,6 +339,10 @@ static void handle_peer(
     (void)printf("BTCN peer handshake complete; protocol=%u\n", negotiated);
     (void)fflush(stdout);
 
+    if (!btcF_p2p_send_frame_fd(peer_fd, network_magic, "getaddr",
+                                NULL, 0u, frame, BTCN_NODE_FRAME_SIZE))
+        goto done;
+
     {
         btcn_getheaders_v2 request;
         uint8_t request_payload[BTCN_P2P_GETHEADERS_V2_SIZE];
