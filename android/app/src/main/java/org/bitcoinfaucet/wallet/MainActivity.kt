@@ -28,7 +28,7 @@ class MainActivity : Activity() {
     private lateinit var root: LinearLayout
     private lateinit var currentAddress: String
     private lateinit var privateKey: String
-    private var p2pStatus = "NOT CONNECTED — configure a BTCN node peer"
+    private var p2pStatus = "AUTOMATIC BTCN PEER DISCOVERY — embedded node starting"
     @Volatile private var reconnectEnabled = true
     private val reconnectDelayMs = 10_000L
     private val prefs by lazy { getSharedPreferences("wallet_preferences", Context.MODE_PRIVATE) }
@@ -129,7 +129,7 @@ class MainActivity : Activity() {
                 }
             }
         })
-        body.addView(button("SET / CONNECT BTCN NODE") { showPeerDialog() })
+        body.addView(button("AUTOMATIC INTERNET PEER DISCOVERY") { showNetworkInfo() })
         body.addView(text("A peer address is required until public BTCN seed discovery is deployed. The peer handshake is checked against the compiled Testnet identity; this does not enable chain sync or transactions.", 14f))
     }
 
@@ -201,7 +201,7 @@ class MainActivity : Activity() {
                 "P2P port: 19444\n" +
                 "Genesis: b56ba9ee09f2f05318b822d75ac4650ac6e11bfbf583242bccc4e6a0accbcebb\n" +
                 "Chain ID: 50ab5b32f3d1cdb39f02cb88dd2514f532e0803ef4a524ca22f1df37ea2a4ea9\n\n" +
-                "No public bootstrap peer is currently published. Configure a real reachable BTCN node address to connect."
+                "The app automatically downloads the BTCN peer list over HTTPS and dials listed peers on TCP port 19444. The bootstrap list must contain at least one live BTCN node."
             )
             .setPositiveButton("OK", null)
             .show()
@@ -237,7 +237,7 @@ class MainActivity : Activity() {
         body.addView(text("Bitcoin Network — development environment"))
         body.addView(text("Connection: $p2pStatus"))
         body.addView(button("TESTNET NETWORK DETAILS") { showNetworkInfo() })
-        body.addView(text("Automatic public peer discovery is not deployed. Configure a real BTCN node address above; the app will persist it and reconnect on next launch.", 14f))
+        body.addView(text("The embedded node downloads the BTCN bootstrap peer list over HTTPS and dials listed peers automatically on TCP port 19444.", 14f))
         body.addView(button("SET / CONNECT BTCN NODE") { showPeerDialog() })
         body.addView(text("ADDRESS FORMAT"))
         body.addView(text("Current development address encoding is temporary. The dedicated BTCN mainnet address prefix and checksum specification must be finalized before mainnet use.", 14f))

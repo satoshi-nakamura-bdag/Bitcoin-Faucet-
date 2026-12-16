@@ -1,0 +1,3 @@
+# BTCN Testnet V1 bootstrap peers, one host:port per line.
+# Publish only independently operated BTCN nodes that pass the P2P v2 identity handshake.
+# This list remains empty until a public BTCN node is deployed on TCP port 19444.

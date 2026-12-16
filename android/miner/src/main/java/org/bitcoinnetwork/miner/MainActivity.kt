@@ -22,7 +22,7 @@ import java.util.concurrent.Executors
 class MainActivity : Activity() {
     private lateinit var content: LinearLayout
     private var connected = false
-    private var p2pStatus = "NOT CONNECTED — configure a BTCN node peer"
+    private var p2pStatus = "AUTOMATIC BTCN PEER DISCOVERY — embedded node starting"
     @Volatile private var reconnectEnabled = true
     private val reconnectDelayMs = 10_000L
     private val networkMagic = "42544354"
@@ -84,7 +84,7 @@ class MainActivity : Activity() {
         root.addView(label("BITCOIN NETWORK", 13f, true))
         root.addView(label("MINER", 30f, true))
         root.addView(label("Proof of Network Participation • V-SHA256"))
-        val networkButton = action(if (connected) "PEER HANDSHAKE VERIFIED" else "SET / CONNECT BTCN NODE") { showPeerDialog() }
+        val networkButton = action("AUTOMATIC BTCN PEER DISCOVERY") { showNetworkInfo() }
         networkButton.setBackgroundColor(if (connected) 0xFF147D54.toInt() else 0xFFB3261E.toInt())
         networkButton.setTextColor(0xFFFFFFFF.toInt())
         root.addView(networkButton)
@@ -93,15 +93,15 @@ class MainActivity : Activity() {
         scroll.addView(content)
         root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
 
-        panel("P2P NETWORK", p2pStatus) { showPeerDialog() }
+        panel("P2P NETWORK", p2pStatus) { showNetworkInfo() }
         panel("REWARD WALLET ADDRESS", if (rewardAddress.isBlank()) "No reward address set. Mining rewards cannot be assigned until an address is entered." else rewardAddress) { showRewardWallet() }
         panel("PARTICIPATION ENGINE", "V-SHA256 is a virtual participation scheduler, not physical SHA-256 proof-of-work. Live participation remains disabled until consensus verification and reward accounting are activated.")
         panel("DEVICE CATALOGUE", "Selected: $selectedDevice\nFree and paid virtual device profiles.",) { showDevices() }
         panel("LIVE MINING DATA", if (connected) "Peer handshake verified; transport is reachable. Live VFH/s, VFD, VShare and reward data remain unavailable until the authenticated participation API is implemented." else "VFH/s: —   VFD: —   Accepted VShares: —   Blocks: —   Rewards: —")
         panel("DEPOSITS", "USDT-BEP20 and BTC-BEP20 deposit support is not activated. Deposit addresses must come from a verified BSC deposit service; do not send funds to an unverified address.") { showDepositInfo() }
-        root.addView(action("SET / CONNECT BTCN PEER") { showPeerDialog() })
+        root.addView(action("AUTOMATIC INTERNET PEER DISCOVERY") { showNetworkInfo() })
         root.addView(action("NETWORK DETAILS") { showNetworkInfo() })
-        root.addView(action("SETTINGS") { showPeerDialog() })
+        root.addView(action("SETTINGS") { showNetworkInfo() })
         setContentView(root)
     }
 
@@ -182,7 +182,7 @@ class MainActivity : Activity() {
                 "P2P port: 19444\n" +
                 "Genesis: b56ba9ee09f2f05318b822d75ac4650ac6e11bfbf583242bccc4e6a0accbcebb\n" +
                 "Chain ID: 50ab5b32f3d1cdb39f02cb88dd2514f532e0803ef4a524ca22f1df37ea2a4ea9\n\n" +
-                "No public bootstrap peer is currently published. Configure a real reachable BTCN node address to connect. Mining is not active and no rewards are being earned."
+                "The embedded node downloads BTCN bootstrap peers over HTTPS and dials them automatically on TCP port 19444. A live public BTCN bootstrap node is required. Mining is not active and no rewards are being earned."
             )
             .setPositiveButton("OK", null)
             .show()

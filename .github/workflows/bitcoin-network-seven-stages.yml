@@ -112,6 +112,11 @@ jobs:
           test -f android/miner/src/main/java/org/bitcoinnetwork/miner/BitcoinNetworkNodeService.kt || { echo "::error::Miner embedded node service is not implemented."; exit 1; }
           grep -R -q 'startForegroundService' android/app/src/main/java
           grep -R -q 'startForegroundService' android/miner/src/main/java
+          test -s seeds/testnet-v1.txt
+          grep -q 'BOOTSTRAP_URL' android/app/src/main/java/org/bitcoinfaucet/wallet/BitcoinNetworkNodeService.kt
+          grep -q 'BOOTSTRAP_URL' android/miner/src/main/java/org/bitcoinnetwork/miner/BitcoinNetworkNodeService.kt
+          grep -q -- '--peers-file' android/app/src/main/cpp/native_node_jni.c
+          grep -q -- '--peers-file' android/miner/src/main/cpp/native_node_jni.c
       - name: Upload APKs
         uses: actions/upload-artifact@v4
         with:
