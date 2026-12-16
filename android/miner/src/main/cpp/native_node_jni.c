@@ -1,0 +1,120 @@
+#include <jni.h>
+#include <pthread.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+int btcn_node_run(int argc, char **argv);
+void btcn_node_request_stop(void);
+
+typedef struct {
+    char data_dir[1024];
+    char port[6];
+} btcn_runtime_args;
+
+static pthread_mutex_t runtime_mutex = PTHREAD_MUTEX_INITIALIZER;
+static pthread_t runtime_thread;
+static int runtime_active;
+
+static void *btcn_runtime_worker(void *opaque)
+{
+    btcn_runtime_args *args = (btcn_runtime_args *)opaque;
+    char headers_path[1100];
+    char *argv[5];
+    int result;
+    if (args == NULL) return NULL;
+    if (snprintf(headers_path, sizeof(headers_path), "%s/btcn-testnet-headers.dat", args->data_dir) >= (int)sizeof(headers_path)) {
+        free(args);
+        return NULL;
+    }
+    argv[0] = (char *)"btcn-node";
+    argv[1] = (char *)"--listen";
+    argv[2] = args->port;
+    argv[3] = (char *)"--headers-file";
+    argv[4] = headers_path;
+    result = btcn_node_run(5, argv);
+    (void)result;
+    free(args);
+    (void)pthread_mutex_lock(&runtime_mutex);
+    runtime_active = 0;
+    (void)pthread_mutex_unlock(&runtime_mutex);
+    return NULL;
+}
+
+static jboolean btcn_start_node(JNIEnv *env, jstring data_dir, jint port)
+{
+    const char *path;
+    btcn_runtime_args *args;
+    int result;
+    if (data_dir == NULL || port < 1 || port > 65535) return JNI_FALSE;
+    path = (*env)->GetStringUTFChars(env, data_dir, NULL);
+    if (path == NULL) return JNI_FALSE;
+    args = (btcn_runtime_args *)calloc(1u, sizeof(*args));
+    if (args == NULL || strlen(path) >= sizeof(args->data_dir)) {
+        free(args);
+        (*env)->ReleaseStringUTFChars(env, data_dir, path);
+        return JNI_FALSE;
+    }
+    (void)memcpy(args->data_dir, path, strlen(path) + 1u);
+    (void)snprintf(args->port, sizeof(args->port), "%d", (int)port);
+    (*env)->ReleaseStringUTFChars(env, data_dir, path);
+
+    (void)pthread_mutex_lock(&runtime_mutex);
+    if (runtime_active) {
+        (void)pthread_mutex_unlock(&runtime_mutex);
+        free(args);
+        return JNI_TRUE;
+    }
+    runtime_active = 1;
+    result = pthread_create(&runtime_thread, NULL, btcn_runtime_worker, args);
+    if (result != 0) runtime_active = 0;
+    (void)pthread_mutex_unlock(&runtime_mutex);
+    if (result != 0) free(args);
+    return result == 0 ? JNI_TRUE : JNI_FALSE;
+}
+
+static void btcn_stop_node(void)
+{
+    pthread_t thread;
+    int should_join;
+    (void)pthread_mutex_lock(&runtime_mutex);
+    should_join = runtime_active;
+    thread = runtime_thread;
+    (void)pthread_mutex_unlock(&runtime_mutex);
+    if (should_join) {
+        btcn_node_request_stop();
+        (void)pthread_join(thread, NULL);
+    }
+}
+
+JNIEXPORT jboolean JNICALL
+Java_org_bitcoinfaucet_wallet_BitcoinNetworkNodeService_nativeStartNode(
+    JNIEnv *env, jobject thiz, jstring data_dir, jint port)
+{
+    (void)thiz;
+    return btcn_start_node(env, data_dir, port);
+}
+
+JNIEXPORT void JNICALL
+Java_org_bitcoinfaucet_wallet_BitcoinNetworkNodeService_nativeStopNode(
+    JNIEnv *env, jobject thiz)
+{
+    (void)env; (void)thiz;
+    btcn_stop_node();
+}
+
+JNIEXPORT jboolean JNICALL
+Java_org_bitcoinnetwork_miner_BitcoinNetworkNodeService_nativeStartNode(
+    JNIEnv *env, jobject thiz, jstring data_dir, jint port)
+{
+    (void)thiz;
+    return btcn_start_node(env, data_dir, port);
+}
+
+JNIEXPORT void JNICALL
+Java_org_bitcoinnetwork_miner_BitcoinNetworkNodeService_nativeStopNode(
+    JNIEnv *env, jobject thiz)
+{
+    (void)env; (void)thiz;
+    btcn_stop_node();
+}
