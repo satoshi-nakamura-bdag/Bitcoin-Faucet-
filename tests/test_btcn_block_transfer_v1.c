@@ -54,6 +54,8 @@ int main(void)
     assert(btcn_getblock_v1_encode(block_hash, request));
     assert(btcn_getblock_v1_decode(request, sizeof(request), block_hash));
     assert(!btcn_getblock_v1_decode(request, sizeof(request) - 1u, block_hash));
+    /* The decoder clears its output on failure; restore the expected hash. */
+    assert(btcF_block_header_hash(&block.header, block_hash));
 
     wire_size = btcF_block_v1_serialized_size(&block);
     wire = malloc(wire_size);

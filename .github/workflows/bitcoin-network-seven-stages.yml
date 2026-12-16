@@ -172,7 +172,7 @@ jobs:
   stage-5-pon-vsha256:
     name: "Stage 5/7 — Proof of Network and virtual V-SHA256"
     runs-on: ubuntu-latest
-    needs: stage-3-peer-discovery
+    needs: stage-4-chain-sync
     steps:
       - name: Checkout SHA-256 Git repository
         env:
@@ -189,13 +189,13 @@ jobs:
         run: ctest --test-dir build --output-on-failure -R 'eligibility_replay_invariants|proposer_selection_invariants|pof_participation_replay_invariants|btcn_v2_participation_event_commitment|btcn_pon_event_v1_signature_and_epoch'
       - name: Require deterministic PoN consensus tests
         run: |
-          test -x build/btcn_pon_consensus_tests || { echo "::error::Full PoN consensus target is still missing: VFH/VFD/VShare accounting, authenticated evidence verification, Sybil policy and deterministic reward integration are not complete."; exit 1; }
+          test -x build/btcn_pon_consensus_tests || { echo "::error::PoN/V-SHA256 verifier, Sybil/replay resistance and deterministic reward consensus target is missing."; exit 1; }
           ./build/btcn_pon_consensus_tests
 
   stage-6-bft-finality:
     name: "Stage 6/7 — BFT state machine and finality"
     runs-on: ubuntu-latest
-    needs: stage-3-peer-discovery
+    needs: stage-5-pon-vsha256
     steps:
       - name: Checkout SHA-256 Git repository
         env:
@@ -208,17 +208,17 @@ jobs:
           git checkout --detach FETCH_HEAD
       - name: Build native targets
         run: sudo apt-get update && sudo apt-get install -y cmake ninja-build libssl-dev && cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug && cmake --build build --parallel 2
-      - name: Run existing certificate primitive regressions
-        run: ctest --test-dir build --output-on-failure -R 'bft_vote_certificate_invariants|bft_hybrid_v2_invariants|btcn_bft_round_lock_finality'
+      - name: Run existing certificate and BFT state-machine regressions
+        run: ctest --test-dir build --output-on-failure -R 'bft_vote_certificate_invariants|bft_hybrid_v2_invariants|btcn_bft_state_v1_round_lock_finality'
       - name: Require multi-node BFT state-machine tests
         run: |
-          test -x build/btcn_bft_state_machine_tests || { echo "::error::Full BFT state machine is still missing: validator-set transitions, view-change/unlock proofs, weighted quorum policy and durable finality integration are incomplete."; exit 1; }
+          test -x build/btcn_bft_state_machine_tests || { echo "::error::BFT rounds, weighted quorum, view-change, locking, equivocation and persistent finality state-machine tests are missing."; exit 1; }
           ./build/btcn_bft_state_machine_tests
 
   stage-7-soak-security:
     name: "Stage 7/7 — Recovery, stress, compatibility and release gates"
     runs-on: ubuntu-latest
-    needs: [stage-4-chain-sync, stage-5-pon-vsha256, stage-6-bft-finality]
+    needs: stage-6-bft-finality
     timeout-minutes: 150
     steps:
       - name: Checkout SHA-256 Git repository
@@ -234,12 +234,12 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y cmake ninja-build libssl-dev
       - name: Build release node
         run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo && cmake --build build --parallel 2
-      - name: Repeat baseline PoN and BFT adversarial regressions
+      - name: Run PoN and BFT deterministic adversarial regressions
         run: |
           set -euo pipefail
           for iteration in $(seq 1 100); do
-            ./build/btcn_pon_event_v1_tests
-            ./build/btcn_bft_round_lock_tests
+            ./build/btcn_pon_consensus_tests
+            ./build/btcn_bft_state_machine_tests
           done
       - name: Run multi-node restart and resync regression
         run: bash tests/test_btcn_three_node_transport.sh "${GITHUB_WORKSPACE}/build/btcn_node" "${GITHUB_WORKSPACE}/build/btcn_header_store_fixture"
