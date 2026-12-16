@@ -1,0 +1,42 @@
+name: BTCN Encrypted Localhost Connection Test
+
+on:
+  push:
+    branches: ["protocol/pon-vsha256-v1", "testnet/identity-v1"]
+    paths:
+      - "apps/node/**"
+      - "tests/test_btcn_localhost_rpc.sh"
+      - "CMakeLists.txt"
+      - ".github/workflows/btcn-localhost-connection.yml"
+  pull_request:
+    branches: ["protocol/pon-vsha256-v1", "testnet/identity-v1"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  localhost-rpc:
+    name: TLS localhost RPC and authentication
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout SHA-256 Git repository
+        env:
+          CHECKOUT_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git init --object-format=sha256
+          git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
+          AUTH_HEADER="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          git -c http.extraheader="AUTHORIZATION: basic ${AUTH_HEADER}" fetch --no-tags --depth=1 origin "${CHECKOUT_SHA}"
+          git checkout --detach FETCH_HEAD
+      - name: Install native dependencies
+        run: sudo apt-get update && sudo apt-get install -y cmake ninja-build libssl-dev curl
+      - name: Build BTCN node
+        run: |
+          set -euo pipefail
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug
+          cmake --build build --target btcn_node --parallel 2
+      - name: Verify TLS, bearer token and loopback-only binding
+        run: ctest --test-dir build --output-on-failure -R '^btcn_localhost_rpc_security$'
