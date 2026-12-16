@@ -29,6 +29,7 @@
 #define BTCN_NODE_MAX_TOTAL_PEER_SOCKETS 80u
 
 static volatile sig_atomic_t running = 1;
+static int node_listener_fd = -1;
 static uint64_t nonce_cache[BTCN_NODE_NONCE_CACHE_SIZE];
 static size_t nonce_cache_count;
 static size_t nonce_cache_next;
@@ -83,6 +84,12 @@ static void stop_node(int signal_number)
 {
     (void)signal_number;
     running = 0;
+    if (node_listener_fd >= 0) (void)shutdown(node_listener_fd, SHUT_RDWR);
+}
+
+void btcn_node_request_stop(void)
+{
+    stop_node(0);
 }
 
 static int hex_nibble(char value)
@@ -660,7 +667,7 @@ static void usage(const char *program)
         program);
 }
 
-int main(int argc, char **argv)
+int btcn_node_run(int argc, char **argv)
 {
     uint8_t network_magic[4], chain_id[32], genesis_hash[32];
     char port[6] = "19444", rpc_port[6] = {0};
@@ -672,6 +679,7 @@ int main(int argc, char **argv)
     btcF_p2p_version_message local;
     int i, listener;
 
+    running = 1;
     memset(&local, 0, sizeof(local));
     if (!decode_hex(BTCN_TESTNET_V1_NETWORK_MAGIC_HEX, network_magic, sizeof(network_magic)) ||
         !decode_hex(BTCN_TESTNET_V1_CHAIN_ID_HEX, chain_id, sizeof(chain_id)) ||
@@ -745,6 +753,7 @@ int main(int argc, char **argv)
         (void)fprintf(stderr, "Unable to bind BTCN P2P listener on port %s.\n", port);
         return EXIT_FAILURE;
     }
+    node_listener_fd = listener;
     {
         struct sigaction action;
         memset(&action, 0, sizeof(action));
@@ -761,6 +770,7 @@ int main(int argc, char **argv)
         if (!start_https_health(rpc_port, tls_certificate, tls_private_key)) {
             (void)fprintf(stderr, "Unable to start HTTPS health API. Check certificate, key, and port.\n");
             (void)close(listener);
+            node_listener_fd = -1;
             return EXIT_FAILURE;
         }
         (void)printf("HTTPS health endpoint listening on port %s\n", rpc_port);
@@ -783,6 +793,7 @@ int main(int argc, char **argv)
         (void)spawn_peer_worker(peer_fd, network_magic, &local);
     }
     (void)close(listener);
+    node_listener_fd = -1;
     shutdown_active_peer_sockets();
     /* Detached peer workers must finish before the shared header store closes. */
     (void)pthread_mutex_lock(&inbound_peer_mutex);
@@ -792,4 +803,9 @@ int main(int argc, char **argv)
     btcn_header_store_close(header_store);
     header_store = NULL;
     return EXIT_SUCCESS;
+}
+
+int main(int argc, char **argv)
+{
+    return btcn_node_run(argc, argv);
 }
