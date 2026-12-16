@@ -43,6 +43,7 @@ add_library(btcF_core
     src/btcn_peer_book_v1.c
     src/btcn_block_transfer_v1.c
     src/btcn_bft_commit.c
+    src/btcn_bft_state_v1.c
     src/btcn_header_store.c
 )
 target_include_directories(btcF_core PUBLIC include)
@@ -385,3 +386,10 @@ if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
     target_compile_options(btcn_pon_event_v1_tests PRIVATE -Wall -Wextra -Wpedantic -Werror -UNDEBUG)
 endif()
 add_test(NAME btcn_pon_event_v1_signature_and_epoch COMMAND btcn_pon_event_v1_tests)
+
+add_executable(btcn_bft_state_v1_tests tests/test_btcn_bft_state_v1.c)
+target_link_libraries(btcn_bft_state_v1_tests PRIVATE btcF_core)
+if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
+    target_compile_options(btcn_bft_state_v1_tests PRIVATE -Wall -Wextra -Wpedantic -Werror -UNDEBUG)
+endif()
+add_test(NAME btcn_bft_state_v1_round_lock_finality COMMAND btcn_bft_state_v1_tests)
