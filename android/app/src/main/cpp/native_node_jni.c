@@ -5,6 +5,7 @@
 #include <string.h>
 
 int btcn_node_run(int argc, char **argv);
+void btcn_node_prepare_start(void);
 void btcn_node_request_stop(void);
 
 typedef struct {
@@ -65,6 +66,7 @@ static jboolean btcn_start_node(JNIEnv *env, jstring data_dir, jint port)
         free(args);
         return JNI_TRUE;
     }
+    btcn_node_prepare_start();
     runtime_active = 1;
     result = pthread_create(&runtime_thread, NULL, btcn_runtime_worker, args);
     if (result != 0) runtime_active = 0;
