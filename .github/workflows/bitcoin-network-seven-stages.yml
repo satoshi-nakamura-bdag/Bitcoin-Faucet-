@@ -21,6 +21,7 @@ on:
       - "docs/**"
       - "CMakeLists.txt"
       - ".github/workflows/bitcoin-network-seven-stages.yml"
+      - ".github/workflows/android-wallet.yml"
   pull_request:
     branches: ["testnet/identity-v1"]
   schedule:
@@ -30,7 +31,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: btcn-seven-stage-${{ github.ref }}
+  group: btcn-seven-stage-${{ github.ref }}-${{ github.sha }}
   cancel-in-progress: false
 
 env:
