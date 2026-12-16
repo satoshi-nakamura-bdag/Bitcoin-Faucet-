@@ -82,7 +82,7 @@ class MainActivity : Activity() {
         root.addView(label("BITCOIN NETWORK", 13f, true))
         root.addView(label("MINER", 30f, true))
         root.addView(label("Proof of Network Participation • V-SHA256"))
-        val networkButton = action(if (p2pStatus.startsWith("CONNECTED")) "P2P CONNECTED" else "SET / CONNECT BTCN NODE") { showPeerDialog() }
+        val networkButton = action(if (connected) "PEER HANDSHAKE VERIFIED" else "SET / CONNECT BTCN NODE") { showPeerDialog() }
         networkButton.setBackgroundColor(if (connected) 0xFF147D54.toInt() else 0xFFB3261E.toInt())
         networkButton.setTextColor(0xFFFFFFFF.toInt())
         root.addView(networkButton)
@@ -95,7 +95,7 @@ class MainActivity : Activity() {
         panel("REWARD WALLET ADDRESS", if (rewardAddress.isBlank()) "No reward address set. Mining rewards cannot be assigned until an address is entered." else rewardAddress) { showRewardWallet() }
         panel("PARTICIPATION ENGINE", "V-SHA256 is a virtual participation scheduler, not physical SHA-256 proof-of-work. Live participation remains disabled until consensus verification and reward accounting are activated.")
         panel("DEVICE CATALOGUE", "Selected: $selectedDevice\nFree and paid virtual device profiles.",) { showDevices() }
-        panel("LIVE MINING DATA", if (connected) "Node reachable. Live VFH/s, VFD, VShare and reward data require the authenticated participation API." else "VFH/s: —   VFD: —   Accepted VShares: —   Blocks: —   Rewards: —")
+        panel("LIVE MINING DATA", if (connected) "Peer handshake verified; transport is reachable. Live VFH/s, VFD, VShare and reward data remain unavailable until the authenticated participation API is implemented." else "VFH/s: —   VFD: —   Accepted VShares: —   Blocks: —   Rewards: —")
         panel("DEPOSITS", "USDT-BEP20 and BTC-BEP20 deposit support is not activated. Deposit addresses must come from a verified BSC deposit service; do not send funds to an unverified address.") { showDepositInfo() }
         root.addView(action("SET / CONNECT BTCN PEER") { showPeerDialog() })
         root.addView(action("NETWORK DETAILS") { showNetworkInfo() })
@@ -110,7 +110,7 @@ class MainActivity : Activity() {
         fields.addView(host)
         fields.addView(port)
         AlertDialog.Builder(this).setTitle("Connect to BTCN P2P node")
-            .setMessage("Enter the address of an operator-run BTCN Testnet V1 node. The app verifies protocol, chain ID and genesis before reporting CONNECTED. Do not enter a website URL.")
+            .setMessage("Enter the address of an operator-run BTCN Testnet V1 node. The app verifies protocol, chain ID and genesis before reporting PEER HANDSHAKE VERIFIED. This does not activate mining or rewards. Do not enter a website URL.")
             .setView(fields).setNegativeButton("CANCEL", null)
             .setPositiveButton("CONNECT") { _, _ ->
                 val h = host.text.toString().trim()
@@ -131,7 +131,7 @@ class MainActivity : Activity() {
         BtcnP2PClient.connect(host, port, networkMagic, chainId, genesisHash) { status ->
             mainHandler.post {
                 p2pStatus = status
-                connected = status.startsWith("CONNECTED")
+                connected = status.startsWith("PEER HANDSHAKE VERIFIED")
                 if (status.startsWith("DISCONNECTED") && reconnectEnabled && peerHost.isNotBlank()) {
                     mainHandler.removeCallbacks(reconnectRunnable)
                     mainHandler.postDelayed(reconnectRunnable, reconnectDelayMs)

@@ -128,7 +128,7 @@ class MainActivity : Activity() {
             }
         })
         body.addView(button("SET / CONNECT BTCN NODE") { showPeerDialog() })
-        body.addView(text("A peer address is required until public BTCN seed discovery is deployed. Connection is verified against the compiled Testnet identity.", 14f))
+        body.addView(text("A peer address is required until public BTCN seed discovery is deployed. The peer handshake is checked against the compiled Testnet identity; this does not enable chain sync or transactions.", 14f))
     }
 
     private fun showDashboard() {
@@ -155,7 +155,7 @@ class MainActivity : Activity() {
         fields.addView(host)
         fields.addView(port)
         AlertDialog.Builder(this).setTitle("Connect to BTCN P2P node")
-            .setMessage("Enter an operator-run BTCN Testnet V1 node. The app verifies protocol, chain ID and genesis before reporting CONNECTED. Never enter a private key here.")
+            .setMessage("Enter an operator-run BTCN Testnet V1 node. The app verifies protocol, chain ID and genesis, then reports PEER HANDSHAKE VERIFIED. This is transport-only, not wallet synchronization. Never enter a private key here.")
             .setView(fields).setNegativeButton("CANCEL", null)
             .setPositiveButton("CONNECT") { _, _ ->
                 val h = host.text.toString().trim()
@@ -177,7 +177,7 @@ class MainActivity : Activity() {
                 if (status.startsWith("DISCONNECTED") && reconnectEnabled && peerHost.isNotBlank()) {
                     mainHandler.removeCallbacks(reconnectRunnable)
                     mainHandler.postDelayed(reconnectRunnable, reconnectDelayMs)
-                } else if (status.startsWith("CONNECTED")) {
+                } else if (status.startsWith("PEER HANDSHAKE VERIFIED")) {
                     mainHandler.removeCallbacks(reconnectRunnable)
                 }
                 if (currentAddress.isNotBlank()) showDashboard() else showAccessScreen()

@@ -69,7 +69,7 @@ internal object BtcnP2PClient {
                 peer.soTimeout = 25_000
                 socket = peer
                 running = true
-                callback("CONNECTED — P2P v2; chain ID and genesis verified.")
+                callback("PEER HANDSHAKE VERIFIED — P2P v2; chain ID and genesis match. Chain sync, transaction relay and mining APIs are not active.")
                 var pendingPing: Long? = null
                 while (running && !peer.isClosed) {
                     val frame = try { readFrame(input, magic) } catch (_: SocketTimeoutException) {
