@@ -130,6 +130,9 @@ bool btcn_bft_state_v1_add_vote(btcn_bft_state_v1 *s,
     } else return false;
     if (seen[index]) return CRYPTO_memcmp(slot, v->block_id, 32u) == 0;
     nil = !nonzero(v->block_id, 32u);
+    if (v->step == BTCF_BFT_PREVOTE && !nil && s->locked &&
+        CRYPTO_memcmp(s->lock_id, v->block_id, 32u) != 0)
+        return false;
     if (v->step == BTCF_BFT_PRECOMMIT && !nil &&
         (!s->locked || CRYPTO_memcmp(s->lock_id, v->block_id, 32u) != 0))
         return false;
