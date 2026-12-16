@@ -62,6 +62,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           fetch-depth: 0
       - name: Install native dependencies
         run: sudo apt-get update && sudo apt-get install -y cmake ninja-build libssl-dev
@@ -94,6 +95,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - name: Install dependencies
         run: sudo apt-get update && sudo apt-get install -y cmake ninja-build libssl-dev
       - name: Configure and build
@@ -171,6 +174,8 @@ jobs:
     timeout-minutes: 130
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - name: Build node
         run: |
           sudo apt-get update && sudo apt-get install -y cmake ninja-build libssl-dev
@@ -207,6 +212,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - name: Generate fail-closed readiness report
         env:
           NATIVE_RESULT: ${{ needs.native-matrix.result }}
