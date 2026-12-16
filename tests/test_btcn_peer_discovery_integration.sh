@@ -37,7 +37,18 @@ def recv_frame(sock):
     check = hashlib.sha256(hashlib.sha256(payload).digest()).digest()[:4]
     if check != head[20:24]: raise RuntimeError("bad frame checksum")
     return command,payload
-s=socket.create_connection(("127.0.0.1",port),timeout=8)
+deadline = time.monotonic() + 10.0
+last_error = None
+s = None
+while time.monotonic() < deadline:
+    try:
+        s = socket.create_connection(("127.0.0.1", port), timeout=1)
+        break
+    except OSError as error:
+        last_error = error
+        time.sleep(0.1)
+if s is None:
+    raise RuntimeError("BTCN node did not open its P2P listener within 10 seconds") from last_error
 s.settimeout(8)
 nonce = int(time.time_ns() & ((1<<64)-1)) or 1
 version = struct.pack("<IIQQQQ",2,2,1,int(time.time()),nonce,0)+chain+genesis
