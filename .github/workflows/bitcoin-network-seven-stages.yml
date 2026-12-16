@@ -1,4 +1,4 @@
-name: Bitcoin Network Seven-Stage Completion CI
+name: Bitcoin Network Seven-Stage Completion CI (configuration fix)
 
 on:
   workflow_dispatch:
@@ -107,7 +107,7 @@ jobs:
       - name: Enforce embedded-node integration gate
         run: |
           set -euo pipefail
-          test -f android/app/src/main/java/org/bitcoinnetwork/wallet/BitcoinNetworkNodeService.kt || { echo "::error::Wallet embedded node service is not implemented."; exit 1; }
+          test -f android/app/src/main/java/org/bitcoinfaucet/wallet/BitcoinNetworkNodeService.kt || { echo "::error::Wallet embedded node service is not implemented (expected package path: org.bitcoinfaucet.wallet)."; exit 1; }
           test -f android/miner/src/main/java/org/bitcoinnetwork/miner/BitcoinNetworkNodeService.kt || { echo "::error::Miner embedded node service is not implemented."; exit 1; }
           grep -R -q 'startForegroundService' android/app/src/main/java
           grep -R -q 'startForegroundService' android/miner/src/main/java
