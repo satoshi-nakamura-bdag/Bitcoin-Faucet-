@@ -107,28 +107,6 @@ class MainActivity : Activity() {
         setContentView(root)
     }
 
-    private fun showPeerDialog() {
-        val fields = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(24, 8, 24, 0) }
-        val host = EditText(this).apply { hint = "Node hostname or IP"; setText(peerHost); isSingleLine = true }
-        val port = EditText(this).apply { hint = "P2P port"; setText(peerPort.toString()); inputType = 2; isSingleLine = true }
-        fields.addView(host)
-        fields.addView(port)
-        AlertDialog.Builder(this).setTitle("Connect to BTCN P2P node")
-            .setMessage("Enter the address of an operator-run BTCN Testnet V1 node. The app verifies protocol, chain ID and genesis before reporting PEER HANDSHAKE VERIFIED. This does not activate mining or rewards. Do not enter a website URL.")
-            .setView(fields).setNegativeButton("CANCEL", null)
-            .setPositiveButton("CONNECT") { _, _ ->
-                val h = host.text.toString().trim()
-                val p = port.text.toString().toIntOrNull()
-                if (h.isBlank() || p == null || p !in 1..65535) {
-                    showInfo("Enter a valid node hostname/IP and TCP port.")
-                } else {
-                    activePeerHost = h
-                    activePeerPort = p
-                    connectToPeer(h, p)
-                }
-            }.show()
-    }
-
     private fun connectToPeer(host: String, port: Int) {
         activePeerHost = host
         activePeerPort = port
