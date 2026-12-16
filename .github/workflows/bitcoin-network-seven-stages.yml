@@ -125,7 +125,7 @@ jobs:
   stage-3-peer-discovery:
     name: "Stage 3/7 — Automatic peer discovery and reconnect"
     runs-on: ubuntu-latest
-    needs: stage-2-android-node
+    needs: stage-1-node-core
     steps:
       - name: Checkout SHA-256 Git repository
         env:
@@ -149,7 +149,7 @@ jobs:
   stage-4-chain-sync:
     name: "Stage 4/7 — Persistent block and transaction synchronization"
     runs-on: ubuntu-latest
-    needs: stage-3-peer-discovery
+    needs: stage-1-node-core
     steps:
       - name: Checkout SHA-256 Git repository
         env:
@@ -172,7 +172,7 @@ jobs:
   stage-5-pon-vsha256:
     name: "Stage 5/7 — Proof of Network and virtual V-SHA256"
     runs-on: ubuntu-latest
-    needs: stage-4-chain-sync
+    needs: stage-1-node-core
     steps:
       - name: Checkout SHA-256 Git repository
         env:
@@ -195,7 +195,7 @@ jobs:
   stage-6-bft-finality:
     name: "Stage 6/7 — BFT state machine and finality"
     runs-on: ubuntu-latest
-    needs: stage-5-pon-vsha256
+    needs: stage-1-node-core
     steps:
       - name: Checkout SHA-256 Git repository
         env:
@@ -218,7 +218,12 @@ jobs:
   stage-7-soak-security:
     name: "Stage 7/7 — Recovery, stress, compatibility and release gates"
     runs-on: ubuntu-latest
-    needs: stage-6-bft-finality
+    needs:
+      - stage-2-android-node
+      - stage-3-peer-discovery
+      - stage-4-chain-sync
+      - stage-5-pon-vsha256
+      - stage-6-bft-finality
     timeout-minutes: 150
     steps:
       - name: Checkout SHA-256 Git repository
