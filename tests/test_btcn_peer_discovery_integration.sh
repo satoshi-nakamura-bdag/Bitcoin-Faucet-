@@ -58,13 +58,31 @@ if cmd != "version" or len(payload)!=104: raise RuntimeError("BTCN version hands
 s.sendall(frame("verack"))
 cmd,payload=recv_frame(s)
 if cmd != "verack" or payload: raise RuntimeError("BTCN verack failed")
-cmd,payload=recv_frame(s)
-if cmd != "getheaders": raise RuntimeError("expected initial getheaders, got "+cmd)
+# The node initiates peer discovery immediately after verack, then requests headers.
+# Send our own getaddr request and accept either response ordering while requiring both.
 s.sendall(frame("getaddr"))
-cmd,payload=recv_frame(s)
-if cmd != "addr": raise RuntimeError("getaddr was not answered with addr: "+cmd)
-if len(payload)!=4 or struct.unpack("<I",payload)[0]!=0:
-    raise RuntimeError("unexpected malformed address response")
+seen_getaddr = False
+seen_getheaders = False
+deadline = time.monotonic() + 8.0
+while time.monotonic() < deadline and not (seen_getaddr and seen_getheaders):
+    cmd,payload=recv_frame(s)
+    if cmd == "getaddr":
+        continue
+    if cmd == "getheaders":
+        seen_getheaders = True
+    elif cmd == "addr":
+        if len(payload) < 4:
+            raise RuntimeError("malformed addr response")
+        count = struct.unpack("<I",payload[:4])[0]
+        if len(payload) != 4 + count * 30:
+            raise RuntimeError("addr payload count/length mismatch")
+        seen_getaddr = True
+    else:
+        raise RuntimeError("unexpected message during peer discovery: "+cmd)
+if not seen_getaddr:
+    raise RuntimeError("node did not answer getaddr with a valid addr message")
+if not seen_getheaders:
+    raise RuntimeError("node did not initiate header synchronization")
 s.close()
-print("BTCN live version/verack and getaddr/addr exchange passed.")
+print("BTCN live version/verack, getaddr/addr exchange, and initial getheaders passed.")
 PY
