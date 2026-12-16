@@ -57,7 +57,7 @@ static bool message(const btcn_pon_event_v1 *e, uint8_t out[186])
     put_u64(out + o, e->epoch); o += 8u;
     out[o++] = e->role;
     memcpy(out + o, e->evidence_hash, 32u); o += 32u;
-    return o == 201u;
+    return o == 186u;
 }
 
 bool btcn_pon_event_v1_sign(btcn_pon_event_v1 *e, const uint8_t seed[32])
