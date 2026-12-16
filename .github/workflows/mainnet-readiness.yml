@@ -116,7 +116,9 @@ jobs:
         run: |
           test -x tests/test_btcn_three_node_transport.sh || chmod +x tests/test_btcn_three_node_transport.sh
           test -f tests/test_btcn_three_node_transport.sh
-          bash tests/test_btcn_three_node_transport.sh
+          bash tests/test_btcn_three_node_transport.sh \
+            "$GITHUB_WORKSPACE/build-p2p/btcn_node" \
+            "$GITHUB_WORKSPACE/build-p2p/btcn_header_store_fixture"
       - name: Run CTest regression suite
         run: ctest --test-dir build-p2p --output-on-failure
       - name: Upload P2P diagnostics
@@ -216,7 +218,9 @@ jobs:
           while [ "$(date +%s)" -lt "$end" ]; do
             iteration=$((iteration + 1))
             echo "P2P soak iteration $iteration"
-            bash tests/test_btcn_three_node_transport.sh
+            bash tests/test_btcn_three_node_transport.sh \
+              "$GITHUB_WORKSPACE/build-soak/btcn_node" \
+              "$GITHUB_WORKSPACE/build-soak/btcn_header_store_fixture"
           done
           echo "Completed $iteration integration iterations."
       - name: Upload soak test logs
