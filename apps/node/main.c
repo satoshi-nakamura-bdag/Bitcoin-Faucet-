@@ -1013,6 +1013,28 @@ int btcn_node_run(int argc, char **argv)
             (void)fprintf(stderr, "Unable to start reconnect worker for %s\n", peer_targets[peer_index]);
         }
     }
+    {
+        btcn_peer_address_v1 saved[BTCN_ADDR_V1_MAX_PEERS];
+        size_t saved_count, saved_index;
+        (void)pthread_mutex_lock(&peer_book_mutex);
+        saved_count = btcn_peer_book_v1_export(&peer_book, saved,
+                                                BTCN_ADDR_V1_MAX_PEERS);
+        (void)pthread_mutex_unlock(&peer_book_mutex);
+        for (saved_index = 0u; saved_index < saved_count; ++saved_index) {
+            char host[INET_ADDRSTRLEN], target[256];
+            static const uint8_t mapped_prefix[12] =
+                {0u,0u,0u,0u,0u,0u,0u,0u,0u,0u,0xffu,0xffu};
+            if (memcmp(saved[saved_index].ip, mapped_prefix,
+                       sizeof(mapped_prefix)) != 0 ||
+                inet_ntop(AF_INET, saved[saved_index].ip + 12u, host,
+                          sizeof(host)) == NULL)
+                continue;
+            (void)snprintf(target, sizeof(target), "%s:%u", host,
+                           (unsigned int)saved[saved_index].port);
+            if (!start_reconnect_peer(target, network_magic, &local))
+                (void)fprintf(stderr, "Unable to restart saved BTCN peer %s\n", target);
+        }
+    }
 
     while (running) {
         int peer_fd = accept(listener, NULL, NULL);
