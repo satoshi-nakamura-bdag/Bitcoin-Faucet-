@@ -60,10 +60,15 @@ jobs:
             cflags: "-O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer"
             ldflags: "-fsanitize=address,undefined"
     steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
-          fetch-depth: 0
+      - name: Checkout SHA-256 Git repository
+        env:
+          CHECKOUT_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          git init --object-format=sha256
+          git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
+          git fetch --no-tags --depth=1 origin "${CHECKOUT_SHA}"
+          git checkout --detach FETCH_HEAD
       - name: Install native dependencies
         run: sudo apt-get update && sudo apt-get install -y cmake ninja-build libssl-dev
       - name: Configure strict build
@@ -94,9 +99,15 @@ jobs:
     name: Three-node P2P transport and synchronization
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Checkout SHA-256 Git repository
+        env:
+          CHECKOUT_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          git init --object-format=sha256
+          git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
+          git fetch --no-tags --depth=1 origin "${CHECKOUT_SHA}"
+          git checkout --detach FETCH_HEAD
       - name: Install dependencies
         run: sudo apt-get update && sudo apt-get install -y cmake ninja-build libssl-dev
       - name: Configure and build
@@ -123,9 +134,15 @@ jobs:
     name: Android wallet and node-client APK compilation
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Checkout SHA-256 Git repository
+        env:
+          CHECKOUT_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          git init --object-format=sha256
+          git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
+          git fetch --no-tags --depth=1 origin "${CHECKOUT_SHA}"
+          git checkout --detach FETCH_HEAD
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -175,9 +192,15 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 130
     steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Checkout SHA-256 Git repository
+        env:
+          CHECKOUT_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          git init --object-format=sha256
+          git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
+          git fetch --no-tags --depth=1 origin "${CHECKOUT_SHA}"
+          git checkout --detach FETCH_HEAD
       - name: Build node
         run: |
           sudo apt-get update && sudo apt-get install -y cmake ninja-build libssl-dev
@@ -213,9 +236,15 @@ jobs:
     needs: [native-matrix, p2p-multi-node, android-artifacts]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Checkout SHA-256 Git repository
+        env:
+          CHECKOUT_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          git init --object-format=sha256
+          git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
+          git fetch --no-tags --depth=1 origin "${CHECKOUT_SHA}"
+          git checkout --detach FETCH_HEAD
       - name: Generate fail-closed readiness report
         env:
           NATIVE_RESULT: ${{ needs.native-matrix.result }}
