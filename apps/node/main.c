@@ -29,6 +29,7 @@
 #define BTCN_NODE_MAX_TOTAL_PEER_SOCKETS 80u
 
 static volatile sig_atomic_t running = 1;
+static volatile sig_atomic_t stop_requested = 0;
 static int node_listener_fd = -1;
 static uint64_t nonce_cache[BTCN_NODE_NONCE_CACHE_SIZE];
 static size_t nonce_cache_count;
@@ -83,8 +84,15 @@ static void shutdown_active_peer_sockets(void)
 static void stop_node(int signal_number)
 {
     (void)signal_number;
+    stop_requested = 1;
     running = 0;
     if (node_listener_fd >= 0) (void)shutdown(node_listener_fd, SHUT_RDWR);
+}
+
+void btcn_node_prepare_start(void)
+{
+    stop_requested = 0;
+    running = 1;
 }
 
 void btcn_node_request_stop(void)
@@ -679,7 +687,7 @@ int btcn_node_run(int argc, char **argv)
     btcF_p2p_version_message local;
     int i, listener;
 
-    running = 1;
+    if (stop_requested) return EXIT_SUCCESS;
     memset(&local, 0, sizeof(local));
     if (!decode_hex(BTCN_TESTNET_V1_NETWORK_MAGIC_HEX, network_magic, sizeof(network_magic)) ||
         !decode_hex(BTCN_TESTNET_V1_CHAIN_ID_HEX, chain_id, sizeof(chain_id)) ||
