@@ -140,6 +140,7 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y cmake ninja-build libssl-dev && cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug && cmake --build build --parallel 2
       - name: Run peer address codec tests
         run: ctest --test-dir build --output-on-failure -R 'btcn_peer_discovery_v1_codec'
+      # This test opens a real TCP session and exchanges version/verack/getaddr/addr frames.
       - name: Require live P2P address exchange integration
         run: |
           test -s tests/test_btcn_peer_discovery_integration.sh || { echo "::error::Live addr/getaddr integration test is missing."; exit 1; }
