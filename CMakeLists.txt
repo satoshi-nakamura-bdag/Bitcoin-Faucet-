@@ -343,6 +343,16 @@ target_link_libraries(btcn_header_store_tests PRIVATE btcF_core)
 if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
     target_compile_options(btcn_header_store_tests PRIVATE -Wall -Wextra -Wpedantic -Werror)
 endif()
+
+# Release configurations define NDEBUG, which disables assert-based test checks.
+# Explicitly re-enable assertions for every test executable so CI tests execute
+# their checks in Release and sanitizer configurations.
+get_property(BTCN_ALL_TARGETS DIRECTORY PROPERTY BUILDSYSTEM_TARGETS)
+foreach(BTCN_TARGET IN LISTS BTCN_ALL_TARGETS)
+    if(BTCN_TARGET MATCHES "_tests$")
+        target_compile_options(${BTCN_TARGET} PRIVATE -UNDEBUG)
+    endif()
+endforeach()
 add_test(NAME btcn_header_store_persistence COMMAND btcn_header_store_tests)
 
 target_link_libraries(btcn_peer_discovery_v1_tests PRIVATE btcF_core)
