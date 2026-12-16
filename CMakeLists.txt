@@ -408,3 +408,6 @@ if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
     target_compile_options(btcn_bft_round_lock_tests PRIVATE -Wall -Wextra -Wpedantic -Werror -UNDEBUG)
 endif()
 add_test(NAME btcn_bft_state_v1_round_lock_finality COMMAND btcn_bft_round_lock_tests)
+
+add_test(NAME btcn_localhost_rpc_security COMMAND sh ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_btcn_localhost_rpc.sh $<TARGET_FILE:btcn_node>)
+set_tests_properties(btcn_localhost_rpc_security PROPERTIES TIMEOUT 30)

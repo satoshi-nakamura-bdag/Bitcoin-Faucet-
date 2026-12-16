@@ -22,6 +22,8 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/socket.h>
+#include <netinet/in.h>
+#include <arpa/inet.h>
 #include <sys/time.h>
 #include <time.h>
 #include <unistd.h>
@@ -39,6 +41,7 @@ static size_t nonce_cache_count;
 static size_t nonce_cache_next;
 static pthread_mutex_t nonce_mutex = PTHREAD_MUTEX_INITIALIZER;
 static SSL_CTX *rpc_ssl_context;
+static char rpc_bearer_token[129];
 static btcn_header_store *header_store;
 static btcn_block_store_v1 *block_store;
 static pthread_mutex_t block_store_mutex = PTHREAD_MUTEX_INITIALIZER;
@@ -155,6 +158,26 @@ static bool nonce_seen(uint64_t nonce, void *context)
     }
     (void)pthread_mutex_unlock(&nonce_mutex);
     return seen;
+}
+
+static int create_loopback_listener(const char *port)
+{
+    struct sockaddr_in address;
+    int listener, enabled = 1;
+    char service[6];
+    if (!parse_port(port, service)) return -1;
+    listener = socket(AF_INET, SOCK_STREAM, 0);
+    if (listener < 0) return -1;
+    (void)setsockopt(listener, SOL_SOCKET, SO_REUSEADDR, &enabled, sizeof(enabled));
+    memset(&address, 0, sizeof(address));
+    address.sin_family = AF_INET;
+    address.sin_port = htons((uint16_t)atoi(service));
+    address.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+    if (bind(listener, (struct sockaddr *)&address, sizeof(address)) != 0 || listen(listener, 16) != 0) {
+        (void)close(listener);
+        return -1;
+    }
+    return listener;
 }
 
 static int create_listener(const char *port)
@@ -633,8 +656,16 @@ static void *rpc_worker(void *opaque)
 
     {
         char method[8] = {0}, path[128] = {0};
-        if (sscanf(request, "%7s %127s", method, path) == 2 &&
-            strcmp(method, "GET") == 0 && strcmp(path, "/health") == 0) {
+        char expected[160];
+        const char *authorization = strstr(request, "Authorization: Bearer ");
+        int expected_size = snprintf(expected, sizeof(expected), "Authorization: Bearer %s", rpc_bearer_token);
+        if (expected_size <= 0 || (size_t)expected_size >= sizeof(expected) ||
+            authorization == NULL || strncmp(authorization, expected, (size_t)expected_size) != 0 ||
+            (authorization[expected_size] != '\r' && authorization[expected_size] != '\n')) {
+            status = "401 Unauthorized";
+            body = "{\"error\":\"unauthorized\"}";
+        } else if (sscanf(request, "%7s %127s", method, path) == 2 &&
+                   strcmp(method, "GET") == 0 && strcmp(path, "/health") == 0) {
             status = "200 OK";
             body = "{\"status\":\"ok\",\"network\":\"BTCN\",\"protocol_version\":\"2\"}";
         } else {
@@ -758,7 +789,7 @@ static int start_https_health(
         SSL_CTX_use_PrivateKey_file(rpc_ssl_context, private_key_path, SSL_FILETYPE_PEM) != 1 ||
         SSL_CTX_check_private_key(rpc_ssl_context) != 1)
         return 0;
-    listener_fd = create_listener(port);
+    listener_fd = create_loopback_listener(port);
     if (listener_fd < 0 ||
         pthread_create(&thread, NULL, rpc_accept_loop, &listener_fd) != 0) {
         if (listener_fd >= 0) (void)close(listener_fd);
@@ -773,7 +804,7 @@ static void usage(const char *program)
 {
     (void)fprintf(stderr,
         "Bitcoin Network Node bootstrap (experimental)\n"
-        "Usage: %s [--listen PORT] [--headers-file FILE] [--blocks-file FILE] [--connect HOST:PORT ...] [--peers-file FILE] [--rpc-listen PORT --tls-cert FILE --tls-key FILE]\n"
+        "Usage: %s [--listen PORT] [--headers-file FILE] [--blocks-file FILE] [--connect HOST:PORT ...] [--peers-file FILE] [--rpc-listen PORT --tls-cert FILE --tls-key FILE --rpc-token-file FILE]\n"
         "Bitcoin Network Testnet V1 identity is built in.\n",
         program);
 }
@@ -785,7 +816,7 @@ int btcn_node_run(int argc, char **argv)
     const char *headers_path = "btcn-testnet-headers.dat";
     const char *blocks_path = "btcn-testnet-blocks.dat";
     const char *peers_path = NULL;
-    char *tls_certificate = NULL, *tls_private_key = NULL;
+    char *tls_certificate = NULL, *tls_private_key = NULL, *rpc_token_path = NULL;
     char peer_targets[16][256];
     size_t peer_count = 0u, peer_index;
     btcF_p2p_version_message local;
@@ -812,6 +843,8 @@ int btcn_node_run(int argc, char **argv)
             tls_certificate = argv[i + 1];
         } else if (strcmp(argv[i], "--tls-key") == 0) {
             tls_private_key = argv[i + 1];
+        } else if (strcmp(argv[i], "--rpc-token-file") == 0) {
+            rpc_token_path = argv[i + 1];
         } else if (strcmp(argv[i], "--connect") == 0) {
             size_t target_size = strlen(argv[i + 1]);
             if (peer_count >= 16u || target_size == 0u || target_size >= sizeof(peer_targets[0])) { usage(argv[0]); return EXIT_FAILURE; }
@@ -836,9 +869,27 @@ int btcn_node_run(int argc, char **argv)
     }
 
     if ((rpc_port[0] != '\0') != (tls_certificate != NULL) ||
-        (rpc_port[0] != '\0') != (tls_private_key != NULL)) {
+        (rpc_port[0] != '\0') != (tls_private_key != NULL) ||
+        (rpc_port[0] != '\0') != (rpc_token_path != NULL)) {
         usage(argv[0]);
         return EXIT_FAILURE;
+    }
+    if (rpc_token_path != NULL) {
+        FILE *token_file = fopen(rpc_token_path, "r");
+        size_t token_length;
+        if (token_file == NULL || fgets(rpc_bearer_token, sizeof(rpc_bearer_token), token_file) == NULL) {
+            if (token_file != NULL) (void)fclose(token_file);
+            (void)fprintf(stderr, "Unable to read localhost RPC token.\n");
+            return EXIT_FAILURE;
+        }
+        (void)fclose(token_file);
+        token_length = strlen(rpc_bearer_token);
+        while (token_length > 0u && (rpc_bearer_token[token_length - 1u] == '\n' || rpc_bearer_token[token_length - 1u] == '\r'))
+            rpc_bearer_token[--token_length] = '\0';
+        if (token_length < 32u || token_length > 128u) {
+            (void)fprintf(stderr, "Localhost RPC token must contain 32 to 128 characters.\n");
+            return EXIT_FAILURE;
+        }
     }
 
     {
