@@ -114,7 +114,10 @@ jobs:
                   raise SystemExit(f"Invalid BTCN bootstrap peer entry: {line!r}")
               peers.append((match.group(1), int(match.group(2))))
           if not peers:
-              raise SystemExit("No public BTCN bootstrap peers are published; APK distribution is blocked.")
+              print("::warning::No public BTCN bootstrap peer is published. APKs will be uploaded for local-node diagnostics only; internet P2P is not verified.")
+              with open(__import__("os").environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
+                  summary.write("\\n> WARNING: No public BTCN bootstrap peer is published. These APKs are diagnostic builds; internet P2P connectivity is not verified.\\n")
+              raise SystemExit(0)
           failures = []
           for host, port in peers:
               try:
@@ -124,7 +127,9 @@ jobs:
               except OSError as error:
                   failures.append(f"{host}:{port}: {error}")
           else:
-              raise SystemExit("No published BTCN bootstrap peer is reachable: " + "; ".join(failures))
+              print("::warning::No published BTCN bootstrap peer is reachable: " + "; ".join(failures))
+              with open(__import__("os").environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
+                  summary.write("\\n> WARNING: Published BTCN bootstrap peers were unreachable. These APKs are diagnostic builds; internet P2P connectivity is not verified.\\n")
           PY
 
       - name: Upload wallet debug APK
@@ -196,7 +201,10 @@ jobs:
                   raise SystemExit(f"Invalid BTCN bootstrap peer entry: {line!r}")
               peers.append((match.group(1), int(match.group(2))))
           if not peers:
-              raise SystemExit("No public BTCN bootstrap peers are published; APK distribution is blocked.")
+              print("::warning::No public BTCN bootstrap peer is published. APKs will be uploaded for local-node diagnostics only; internet P2P is not verified.")
+              with open(__import__("os").environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
+                  summary.write("\\n> WARNING: No public BTCN bootstrap peer is published. These APKs are diagnostic builds; internet P2P connectivity is not verified.\\n")
+              raise SystemExit(0)
           failures = []
           for host, port in peers:
               try:
@@ -206,7 +214,9 @@ jobs:
               except OSError as error:
                   failures.append(f"{host}:{port}: {error}")
           else:
-              raise SystemExit("No published BTCN bootstrap peer is reachable: " + "; ".join(failures))
+              print("::warning::No published BTCN bootstrap peer is reachable: " + "; ".join(failures))
+              with open(__import__("os").environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
+                  summary.write("\\n> WARNING: Published BTCN bootstrap peers were unreachable. These APKs are diagnostic builds; internet P2P connectivity is not verified.\\n")
           PY
 
       - name: Upload miner debug APK
