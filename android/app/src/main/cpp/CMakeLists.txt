@@ -57,3 +57,13 @@ target_include_directories(btcn_node_runtime PRIVATE "${BTCN_ROOT}/include" "${O
 target_link_libraries(btcn_node_runtime PRIVATE ssl crypto log dl)
 target_compile_options(btcn_node_runtime PRIVATE -Wall -Wextra -Wpedantic -Werror)
 target_link_options(btcn_node_runtime PRIVATE "-Wl,-z,max-page-size=16384")
+
+add_library(btcF_wallet SHARED
+    native_wallet.c
+    "${BTCN_ROOT}/src/wallet_keys.c"
+    "${BTCN_ROOT}/src/wallet.c"
+)
+target_include_directories(btcF_wallet PRIVATE "${BTCN_ROOT}/include" "${OPENSSL_ROOT_DIR}/include")
+target_link_libraries(btcF_wallet PRIVATE crypto log dl)
+target_compile_options(btcF_wallet PRIVATE -Wall -Wextra -Wpedantic -Werror)
+target_link_options(btcF_wallet PRIVATE "-Wl,-z,max-page-size=16384")
