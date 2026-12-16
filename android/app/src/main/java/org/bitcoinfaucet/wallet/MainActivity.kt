@@ -237,7 +237,7 @@ class MainActivity : Activity() {
         body.addView(text("Connection: $p2pStatus"))
         body.addView(button("TESTNET NETWORK DETAILS") { showNetworkInfo() })
         body.addView(text("The embedded node downloads the BTCN bootstrap peer list over HTTPS and dials listed peers automatically on TCP port 19444.", 14f))
-        body.addView(button("SET / CONNECT BTCN NODE") { showPeerDialog() })
+        body.addView(button("AUTOMATIC INTERNET PEER DISCOVERY") { showNetworkInfo() })
         body.addView(text("ADDRESS FORMAT"))
         body.addView(text("Current development address encoding is temporary. The dedicated BTCN mainnet address prefix and checksum specification must be finalized before mainnet use.", 14f))
         body.addView(text("SECURITY"))
