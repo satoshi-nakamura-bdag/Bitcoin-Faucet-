@@ -23,7 +23,7 @@ on:
       - ".github/workflows/bitcoin-network-seven-stages.yml"
       - ".github/workflows/android-wallet.yml"
   pull_request:
-    branches: ["testnet/identity-v1"]
+    branches: ["testnet/identity-v1", "protocol/pon-vsha256-v1"]
   schedule:
     - cron: "41 */6 * * *"
 
