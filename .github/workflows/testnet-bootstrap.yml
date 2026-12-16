@@ -3,9 +3,20 @@ name: BTCN P2P Testnet Bootstrap
 on:
   workflow_dispatch:
   push:
-    branches: [main, 'protocol/btcn-v2-foundation']
+    branches: [main, 'protocol/btcn-v2-foundation', 'testnet/identity-v1']
     paths:
       - "apps/node/**"
+      - "deploy/**"
+      - "include/**"
+      - "src/**"
+      - "tests/test_btcn_three_node_transport.sh"
+      - "CMakeLists.txt"
+      - ".github/workflows/testnet-bootstrap.yml"
+  pull_request:
+    branches: [main, 'protocol/btcn-v2-foundation', 'testnet/identity-v1']
+    paths:
+      - "apps/node/**"
+      - "deploy/**"
       - "include/**"
       - "src/**"
       - "tests/test_btcn_three_node_transport.sh"
@@ -17,20 +28,30 @@ permissions:
 
 jobs:
   three-node-bootstrap:
-    name: Three-node P2P bootstrap (not consensus Testnet)
+    name: Direct P2P header synchronization integration
     runs-on: ubuntu-latest
     steps:
-      - name: Download source archive
+      - name: Download exact tested source revision
         run: |
           curl --fail --location --retry 3 \
-            https://codeload.github.com/satoshi-nakamura-bdag/Bitcoin-Network/tar.gz/refs/heads/protocol/btcn-v2-foundation \
+            "https://codeload.github.com/${GITHUB_REPOSITORY}/tar.gz/${GITHUB_SHA}" \
             --output source.tar.gz
           tar -xzf source.tar.gz --strip-components=1
 
       - name: Install build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install --yes cmake ninja-build libssl-dev
+          sudo apt-get install --yes cmake ninja-build libssl-dev python3-yaml
+
+      - name: Validate BTCN native always-on service
+        run: |
+          grep -q 'ExecStart=.*btcn_network_server --listen 19444' deploy/native/btcn-network.service
+          grep -q 'Restart=always' deploy/native/btcn-network.service
+          grep -q 'headers.dat' deploy/native/btcn-network.service
+          grep -q 'peers.conf' deploy/native/btcn-network.service
+          grep -q 'reconnect_peer_worker' apps/node/main.c
+          grep -q 'load_peer_file' apps/node/main.c
+          grep -q 'P2P node service' deploy/native/README.md
 
       - name: Configure
         run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug
@@ -38,8 +59,44 @@ jobs:
       - name: Build node and protocol tests
         run: cmake --build build --parallel 2
 
-      - name: Run complete CTest suite including three-node P2P smoke
+      - name: Run complete CTest suite including direct P2P header synchronization
         run: ctest --test-dir build --output-on-failure
+
+      - name: Package tested Linux node
+        run: |
+          mkdir -p dist/btcn-testnet-node
+          install -m 0755 build/btcn_network_server dist/btcn-testnet-node/btcn_network_server
+          install -m 0755 build/btcn_node dist/btcn-testnet-node/btcn_node
+          cp docs/BTCN_NODE_TRANSPORT_BOOTSTRAP_V1.md dist/btcn-testnet-node/README.md
+          mkdir -p dist/btcn-testnet-node/deploy/native
+          cp deploy/native/btcn-network.service deploy/native/README.md dist/btcn-testnet-node/deploy/native/
+          cat > dist/btcn-testnet-node/RUN.txt <<'EOF'
+          BTCN Testnet V1 experimental node
+          Platform: Linux x86_64 (GitHub ubuntu-latest runner)
+          Runtime dependency: OpenSSL 3 shared libraries
+
+          Start:
+            ./btcn_network_server --listen 19444
+
+          Connect to an independently operated peer:
+            ./btcn_network_server --listen 19445 --connect HOST:19444
+
+          The current node supports direct TCP peer handshake and bounded
+          linear header exchange only. It is NOT a full blockchain node:
+          no block sync/validation, transaction relay, BFT finality,
+          PoNP rewards, or automatic peer discovery are active.
+          No public bootstrap peers are currently deployed.
+          EOF
+          sha256sum dist/btcn-testnet-node/btcn_node dist/btcn-testnet-node/btcn_network_server > dist/btcn-testnet-node/SHA256SUMS
+          tar -czf dist/btcn-testnet-node-linux-x86_64.tar.gz -C dist btcn-testnet-node
+
+      - name: Upload tested Linux node artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: btcn-testnet-node-linux-x86_64
+          path: dist/btcn-testnet-node-linux-x86_64.tar.gz
+          if-no-files-found: error
+          retention-days: 30
 
       - name: Upload diagnostic logs on failure
         if: failure()

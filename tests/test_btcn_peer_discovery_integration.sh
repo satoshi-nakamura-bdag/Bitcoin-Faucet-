@@ -1,0 +1,59 @@
+#!/usr/bin/env bash
+set -euo pipefail
+NODE_BIN="$1"
+WORK_DIR="$(mktemp -d)"
+PORT=$((36000 + ($$ % 20000)))
+PID=""
+cleanup() {
+  if [ -n "$PID" ]; then kill "$PID" 2>/dev/null || true; wait "$PID" 2>/dev/null || true; fi
+  rm -rf "$WORK_DIR"
+}
+trap cleanup EXIT INT TERM
+"$NODE_BIN" --listen "$PORT" --headers-file "$WORK_DIR/headers.dat" >"$WORK_DIR/node.log" 2>&1 &
+PID=$!
+python3 - "$PORT" <<'PY'
+import hashlib, socket, struct, sys, time
+port = int(sys.argv[1])
+magic = bytes.fromhex("42544354")
+chain = bytes.fromhex("50ab5b32f3d1cdb39f02cb88dd2514f532e0803ef4a524ca22f1df37ea2a4ea9")
+genesis = bytes.fromhex("b56ba9ee09f2f05318b822d75ac4650ac6e11bfbf583242bccc4e6a0accbcebb")
+def frame(command, payload=b""):
+    checksum = hashlib.sha256(hashlib.sha256(payload).digest()).digest()[:4]
+    return magic + command.encode().ljust(12, b"\0") + struct.pack("<I", len(payload)) + checksum + payload
+def recv_exact(sock, size):
+    data = b""
+    while len(data) < size:
+        part = sock.recv(size-len(data))
+        if not part: raise RuntimeError("peer closed during frame")
+        data += part
+    return data
+def recv_frame(sock):
+    head = recv_exact(sock, 24)
+    if head[:4] != magic: raise RuntimeError("wrong network magic")
+    command = head[4:16].split(b"\0",1)[0].decode()
+    size = struct.unpack("<I",head[16:20])[0]
+    if size > 4*1024*1024: raise RuntimeError("oversized payload")
+    payload = recv_exact(sock,size)
+    check = hashlib.sha256(hashlib.sha256(payload).digest()).digest()[:4]
+    if check != head[20:24]: raise RuntimeError("bad frame checksum")
+    return command,payload
+s=socket.create_connection(("127.0.0.1",port),timeout=8)
+s.settimeout(8)
+nonce = int(time.time_ns() & ((1<<64)-1)) or 1
+version = struct.pack("<IIQQQQ",2,2,1,int(time.time()),nonce,0)+chain+genesis
+s.sendall(frame("version",version))
+cmd,payload=recv_frame(s)
+if cmd != "version" or len(payload)!=104: raise RuntimeError("BTCN version handshake failed")
+s.sendall(frame("verack"))
+cmd,payload=recv_frame(s)
+if cmd != "verack" or payload: raise RuntimeError("BTCN verack failed")
+cmd,payload=recv_frame(s)
+if cmd != "getheaders": raise RuntimeError("expected initial getheaders, got "+cmd)
+s.sendall(frame("getaddr"))
+cmd,payload=recv_frame(s)
+if cmd != "addr": raise RuntimeError("getaddr was not answered with addr: "+cmd)
+if len(payload)!=4 or struct.unpack("<I",payload)[0]!=0:
+    raise RuntimeError("unexpected malformed address response")
+s.close()
+print("BTCN live version/verack and getaddr/addr exchange passed.")
+PY

@@ -1,5 +1,6 @@
 #define _POSIX_C_SOURCE 200809L
 #include "btcn_header_store.h"
+#include <openssl/crypto.h>
 
 #include <errno.h>
 #include <fcntl.h>
@@ -41,6 +42,17 @@ static bool read_exact_at(int fd, uint8_t *buffer, size_t size, off_t offset)
         if (amount <= 0) return false;
         done += (size_t)amount;
     }
+    return true;
+}
+
+static bool header_index_offset(uint64_t index, off_t *offset)
+{
+    const uint64_t maximum_index =
+        ((uint64_t)INT64_MAX - BTCN_HEADER_STORE_FILE_HEADER_SIZE) /
+        BTCF_BLOCK_HEADER_V1_SIZE;
+    if (offset == NULL || index > maximum_index) return false;
+    *offset = (off_t)BTCN_HEADER_STORE_FILE_HEADER_SIZE +
+              (off_t)index * (off_t)BTCF_BLOCK_HEADER_V1_SIZE;
     return true;
 }
 
@@ -182,9 +194,8 @@ bool btcn_header_store_append(
         !btcF_block_header_serialize(header, encoded, sizeof(encoded)))
         return false;
 
-    expected_end = (off_t)BTCN_HEADER_STORE_FILE_HEADER_SIZE +
-        (off_t)store->count * (off_t)BTCF_BLOCK_HEADER_V1_SIZE;
-    if (lseek(store->fd, expected_end, SEEK_SET) != expected_end)
+    if (!header_index_offset(store->count, &expected_end) ||
+        lseek(store->fd, expected_end, SEEK_SET) != expected_end)
         return false;
     if (!write_exact(store->fd, encoded, sizeof(encoded)) ||
         fsync(store->fd) != 0) {
@@ -202,6 +213,57 @@ bool btcn_header_store_append(
     return true;
 }
 
+bool btcn_header_store_append_batch(
+    btcn_header_store *store, const btcF_block_header *headers, size_t count)
+{
+    uint8_t *encoded;
+    btcF_block_header candidate_tip;
+    size_t index, bytes_size;
+    off_t expected_end;
+    bool ok = false;
+
+    if (store == NULL || store->fd < 0 || headers == NULL || count == 0u ||
+        count > BTCN_HEADER_STORE_MAX_BATCH ||
+        store->count > UINT64_MAX - (uint64_t)count ||
+        count > SIZE_MAX / BTCF_BLOCK_HEADER_V1_SIZE)
+        return false;
+
+    bytes_size = count * BTCF_BLOCK_HEADER_V1_SIZE;
+    encoded = (uint8_t *)malloc(bytes_size);
+    if (encoded == NULL) return false;
+    candidate_tip = store->tip;
+    for (index = 0u; index < count; ++index) {
+        if (!btcF_block_header_extends(&candidate_tip, &headers[index]) ||
+            !btcF_block_header_serialize(&headers[index],
+                encoded + index * BTCF_BLOCK_HEADER_V1_SIZE,
+                BTCF_BLOCK_HEADER_V1_SIZE))
+            goto done;
+        candidate_tip = headers[index];
+    }
+
+    if (!header_index_offset(store->count, &expected_end) ||
+        lseek(store->fd, expected_end, SEEK_SET) != expected_end)
+        goto done;
+    if (!write_exact(store->fd, encoded, bytes_size) || fsync(store->fd) != 0) {
+        int saved_errno = errno;
+        int rollback_result = ftruncate(store->fd, expected_end);
+        int rollback_sync_result = fsync(store->fd);
+        if (rollback_result != 0 || rollback_sync_result != 0)
+            saved_errno = EIO;
+        errno = saved_errno;
+        goto done;
+    }
+
+    store->tip = candidate_tip;
+    store->count += (uint64_t)count;
+    ok = true;
+
+done:
+    OPENSSL_cleanse(encoded, bytes_size);
+    free(encoded);
+    return ok;
+}
+
 bool btcn_header_store_get(
     const btcn_header_store *store, uint64_t height,
     btcF_block_header *header)
@@ -209,11 +271,8 @@ bool btcn_header_store_get(
     uint8_t encoded[BTCF_BLOCK_HEADER_V1_SIZE];
     off_t offset;
     if (store == NULL || header == NULL || height >= store->count ||
-        height > (uint64_t)(INT64_MAX /
-            (int64_t)BTCF_BLOCK_HEADER_V1_SIZE))
+        !header_index_offset(height, &offset))
         return false;
-    offset = (off_t)BTCN_HEADER_STORE_FILE_HEADER_SIZE +
-             (off_t)height * (off_t)BTCF_BLOCK_HEADER_V1_SIZE;
     return read_exact_at(store->fd, encoded, sizeof(encoded), offset) &&
            btcF_block_header_deserialize(encoded, sizeof(encoded), header);
 }

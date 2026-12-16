@@ -5,7 +5,7 @@ on:
   push:
     branches: [main, 'protocol/btcn-v2-foundation']
   pull_request:
-    branches: [main]
+    branches: [main, 'protocol/btcn-v2-foundation']
 
 permissions:
   contents: read

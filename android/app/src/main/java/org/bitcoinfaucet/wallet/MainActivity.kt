@@ -5,7 +5,10 @@ import android.app.AlertDialog
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.content.Intent
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.view.Gravity
 import android.view.View
 import android.widget.Button
@@ -25,17 +28,29 @@ class MainActivity : Activity() {
     private lateinit var root: LinearLayout
     private lateinit var currentAddress: String
     private lateinit var privateKey: String
-    private var p2pStatus = "P2P NOT CONNECTED"
-    private val networkPrefs by lazy { getSharedPreferences("btcn_p2p", Context.MODE_PRIVATE) }
+    private var p2pStatus = "NOT CONNECTED — configure a BTCN node peer"
+    @Volatile private var reconnectEnabled = true
+    private val reconnectDelayMs = 10_000L
+    private val prefs by lazy { getSharedPreferences("wallet_preferences", Context.MODE_PRIVATE) }
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private val networkMagic = "42544354"
+    private val chainId = "50ab5b32f3d1cdb39f02cb88dd2514f532e0803ef4a524ca22f1df37ea2a4ea9"
+    private val genesisHash = "b56ba9ee09f2f05318b822d75ac4650ac6e11bfbf583242bccc4e6a0accbcebb"
+    private val peerHost get() = prefs.getString("btcn_peer_host", "") ?: ""
+    private val peerPort get() = prefs.getInt("btcn_peer_port", 19444)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        startForegroundService(Intent(this, BitcoinNetworkNodeService::class.java))
         currentAddress = ""
         privateKey = ""
         showAccessScreen()
+        if (peerHost.isNotBlank()) connectToPeer(peerHost, peerPort)
     }
 
     override fun onDestroy() {
+        reconnectEnabled = false
+        mainHandler.removeCallbacksAndMessages(null)
         BtcnP2PClient.disconnect()
         super.onDestroy()
     }
@@ -114,7 +129,8 @@ class MainActivity : Activity() {
                 }
             }
         })
-        body.addView(text("This development build has no node connection. Balance, transfers and network receipts are not active.", 14f))
+        body.addView(button("SET / CONNECT BTCN NODE") { showPeerDialog() })
+        body.addView(text("A peer address is required until public BTCN seed discovery is deployed. The peer handshake is checked against the compiled Testnet identity; this does not enable chain sync or transactions.", 14f))
     }
 
     private fun showDashboard() {
@@ -130,49 +146,65 @@ class MainActivity : Activity() {
         body.addView(button("COPY ADDRESS") { copyText("Bitcoin Network address", currentAddress) })
         body.addView(text("NETWORK CONNECTION", 13f))
         body.addView(text(p2pStatus, 14f))
-        body.addView(button("CONNECT TO P2P PEER") { showP2PConnectDialog() })
-        body.addView(button("DISCONNECT") { BtcnP2PClient.disconnect(); p2pStatus = "P2P NOT CONNECTED"; showDashboard() })
+        body.addView(button("SET / CONNECT BTCN NODE") { showPeerDialog() })
+        body.addView(button("TESTNET NETWORK DETAILS") { showNetworkInfo() })
     }
 
-
-
-    private fun showP2PConnectDialog() {
-        val form = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(24, 8, 24, 0) }
-        fun field(key: String, hintText: String, numeric: Boolean = false): EditText {
-            val input = EditText(this).apply {
-                hint = hintText
-                isSingleLine = true
-                setText(networkPrefs.getString(key, ""))
-                if (numeric) inputType = 2
-            }
-            form.addView(input)
-            return input
-        }
-        form.addView(text("Direct peer connection. Network magic, chain ID and genesis hash must match the node exactly.", 13f))
-        val host = field("host", "Peer host or IP")
-        val port = field("port", "P2P port", true)
-        val magic = field("magic", "Network magic — 8 hex characters")
-        val chain = field("chain", "Chain ID — 64 hex characters")
-        val genesis = field("genesis", "Genesis hash — 64 hex characters")
-        AlertDialog.Builder(this).setTitle("Connect to BTCN Peer").setView(form)
-            .setNegativeButton("CANCEL", null)
+    private fun showPeerDialog() {
+        val fields = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(24, 8, 24, 0) }
+        val host = EditText(this).apply { hint = "Node hostname or IP"; setText(peerHost); isSingleLine = true }
+        val port = EditText(this).apply { hint = "P2P port"; setText(peerPort.toString()); inputType = 2; isSingleLine = true }
+        fields.addView(host)
+        fields.addView(port)
+        AlertDialog.Builder(this).setTitle("Connect to BTCN P2P node")
+            .setMessage("Enter an operator-run BTCN Testnet V1 node. The app verifies protocol, chain ID and genesis, then reports PEER HANDSHAKE VERIFIED. This is transport-only, not wallet synchronization. Never enter a private key here.")
+            .setView(fields).setNegativeButton("CANCEL", null)
             .setPositiveButton("CONNECT") { _, _ ->
                 val h = host.text.toString().trim()
-                val p = port.text.toString().trim().toIntOrNull() ?: 0
-                val m = magic.text.toString().trim()
-                val c = chain.text.toString().trim()
-                val g = genesis.text.toString().trim()
-                networkPrefs.edit().putString("host", h).putString("port", port.text.toString().trim())
-                    .putString("magic", m).putString("chain", c).putString("genesis", g).apply()
-                p2pStatus = "P2P CONNECTING…"
-                showDashboard()
-                BtcnP2PClient.connect(h, p, m, c, g) { status ->
-                    runOnUiThread {
-                        p2pStatus = status
-                        if (currentAddress.isNotBlank()) showDashboard()
-                    }
+                val p = port.text.toString().toIntOrNull()
+                if (h.isBlank() || p == null || p !in 1..65535) {
+                    showMessage("Enter a valid node hostname/IP and TCP port.")
+                } else {
+                    prefs.edit().putString("btcn_peer_host", h).putInt("btcn_peer_port", p).apply()
+                    connectToPeer(h, p)
                 }
             }.show()
+    }
+
+    private fun connectToPeer(host: String, port: Int) {
+        p2pStatus = "CONNECTING — $host:$port"
+        BtcnP2PClient.connect(host, port, networkMagic, chainId, genesisHash) { status ->
+            mainHandler.post {
+                p2pStatus = status
+                if (status.startsWith("DISCONNECTED") && reconnectEnabled && peerHost.isNotBlank()) {
+                    mainHandler.removeCallbacks(reconnectRunnable)
+                    mainHandler.postDelayed(reconnectRunnable, reconnectDelayMs)
+                } else if (status.startsWith("PEER HANDSHAKE VERIFIED")) {
+                    mainHandler.removeCallbacks(reconnectRunnable)
+                }
+                if (currentAddress.isNotBlank()) showDashboard() else showAccessScreen()
+            }
+        }
+    }
+
+    private val reconnectRunnable = Runnable {
+        if (reconnectEnabled && peerHost.isNotBlank()) connectToPeer(peerHost, peerPort)
+    }
+
+    private fun showNetworkInfo() {
+        AlertDialog.Builder(this)
+            .setTitle("Bitcoin Network Testnet V1")
+            .setMessage(
+                "Network: BTCN Testnet V1\n" +
+                "Protocol: 2\n" +
+                "Network magic: 42544354\n" +
+                "P2P port: 19444\n" +
+                "Genesis: b56ba9ee09f2f05318b822d75ac4650ac6e11bfbf583242bccc4e6a0accbcebb\n" +
+                "Chain ID: 50ab5b32f3d1cdb39f02cb88dd2514f532e0803ef4a524ca22f1df37ea2a4ea9\n\n" +
+                "No public bootstrap peer is currently published. Configure a real reachable BTCN node address to connect."
+            )
+            .setPositiveButton("OK", null)
+            .show()
     }
 
     private fun showSend() {
@@ -204,8 +236,9 @@ class MainActivity : Activity() {
         body.addView(text("NETWORK"))
         body.addView(text("Bitcoin Network — development environment"))
         body.addView(text("Connection: $p2pStatus"))
-        body.addView(button("CONFIGURE / CONNECT P2P PEER") { showP2PConnectDialog() })
-        body.addView(text("Direct TCP only. No central server is used. Enter the exact network identity supplied by your BTCN node operator.", 14f))
+        body.addView(button("TESTNET NETWORK DETAILS") { showNetworkInfo() })
+        body.addView(text("Automatic public peer discovery is not deployed. Configure a real BTCN node address above; the app will persist it and reconnect on next launch.", 14f))
+        body.addView(button("SET / CONNECT BTCN NODE") { showPeerDialog() })
         body.addView(text("ADDRESS FORMAT"))
         body.addView(text("Current development address encoding is temporary. The dedicated BTCN mainnet address prefix and checksum specification must be finalized before mainnet use.", 14f))
         body.addView(text("SECURITY"))
@@ -231,7 +264,6 @@ class MainActivity : Activity() {
         }
         dialog.show()
     }
-
 
     private fun copyText(label: String, value: String) {
         if (value.isBlank()) return

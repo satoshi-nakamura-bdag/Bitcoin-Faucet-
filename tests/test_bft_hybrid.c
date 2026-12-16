@@ -30,6 +30,27 @@ int main(void) {
     }
     assert(btcF_bft_hybrid_certificate_verify(decoded,2u,vals,2u,2u));
     assert(!btcF_bft_hybrid_certificate_verify(decoded,2u,vals,2u,3u));
+    {
+        const uint8_t nil_steps[2] = {
+            BTCF_BFT_HYBRID_PREVOTE, BTCF_BFT_HYBRID_PRECOMMIT
+        };
+        size_t step_index;
+        for (step_index = 0u; step_index < 2u; ++step_index) {
+            for (i = 0u; i < 2u; ++i) {
+                memset(votes[i].block_id, 0, sizeof(votes[i].block_id));
+                votes[i].step = nil_steps[step_index];
+                assert(btcF_bft_hybrid_vote_sign(
+                    &votes[i], seed[i], pqpriv[i], pqpriv_n[i],
+                    pqsig[i], sizeof(pqsig[i])));
+                assert(btcF_bft_hybrid_vote_encode(
+                    &votes[i], wire[i], sizeof(wire[i]), &wire_n[i]));
+                assert(btcF_bft_hybrid_vote_decode(
+                    wire[i], wire_n[i], &decoded[i]));
+            }
+            assert(btcF_bft_hybrid_certificate_verify(
+                decoded, 2u, vals, 2u, 2u));
+        }
+    }
     {btcF_bft_hybrid_vote dup[2]={decoded[0],decoded[0]};
      assert(!btcF_bft_hybrid_certificate_verify(dup,2u,vals,2u,2u));}
     {uint8_t save=wire[0][wire_n[0]-1u];wire[0][wire_n[0]-1u]^=1u;

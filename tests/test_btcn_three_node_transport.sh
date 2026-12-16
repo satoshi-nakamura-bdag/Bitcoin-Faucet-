@@ -2,61 +2,102 @@
 set -eu
 
 NODE_BIN="$1"
+FIXTURE_BIN="$2"
 WORK_DIR="$(mktemp -d)"
 BASE_PORT=$((30000 + ($$ % 20000)))
-PORT_A="$BASE_PORT"
-PORT_B=$((BASE_PORT + 1))
-PORT_C=$((BASE_PORT + 2))
-RPC_PORT=$((BASE_PORT + 3))
-MAGIC="4254434e"
-CHAIN_ID="1111111111111111111111111111111111111111111111111111111111111111"
-GENESIS_HASH="2222222222222222222222222222222222222222222222222222222222222222"
-PID_A=""
-PID_B=""
-PID_C=""
+SOURCE_PORT="$BASE_PORT"
+SYNC_PORT=$((BASE_PORT + 1))
+RPC_PORT=$((BASE_PORT + 2))
+PID_SOURCE=""
+PID_SYNC=""
 
 cleanup() {
-    [ -z "$PID_A" ] || kill "$PID_A" 2>/dev/null || true
-    [ -z "$PID_B" ] || kill "$PID_B" 2>/dev/null || true
-    [ -z "$PID_C" ] || kill "$PID_C" 2>/dev/null || true
+    [ -z "$PID_SOURCE" ] || kill "$PID_SOURCE" 2>/dev/null || true
+    [ -z "$PID_SYNC" ] || kill "$PID_SYNC" 2>/dev/null || true
     sleep 1
-    [ -z "$PID_A" ] || kill -KILL "$PID_A" 2>/dev/null || true
-    [ -z "$PID_B" ] || kill -KILL "$PID_B" 2>/dev/null || true
-    [ -z "$PID_C" ] || kill -KILL "$PID_C" 2>/dev/null || true
-    [ -z "$PID_A" ] || wait "$PID_A" 2>/dev/null || true
-    [ -z "$PID_B" ] || wait "$PID_B" 2>/dev/null || true
-    [ -z "$PID_C" ] || wait "$PID_C" 2>/dev/null || true
+    [ -z "$PID_SOURCE" ] || kill -KILL "$PID_SOURCE" 2>/dev/null || true
+    [ -z "$PID_SYNC" ] || kill -KILL "$PID_SYNC" 2>/dev/null || true
+    [ -z "$PID_SOURCE" ] || wait "$PID_SOURCE" 2>/dev/null || true
+    [ -z "$PID_SYNC" ] || wait "$PID_SYNC" 2>/dev/null || true
     rm -rf "$WORK_DIR"
 }
 trap cleanup EXIT INT TERM
 
+"$FIXTURE_BIN" seed "$WORK_DIR/source.headers"
 openssl req -x509 -newkey rsa:2048 -nodes -keyout "$WORK_DIR/node.key" \
     -out "$WORK_DIR/node.crt" -days 1 -subj "/CN=localhost" >/dev/null 2>&1
 
-"$NODE_BIN" --listen "$PORT_A" --network-magic "$MAGIC" --chain-id "$CHAIN_ID" --genesis-hash "$GENESIS_HASH" --connect "127.0.0.1:$PORT_B" --rpc-listen "$RPC_PORT" --tls-cert "$WORK_DIR/node.crt" --tls-key "$WORK_DIR/node.key" >"$WORK_DIR/a.log" 2>&1 &
-PID_A=$!
-"$NODE_BIN" --listen "$PORT_B" --network-magic "$MAGIC" --chain-id "$CHAIN_ID" --genesis-hash "$GENESIS_HASH" --connect "127.0.0.1:$PORT_C" >"$WORK_DIR/b.log" 2>&1 &
-PID_B=$!
-"$NODE_BIN" --listen "$PORT_C" --network-magic "$MAGIC" --chain-id "$CHAIN_ID" --genesis-hash "$GENESIS_HASH" --connect "127.0.0.1:$PORT_A" >"$WORK_DIR/c.log" 2>&1 &
-PID_C=$!
+"$NODE_BIN" --listen "$SOURCE_PORT" --headers-file "$WORK_DIR/source.headers" \
+    --rpc-listen "$RPC_PORT" --tls-cert "$WORK_DIR/node.crt" \
+    --tls-key "$WORK_DIR/node.key" >"$WORK_DIR/source.log" 2>&1 &
+PID_SOURCE=$!
+
+attempt=0
+while [ "$attempt" -lt 15 ]; do
+    if curl --insecure --silent --show-error \
+        "https://127.0.0.1:$RPC_PORT/health" >"$WORK_DIR/source-health.json" 2>/dev/null &&
+       grep -q '"status":"ok"' "$WORK_DIR/source-health.json"; then
+        break
+    fi
+    attempt=$((attempt + 1))
+    sleep 1
+done
+if [ "$attempt" -ge 15 ]; then
+    cat "$WORK_DIR/source.log"
+    echo "BTCN source node did not become ready." >&2
+    exit 1
+fi
+
+printf '127.0.0.1:%s\n' "$SOURCE_PORT" >"$WORK_DIR/peers.conf"
+"$NODE_BIN" --listen "$SYNC_PORT" --headers-file "$WORK_DIR/sync.headers" \
+    --peers-file "$WORK_DIR/peers.conf" >"$WORK_DIR/sync.log" 2>&1 &
+PID_SYNC=$!
 
 attempt=0
 while [ "$attempt" -lt 30 ]; do
-    COUNT_A="$(grep -c "peer handshake complete" "$WORK_DIR/a.log" || true)"
-    COUNT_B="$(grep -c "peer handshake complete" "$WORK_DIR/b.log" || true)"
-    COUNT_C="$(grep -c "peer handshake complete" "$WORK_DIR/c.log" || true)"
-    if [ "$COUNT_A" -ge 2 ] && [ "$COUNT_B" -ge 2 ] && [ "$COUNT_C" -ge 2 ]; then
-        if curl --insecure --silent --show-error "https://127.0.0.1:$RPC_PORT/health" >"$WORK_DIR/health.json"; then
-            if grep -q '"status":"ok"' "$WORK_DIR/health.json" &&
-               grep -q '"network":"BTCN"' "$WORK_DIR/health.json"; then
-                exit 0
-            fi
+    HEADER_FILE_SIZE=0
+    if [ -f "$WORK_DIR/sync.headers" ]; then
+        HEADER_FILE_SIZE="$(wc -c < "$WORK_DIR/sync.headers" | tr -d ' ')"
+    fi
+    if [ "$HEADER_FILE_SIZE" = "364" ]; then
+        sleep 1
+    fi
+    if [ "$HEADER_FILE_SIZE" = "364" ] &&
+       "$FIXTURE_BIN" check "$WORK_DIR/sync.headers" 2>/dev/null; then
+        if grep -q "peer handshake complete" "$WORK_DIR/source.log" &&
+           grep -q "peer handshake complete" "$WORK_DIR/sync.log" &&
+           curl --insecure --silent --show-error \
+             "https://127.0.0.1:$RPC_PORT/health" >"$WORK_DIR/health.json" &&
+           grep -q '"status":"ok"' "$WORK_DIR/health.json" &&
+           grep -q '"network":"BTCN"' "$WORK_DIR/health.json"; then
+            # Prove automatic outbound reconnection after the remote peer restarts.
+            kill "$PID_SOURCE"
+            wait "$PID_SOURCE" 2>/dev/null || true
+            PID_SOURCE=""
+            "$NODE_BIN" --listen "$SOURCE_PORT" --headers-file "$WORK_DIR/source.headers" \
+                --rpc-listen "$RPC_PORT" --tls-cert "$WORK_DIR/node.crt" \
+                --tls-key "$WORK_DIR/node.key" >"$WORK_DIR/source-restarted.log" 2>&1 &
+            PID_SOURCE=$!
+            reconnect_attempt=0
+            while [ "$reconnect_attempt" -lt 20 ]; do
+                reconnect_count="$(grep -c "outbound peer connected" "$WORK_DIR/sync.log" || true)"
+                if [ "$reconnect_count" -ge 2 ] &&
+                   grep -q "peer handshake complete" "$WORK_DIR/source-restarted.log"; then
+                    echo "BTCN P2P sync and automatic outbound reconnection passed."
+                    exit 0
+                fi
+                reconnect_attempt=$((reconnect_attempt + 1))
+                sleep 1
+            done
+            cat "$WORK_DIR/source-restarted.log" "$WORK_DIR/sync.log"
+            echo "BTCN outbound peer did not reconnect after remote restart." >&2
+            exit 1
         fi
     fi
     attempt=$((attempt + 1))
     sleep 1
 done
 
-cat "$WORK_DIR/a.log" "$WORK_DIR/b.log" "$WORK_DIR/c.log"
-echo "Three-node BTCN transport handshake did not converge." >&2
+cat "$WORK_DIR/source.log" "$WORK_DIR/sync.log"
+echo "BTCN P2P header synchronization did not converge." >&2
 exit 1

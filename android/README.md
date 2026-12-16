@@ -1,30 +1,27 @@
-# BTC Android Wallet (Development Build)
+# Bitcoin Network Android Apps
 
-This is the first Android application shell around the repository's native C wallet manager. It uses the same secp256k1 key generation and scrypt/AES-256-GCM encrypted keystore implementation as the native wallet library.
+The Wallet and Miner are separate Android applications for BTCN Testnet V1.
 
-## Current features
+## P2P connection
 
-- Generate a new secp256k1 private key on-device.
-- Create an encrypted local wallet file in Android's app-private no-backup directory.
-- Unlock the wallet and derive its provisional Base58Check address.
-- Change the wallet passphrase.\n- Import and explicitly reveal/export a WIF using the temporary development prefix 0x42; the UI warns that WIF is a full-control secret.
-- Export and restore an encrypted wallet backup using Android's document picker; restore validates the passphrase before importing.
-- No private key or WIF is sent to a server.
-- The application requests no network permission.
+Both apps accept an operator-provided BTCN node hostname/IP and TCP port (default 19444), persist the peer locally, and attempt to reconnect on later launches. They perform the existing P2P v2 version/verack handshake and verify network magic, protocol compatibility, chain ID, genesis hash, timestamp, and peer nonce. They maintain the connection with ping/pong keepalives and display the verified connection or disconnect error.
 
-## Explicit development-only status
+Use **SET / CONNECT BTCN NODE** and enter a real reachable BTCN Testnet V1 node. Do not enter an HTTPS website URL. The network identity is compiled into the apps:
 
-BTC Mainnet/Testnet network parameters are not finalized. This app currently uses address version byte `0x42` solely to exercise local key and address derivation. It is not an official BTC address prefix. WIF export is disabled because the official BTC WIF prefix has not been approved. The app does not connect to a node and does not provide balance, transaction construction, send, receive, or synchronization features. WIF import/export in this development build uses temporary version byte 0x42 and is not compatible with a future official BTC WIF prefix. Do not use it to store funds.
+- Network magic: `42544354`
+- P2P TCP port: `19444`
+- Protocol: `2`
+- Genesis: `b56ba9ee09f2f05318b822d75ac4650ac6e11bfbf583242bccc4e6a0accbcebb`
+- Chain ID: `50ab5b32f3d1cdb39f02cb88dd2514f532e0803ef4a524ca22f1df37ea2a4ea9`
 
-The app is currently built for `arm64-v8a`, matching modern 64-bit Android devices. Android Keystore/hardware-backed key protection, audited backup/recovery, biometric gating, and independent security review remain outstanding.
+No public bootstrap peer or automatic peer-discovery service is currently published. The apps do not invent a node address. A connection succeeds only after an operator deploys the BTCN native P2P node and supplies its reachable address.
+
+## Important limitations
+
+A successful P2P handshake confirms reachability and matching Testnet identity only. It does **not** mean that the Wallet has synchronized balances or can broadcast transactions, or that the Miner is authorized to participate in PoNP or earn rewards. Full block/transaction synchronization, authenticated participation, reward accounting, and consensus activation remain separate protocol milestones.
+
+Wallet keys remain local to the Wallet app; the Miner stores only its public reward address. Never enter or share private keys or recovery phrases in the Miner.
 
 ## Build
 
-The CI workflow builds OpenSSL 3.5.5 for Android arm64, then builds the APK with the Android NDK:
-
-```sh
-cd android
-gradle assembleDebug -PopensslRootDir=/absolute/path/to/android-openssl-arm64
-```
-
-The OpenSSL prefix must contain `include/openssl/evp.h` and `lib/libcrypto.a`.
+GitHub Actions builds arm64 Debug APKs for both apps. These are development artifacts, not production-signed releases.

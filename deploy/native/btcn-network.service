@@ -1,0 +1,23 @@
+[Unit]
+Description=Bitcoin Network BTCN Testnet V1 Core P2P Node
+Documentation=https://github.com/satoshi-nakamura-bdag/Bitcoin-Network
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=btcn
+Group=btcn
+ExecStart=/opt/btcn/bin/btcn_network_server --listen 19444 --headers-file /var/lib/btcn/headers.dat --peers-file /etc/btcn/peers.conf
+Restart=always
+RestartSec=5
+TimeoutStopSec=30
+KillSignal=SIGTERM
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/btcn
+
+[Install]
+WantedBy=multi-user.target

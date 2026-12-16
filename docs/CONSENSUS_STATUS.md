@@ -47,8 +47,11 @@ The approved design direction now includes VFH/VFH/s, VFD, and accepted VShares 
 
 ## Hybrid BFT cryptography status
 
-BFT V1 remains an experimental Ed25519 vote/certificate primitive. A separate
-BTCFBFT2 experimental module now encodes hybrid Ed25519 + ML-DSA-65 votes and
+BFT V1 remains an experimental Ed25519 vote/certificate primitive. It now
+supports canonical NIL votes for both PREVOTE and PRECOMMIT: an all-zero block
+ID may form a same-target NIL certificate, but the commit gate never finalizes
+a NIL target. The separate BTCFBFT2 experimental hybrid module also supports
+NIL vote targets while requiring both Ed25519 and ML-DSA-65 signatures; it
 verifies same-target certificates against a caller-supplied validator set.
 Both signatures are mandatory in V2, and validator membership binds the
 validator ID to both public keys. The V2 module has codec and certificate tests,
@@ -57,6 +60,37 @@ Quorum policy, validator governance, >2/3 weighted quorum arithmetic,
 timeouts, view changes, locking, equivocation handling, persistence, and
 multi-node safety/liveness tests remain protocol blockers.
 
-The latest CI run for commit `c0a10f7` passed all four compiler/sanitizer jobs
-and all 28 tests. This is software test evidence, not a security audit or
-Mainnet readiness claim.
+## Full-block envelope V1 engineering status
+
+A bounded canonical block-envelope codec is now implemented in
+`btcF_block_v1`. It carries the existing 116-byte header, a bounded
+transaction count, and length-prefixed canonical V1 transactions. The codec
+recomputes transaction IDs and verifies the ordered transaction Merkle root;
+it rejects malformed encodings, truncation, trailing bytes, insufficient
+caller buffers, and envelopes larger than 4 MiB.
+
+The experimental `btcF_utxo_ledger_apply_block` API applies ordinary
+transactions in block order against a deep staged copy of the in-memory
+ledger. It replaces the original state only after every transaction succeeds;
+a late invalid transaction leaves earlier spends and outputs unapplied.
+
+These are library-level codec and state-transition milestones only. They are
+not yet connected to the node's P2P block download/relay path or a persistent
+block store. Transaction authorization/script execution, coinbase and reward
+validation, PoNP, BFT finality, and consensus-aware chainstate integration
+remain unfinished. See
+[`BTCN_BLOCK_ENVELOPE_V1.md`](BTCN_BLOCK_ENVELOPE_V1.md) and
+[`UTXO_LEDGER_V1.md`](UTXO_LEDGER_V1.md).
+
+## Latest automated validation
+
+Commit `c44e31af` passed all 38 CTest tests and the four-job GCC/Clang
+Release and ASan/UBSan CI matrix, including the full-block envelope and atomic
+UTXO block-application tests. The direct P2P header-sync integration also
+passed on this validated source revision. These are software build/test
+results, not a security audit, public-network deployment, or Mainnet readiness
+evidence.
+
+The Android APK workflow for this source revision is separate from the C
+protocol validation and must be checked independently. No production release
+or Mainnet activation is authorized by these results.

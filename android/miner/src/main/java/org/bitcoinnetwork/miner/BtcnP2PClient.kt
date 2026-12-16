@@ -39,7 +39,7 @@ internal object BtcnP2PClient {
                 val version = ByteArray(104)
                 putU32(version, 0, 2)
                 putU32(version, 4, 2)
-                putU64(version, 8, 1)
+                putU64(version, 8, 0)
                 putU64(version, 16, System.currentTimeMillis() / 1000L)
                 putU64(version, 24, localNonce)
                 putU64(version, 32, 0)
@@ -69,7 +69,7 @@ internal object BtcnP2PClient {
                 peer.soTimeout = 25_000
                 socket = peer
                 running = true
-                callback("CONNECTED — P2P v2; chain ID and genesis verified.")
+                callback("PEER HANDSHAKE VERIFIED — P2P v2; chain ID and genesis match. Chain sync, transaction relay and mining APIs are not active.")
                 var pendingPing: Long? = null
                 while (running && !peer.isClosed) {
                     val frame = try { readFrame(input, magic) } catch (_: SocketTimeoutException) {
@@ -89,6 +89,12 @@ internal object BtcnP2PClient {
                         "pong" -> {
                             require(frame.second.size == 8 && pendingPing != null && getU64(frame.second, 0) == pendingPing) { "Unexpected pong response." }
                             pendingPing = null
+                        }
+                        "getheaders" -> {
+                            require(frame.second.size == 12) { "Invalid getheaders payload." }
+                            val requestedHeaders = getU32(frame.second, 8)
+                            require(requestedHeaders in 1L..2000L) { "getheaders limit is outside protocol bounds." }
+                            // Wallet and miner are lightweight clients; they do not advertise header-serving service.
                         }
                         else -> throw IllegalStateException("Unsupported peer command: ${frame.first}")
                     }

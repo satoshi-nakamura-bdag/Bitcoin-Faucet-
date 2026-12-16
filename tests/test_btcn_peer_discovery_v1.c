@@ -35,8 +35,21 @@ int main(void)
                                 output, 2u, &count));
     assert(!btcn_addr_v1_decode(payload, written, 1700000001u, 300u,
                                 output, 1u, &count));
+
+    /* Invalid later entries must not partially modify decoded output. */
+    payload[62] = 0u;
+    payload[63] = 0u;
+    count = 99u;
+    assert(!btcn_addr_v1_decode(payload, written, 1700000001u, 300u,
+                                output, 2u, &count));
+    assert(count == 0u && output[0].port == 3440u);
+    payload[62] = (uint8_t)(input[1].port & 0xffu);
+    payload[63] = (uint8_t)(input[1].port >> 8u);
+
     input[0].port = 0u;
+    memset(payload, 0xa5, sizeof(payload));
     assert(!btcn_addr_v1_encode(input, 1u, payload, sizeof(payload), &written));
+    assert(payload[0] == 0xa5u);
     input[0].port = 3440u;
     input[0].timestamp = 1700001000u;
     assert(btcn_addr_v1_encode(input, 1u, payload, sizeof(payload), &written));

@@ -1,8 +1,12 @@
 #include "btcF_device.h"
 
-#include <assert.h>
 #include <stdint.h>
 #include <stdio.h>
+
+#ifdef NDEBUG
+#undef NDEBUG
+#endif
+#include <assert.h>
 
 int main(void)
 {

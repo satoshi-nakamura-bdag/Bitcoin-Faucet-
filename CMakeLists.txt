@@ -14,6 +14,7 @@ add_library(btcF_core
     src/device_entitlement.c
     src/amount.c
     src/block.c
+    src/block_v1.c
     src/merkle.c
     src/crypto.c
     src/post_quantum.c
@@ -85,6 +86,13 @@ if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
 endif()
 add_test(NAME block_header_invariants COMMAND btcF_block_tests)
 
+add_executable(btcF_block_v1_tests tests/test_block_v1.c)
+target_link_libraries(btcF_block_v1_tests PRIVATE btcF_core)
+if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
+    target_compile_options(btcF_block_v1_tests PRIVATE -Wall -Wextra -Wpedantic -Werror)
+endif()
+add_test(NAME full_block_v1_envelope COMMAND btcF_block_v1_tests)
+
 add_executable(btcF_merkle_tests tests/test_merkle.c)
 target_link_libraries(btcF_merkle_tests PRIVATE btcF_core)
 if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
@@ -119,6 +127,13 @@ if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
     target_compile_options(btcF_utxo_apply_tests PRIVATE -Wall -Wextra -Wpedantic -Werror)
 endif()
 add_test(NAME utxo_transaction_application COMMAND btcF_utxo_apply_tests)
+
+add_executable(btcF_utxo_block_apply_tests tests/test_utxo_block_apply.c)
+target_link_libraries(btcF_utxo_block_apply_tests PRIVATE btcF_core)
+if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
+    target_compile_options(btcF_utxo_block_apply_tests PRIVATE -Wall -Wextra -Wpedantic -Werror)
+endif()
+add_test(NAME utxo_atomic_block_application COMMAND btcF_utxo_block_apply_tests)
 
 add_executable(btcF_utxo_snapshot_tests tests/test_utxo_snapshot.c)
 target_link_libraries(btcF_utxo_snapshot_tests PRIVATE btcF_core)
@@ -266,6 +281,13 @@ if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
 endif()
 add_test(NAME btcn_p2p_getheaders_v2_codec COMMAND btcn_p2p_sync_v2_tests)
 
+add_executable(btcn_testnet_v1_tests tests/test_btcn_testnet_v1.c)
+target_link_libraries(btcn_testnet_v1_tests PRIVATE btcF_core OpenSSL::Crypto)
+if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
+    target_compile_options(btcn_testnet_v1_tests PRIVATE -Wall -Wextra -Wpedantic -Werror)
+endif()
+add_test(NAME btcn_testnet_v1_identity COMMAND btcn_testnet_v1_tests)
+
 add_executable(btcn_peer_discovery_v1_tests tests/test_btcn_peer_discovery_v1.c)
 target_link_libraries(btcn_peer_discovery_v1_tests PRIVATE btcF_core)
 if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
@@ -287,11 +309,25 @@ if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
     target_compile_options(btcn_node PRIVATE -Wall -Wextra -Wpedantic -Werror)
 endif()
 
+# Standalone server distribution target built from the BTCN core node engine.
+add_executable(btcn_network_server apps/node/main.c)
+target_link_libraries(btcn_network_server PRIVATE btcF_core OpenSSL::SSL Threads::Threads)
+if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
+    target_compile_options(btcn_network_server PRIVATE -Wall -Wextra -Wpedantic -Werror)
+endif()
+
+add_executable(btcn_header_store_fixture tests/btcn_header_store_fixture.c)
+target_link_libraries(btcn_header_store_fixture PRIVATE btcF_core)
+if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
+    target_compile_options(btcn_header_store_fixture PRIVATE -Wall -Wextra -Wpedantic -Werror)
+endif()
+
 add_test(
-    NAME btcn_three_node_transport_smoke
-    COMMAND sh ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_btcn_three_node_transport.sh $<TARGET_FILE:btcn_node>
+    NAME btcn_p2p_header_sync_integration
+    COMMAND sh ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_btcn_three_node_transport.sh
+        $<TARGET_FILE:btcn_node> $<TARGET_FILE:btcn_header_store_fixture>
 )
-set_tests_properties(btcn_three_node_transport_smoke PROPERTIES TIMEOUT 45)
+set_tests_properties(btcn_p2p_header_sync_integration PROPERTIES TIMEOUT 45)
 
 
 add_executable(btcn_bft_commit_tests tests/test_btcn_bft_commit.c)
@@ -307,4 +343,20 @@ target_link_libraries(btcn_header_store_tests PRIVATE btcF_core)
 if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
     target_compile_options(btcn_header_store_tests PRIVATE -Wall -Wextra -Wpedantic -Werror)
 endif()
+
+# Release configurations define NDEBUG, which disables assert-based test checks.
+# Explicitly re-enable assertions for every test executable so CI tests execute
+# their checks in Release and sanitizer configurations.
+get_property(BTCN_ALL_TARGETS DIRECTORY PROPERTY BUILDSYSTEM_TARGETS)
+foreach(BTCN_TARGET IN LISTS BTCN_ALL_TARGETS)
+    if(BTCN_TARGET MATCHES "_tests$")
+        target_compile_options(${BTCN_TARGET} PRIVATE -UNDEBUG)
+    endif()
+endforeach()
 add_test(NAME btcn_header_store_persistence COMMAND btcn_header_store_tests)
+
+target_link_libraries(btcn_peer_discovery_v1_tests PRIVATE btcF_core)
+if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
+    target_compile_options(btcn_peer_discovery_v1_tests PRIVATE -Wall -Wextra -Wpedantic -Werror)
+endif()
+
