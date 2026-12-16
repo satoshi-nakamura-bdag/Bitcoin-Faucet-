@@ -167,7 +167,7 @@ jobs:
       - name: Require end-to-end block and transaction sync
         run: |
           test -x tests/test_btcn_block_sync_integration.sh || { echo "::error::P2P block download, transaction relay and persistent chainstate integration test is missing."; exit 1; }
-          bash tests/test_btcn_block_sync_integration.sh "${GITHUB_WORKSPACE}/build/btcn_node"
+          bash tests/test_btcn_block_sync_integration.sh "${GITHUB_WORKSPACE}/build/btcn_node" "${GITHUB_WORKSPACE}/build/btcn_block_sync_fixture"
 
   stage-5-pon-vsha256:
     name: "Stage 5/7 — Proof of Network and virtual V-SHA256"
