@@ -270,5 +270,7 @@ jobs:
       - name: Require external-network and security acceptance evidence
         run: |
           test -f docs/MAINNET_EXTERNAL_NETWORK_EVIDENCE.md || { echo "::error::Independent public-network, real-device, security audit and operational recovery evidence is missing."; exit 1; }
-          grep -q 'APPROVED' docs/MAINNET_EXTERNAL_NETWORK_EVIDENCE.md || { echo "::error::External-network acceptance has not been approved."; exit 1; }
+          grep -Eq '^\\*\\*Status: APPROVED\\*\\*
+          echo "All seven CI gates passed. Human Mainnet authorization remains a separate decision."
+ docs/MAINNET_EXTERNAL_NETWORK_EVIDENCE.md || { echo "::error::External-network evidence status is not exactly APPROVED."; exit 1; }
           echo "All seven CI gates passed. Human Mainnet authorization remains a separate decision."
