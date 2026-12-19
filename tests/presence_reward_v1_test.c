@@ -24,5 +24,13 @@ int main(void) {
     assert(!btcn_epoch_validate(0, entries, 2, &next));
     assert(btcn_epoch_validate(0, NULL, 0, &next));
     assert(next == 0);
+    btcn_epoch_state state = {0, 0};
+    entries[1].reward = BTCN_EPOCH_REWARD/2;
+    assert(!btcn_epoch_apply(&state, 1, entries, 2));
+    assert(btcn_epoch_apply(&state, 0, entries, 2));
+    assert(!btcn_epoch_apply(&state, 0, entries, 2));
+    assert(state.issued == BTCN_EPOCH_REWARD && state.next_epoch == 1);
+    assert(btcn_epoch_apply(&state, 1, NULL, 0));
+    assert(state.issued == BTCN_EPOCH_REWARD && state.next_epoch == 2);
     return 0;
 }
