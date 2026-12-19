@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(bitcoin_faucet VERSION 0.1.0 LANGUAGES C)
+project(bitcoin_network VERSION 0.1.0 LANGUAGES C)
 
 set(CMAKE_C_STANDARD 11)
 set(CMAKE_C_STANDARD_REQUIRED ON)
@@ -245,6 +245,9 @@ if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
     target_compile_options(btcF_p2p_session_tests PRIVATE -Wall -Wextra -Wpedantic -Werror)
 endif()
 add_test(NAME p2p_session_lifecycle COMMAND btcF_p2p_session_tests)
+
+add_executable(btcn_presence_reward_tests tests/presence_reward_v1_test.c)
+add_test(NAME presence_reward_v1 COMMAND btcn_presence_reward_tests)
 
 # Release and RelWithDebInfo define NDEBUG; keep assert-based test checks active.
 # Apply after every test target has been declared so no test silently compiles
