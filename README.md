@@ -1,90 +1,19 @@
-# Bitcoin Network (BTC)
+# Bitcoin Network (BTCN)
+## Presence protocol v1 — development draft
 
-An independent Bitcoin-inspired network relaunch concept: a new Layer 1 with a 21 million BTC maximum supply and a mobile-accessible participation model, inspired by the open, peer-to-peer launch philosophy of 2009. This is a new project, not the original Bitcoin network, Bitcoin Core, or an official continuation of them.
+Bitcoin Network is an independent peer-to-peer electronic cash project, not Bitcoin (BTC).
 
-Bitcoin Network is an independent blockchain project exploring **Proof of Network Participation (PoNP)**: a verifiable, eligibility-based reward distribution model intended to make network participation accessible through mobile devices.
+The native asset is BTCN, with eight decimal places and a maximum supply of 21,000,000 BTCN. Each finalized 600-second epoch distributes up to 50 BTCN in total, equally among eligible unique devices. Integer remainders are assigned by canonical device rank. Empty epochs issue nothing. All issuance counts toward the cap. Legacy allocations and halving require explicit reconciliation before genesis.
 
-> Bitcoin Network is an independent project. It is not Bitcoin (BTC), is not affiliated with Bitcoin Core or Bitcoin Knots, and does not claim endorsement by their developers.
+Device eligibility requires authenticated, replay-resistant epoch proofs. Hardware attestation is a proposed anti-abuse measure, not proof of absolute device uniqueness. Presence rewards do not establish consensus. A BFT finality mechanism must authenticate the eligible set and ledger transitions; validator admission and fault assumptions remain open.
 
-## Project documentation
+Transactions target ML-DSA-65 signatures, zero fees, deterministic validation and independently replayable ledger history. Rate limits and resource bounds must prevent free-transaction spam. Android biometric confirmation authorizes local signing, not network consensus. Wallet and miner are separate applications.
 
-- [Official project overview](docs/PROJECT_OVERVIEW.md)
-- [Whitepaper draft 0.1](docs/WHITEPAPER.md)
-- [Monetary design](docs/ECONOMICS.md)
-- [Proof of Network Participation engineering status](docs/CONSENSUS_STATUS.md)
-- [V-SHA256 virtual participation engine specification](docs/V-SHA256_V1.md)
-- [Transaction encoding and parser](docs/TRANSACTION_ENCODING_V1.md)
-- [Virtual participation accounting units (legacy VFH/VFD engineering names)](docs/VIRTUAL_POF_UNITS_V1.md)
-- [PoNP participation registry and recovery snapshot](docs/POF_PARTICIPATION_REGISTRY_V1.md)
-- [Paid participation devices](docs/PAID_DEVICES.md)
-- [Post-quantum security roadmap](docs/POST_QUANTUM_ROADMAP.md)
-- [Future mobile participation application specification](docs/FAUCET_APP_SPEC.md)
-- [AI Marketplace specification](docs/AI_MARKETPLACE_SPEC.md)
-- [Wallet WIF and key-management specification](docs/WALLET_PRIVATE_KEY_FORMAT_V1.md)
-- [UTXO ledger engineering status](docs/UTXO_LEDGER_V1.md)
-- [P2P frame protocol](docs/P2P_FRAME_V1.md)
-- [P2P connected peer registry](docs/P2P_PEER_REGISTRY_V1.md)
-- [Proprietary licensing and official-app security policy](docs/PROPRIETARY_LICENSE_AND_OFFICIAL_APP_SECURITY.md)
+Clients must discover reachable peers automatically, authenticate the network and synchronize verified history. Loopback addresses cannot provide public connectivity. Bootstrap infrastructure and recovery tests are required.
 
-## Project goals
+The historic 2009 gold coin is the visual reference; BTCN branding must distinguish this independent project.
 
-- Build an independent blockchain with BTC as its native asset.
-- Power a decentralized AI Marketplace where BTC is used to purchase AI models, agents, inference, compute, applications, training, and data services.
-- Support verifiable off-chain AI service delivery with on-chain commitments, payment, and settlement.
-- Design PoNP block production and reward validation without conventional CPU/GPU proof-of-work mining.
-- Provide a mobile application for participation, device eligibility, and reward tracking. The application is a client, not an authority that can mint coins.
-- Enforce a hard maximum supply of **21,000,000 BTC** through deterministic consensus rules.
-- Design for post-quantum cryptographic agility, including a carefully reviewed hybrid transition.
-- Make issuance, allocation, validation, and anti-abuse rules transparent and testable.
+## Release gates
+Reward integration, device eligibility, consensus, ledger, peer discovery, Android clients, and multi-node CI must pass before Testnet release. Mainnet requires independent security review. Existing legacy modules and documents are migration inputs, not normative v1 rules. No production readiness or quantum-security claim is made.
 
-## Initial economic parameters
-
-| Parameter | Initial specification |
-| --- | ---: |
-| Maximum supply | 21,000,000 BTC |
-| Developer allocation | 1,100,000 BTC |
-| Early-market reserve | 1,000,000 BTC |
-| Network participation distribution budget | 18,900,000 BTC |
-| Target block interval | 5 minutes |
-| Average target blocks per day | 288 |
-| Initial reward reference | 50 BTC |
-| Planned halving interval | 4 months |
-
-The allocations are included within the 21 million cap. The 50 BTC figure is a design reference, **not** a rule allowing every device to receive 50 BTC per block. The five-minute interval implies a target average of 288 blocks per 24-hour day; actual production can vary. Claim eligibility, reward calculation, epoch boundaries, rounding, and the complete emission schedule must be specified and enforced by consensus before a network launch.
-
-## Repository status
-
-This repository remains an early engineering project, not a production blockchain or Mainnet release. The C scaffold currently includes supply and amount invariants, block-header and Merkle primitives, transaction serialization and identifiers, block-header linkage and ordered transaction-Merkle commitment checks, an in-memory UTXO ledger with callback-gated atomic transaction application and checksummed snapshot persistence, a bounded checksummed P2P frame codec with blocking POSIX stream send/receive helpers, a version/chain/genesis handshake over connected sockets, nonce-bound ping/pong keepalive, canonical `inv`/`getdata`/`notfound` inventory message transport, bounded peer-scoped outstanding-request tracking and a bounded connected-peer registry, Ed25519 prototype primitives, and secp256k1 wallet primitives for WIF encoding/decoding, compressed public keys, DER low-S digest signatures, Base58Check address encoding, and an scrypt/AES-256-GCM keystore container with atomic encrypted-file save/load helpers. A small wallet-manager API now creates encrypted wallet files, imports WIF, derives addresses, supports atomic keystore passphrase rotation, and exports WIF only on explicit request using caller-supplied network prefixes. The PoNP participation registry now supports replay-protected event admission and deterministic checksummed snapshot save/load. These are tested primitives, not a complete node or audited wallet: BTC network prefixes, transaction sighash and script rules, wallet UI, Android hardware-backed secure-storage integration, backup/restore UX, and authenticated consensus recovery remain unfinished. Full PoNP consensus, persistent reorganization-aware chainstate, peer discovery, authenticated peer identity, socket connection lifecycle, object serving, request deadlines/retries, peer selection and full P2P synchronization, mempool, block validation, mobile clients, and adversarial security review remain to be implemented.
-
-## Brand identity
-
-The selected BTC visual reference is Satoshi Nakamoto's historic gold Bitcoin coin emblem. See [BRAND_IDENTITY.md](docs/BRAND_IDENTITY.md).
-
-## Build and test
-
-Requirements: CMake 3.20+ and a C11 compiler.
-
-```sh
-cmake -S . -B build
-cmake --build build --parallel
-ctest --test-dir build --output-on-failure
-```
-
-## Security
-
-Post-quantum security is a design objective, not a claim that this repository or any released network is already quantum-resistant. Cryptographic algorithms and implementations must be selected, integrated, tested, and independently reviewed before production use.
-
-Do not use this software to hold funds or expose private keys. Never share a recovery phrase or private key.
-
-## License
-
-BTC source code and project assets are proprietary, subject to the license-history notice in [LICENSE](LICENSE). Earlier MIT grants are not retroactively revoked. Viewing a public repository does not itself grant a new reuse license. See [the licensing and official-app security policy](docs/PROPRIETARY_LICENSE_AND_OFFICIAL_APP_SECURITY.md).
-
-## Virtual network participation units
-
-The approved design direction uses virtual participation accounting. Existing source modules retain the historical VFH/VFD engineering names; V-SHA256 is the proposed app-side scheduler as protocol-accounted participation units. They are intended to inform verifiable block-proposer eligibility and network-node participation assessment. They are virtual accounting units, not physical proof-of-work hashes, do not create extra blocks, and do not grant BFT voting power. Their formulas and numeric parameters remain unset; see [VIRTUAL_POF_UNITS_V1.md](docs/VIRTUAL_POF_UNITS_V1.md).
-
-
-## Virtual mining engine: V-SHA256
-
-The project direction introduces **V-SHA256 (Virtual SHA-256)** as a lightweight, app-side participation scheduler. It is not the SHA-256 cryptographic hash function, does not perform Bitcoin-style proof-of-work, and does not prove computational work. It may maintain virtual shares and adapt a participation threshold called virtual difficulty. Nodes must independently verify eligibility, replay protection, proposer selection, block validity, and BFT finality. V-SHA256 alone provides no consensus security and must never be described as replacing cryptographic hashing or BFT.
+See [whitepaper](docs/WHITEPAPER.md). Build with CMake and run CTest. Legacy modules remain under migration.
