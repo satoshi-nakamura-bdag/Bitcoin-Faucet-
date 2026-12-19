@@ -8,6 +8,7 @@
 typedef struct {
     uint8_t device_id[32];
     uint64_t reward;
+    uint8_t reward_address[32];
 } btcn_epoch_entry;
 
 /* Caller must authenticate eligibility and finality before settlement.
