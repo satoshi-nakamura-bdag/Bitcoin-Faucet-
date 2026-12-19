@@ -1,0 +1,17 @@
+name: BTCN Presence V1
+on: [push, pull_request, workflow_dispatch]
+jobs:
+  presence:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cc -std=c11 -Wall -Wextra -Werror -fsanitize=undefined tests/presence_reward_v1_test.c -o /tmp/presence-test
+      - run: /tmp/presence-test
+  core:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y libssl-dev
+      - run: cmake -S . -B build
+      - run: cmake --build build --parallel
+      - run: ctest --test-dir build --output-on-failure --no-tests=error
