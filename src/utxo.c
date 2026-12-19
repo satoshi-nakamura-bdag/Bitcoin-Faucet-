@@ -167,8 +167,10 @@ bool btcF_utxo_ledger_apply_transaction(
         output_total += tx->outputs[i].amount;
         if (find_entry(ledger, txid, (uint32_t)i) != SIZE_MAX) return false;
     }
-    if (output_total > input_total) return false;
-    local_fee = input_total - output_total;
+    /* BTCN v1 has zero-fee transfers: value must be conserved exactly.
+     * Never turn an unexplained remainder into an implicit miner fee. */
+    if (output_total != input_total) return false;
+    local_fee = 0u;
 
     if (tx->output_count > SIZE_MAX - ledger->count) return false;
     required = ledger->count + tx->output_count;
