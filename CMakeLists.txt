@@ -42,7 +42,16 @@ if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
     target_compile_options(btcF_core PRIVATE -Wall -Wextra -Wpedantic -Werror)
 endif()
 
-enable_testing()
+enable_testing()\n
+add_executable(btcn_address_tests tests/test_btcn_address.c)
+target_include_directories(btcn_address_tests PRIVATE include)
+target_link_libraries(btcn_address_tests PRIVATE OpenSSL::Crypto)
+if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
+    target_compile_options(btcn_address_tests PRIVATE -Wall -Wextra -Wpedantic -Werror -UNDEBUG)
+endif()
+add_test(NAME btcn_bech32m_address_invariants COMMAND btcn_address_tests)
+
+
 
 add_executable(btcF_supply_tests tests/test_supply.c)
 target_link_libraries(btcF_supply_tests PRIVATE btcF_core)
