@@ -7,7 +7,7 @@ The native asset is BTCN, with eight decimal places and a maximum supply of 21,0
 
 Device eligibility requires authenticated, replay-resistant epoch proofs. Hardware attestation is a proposed anti-abuse measure, not proof of absolute device uniqueness. Presence rewards do not establish consensus. A BFT finality mechanism must authenticate the eligible set and ledger transitions; validator admission and fault assumptions remain open.
 
-Transactions target ML-DSA-65 signatures, zero fees, deterministic validation and independently replayable ledger history. Rate limits and resource bounds must prevent free-transaction spam. Android biometric confirmation authorizes local signing, not network consensus. Wallet and miner are separate applications.
+Transactions target ML-DSA-65 signatures, zero fees, deterministic validation and independently replayable ledger history. Rate limits and resource bounds must prevent free-transaction spam. Android biometric confirmation authorizes local signing, not network consensus. Wallet and presence mining are integrated into one Android application, with separate internal security boundaries. The application includes balance, send, receive, biometric authorization, participation status, transaction history and independently verified global ledger views. It connects automatically to authenticated reachable peers.
 
 Clients must discover reachable peers automatically, authenticate the network and synchronize verified history. Loopback addresses cannot provide public connectivity. Bootstrap infrastructure and recovery tests are required.
 
