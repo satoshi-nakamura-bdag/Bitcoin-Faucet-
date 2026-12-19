@@ -4,12 +4,13 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
+#include "btcn_protocol.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
-#define BTCF_PQ_ALGORITHM_ML_DSA_65 "ML-DSA-65"
+#define BTCF_PQ_ALGORITHM_ML_DSA_65 BTCN_SIGNATURE_ALGORITHM
 #define BTCF_PQ_ALGORITHM_ML_KEM_768 "ML-KEM-768"
 #define BTCF_PQ_KEM_CIPHERTEXT_MAX 2048u
 #define BTCF_PQ_SHARED_SECRET_SIZE 32u
