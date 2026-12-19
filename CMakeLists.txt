@@ -249,6 +249,10 @@ add_test(NAME p2p_session_lifecycle COMMAND btcF_p2p_session_tests)
 add_executable(btcn_presence_reward_tests tests/presence_reward_v1_test.c)
 add_test(NAME presence_reward_v1 COMMAND btcn_presence_reward_tests)
 
+add_executable(btcn_presence_proof_tests tests/test_presence_proof_v1.c)
+target_link_libraries(btcn_presence_proof_tests PRIVATE btcF_core)
+add_test(NAME presence_ml_dsa_65_required COMMAND btcn_presence_proof_tests)
+
 # Release and RelWithDebInfo define NDEBUG; keep assert-based test checks active.
 # Apply after every test target has been declared so no test silently compiles
 # its assertions away in CI.
