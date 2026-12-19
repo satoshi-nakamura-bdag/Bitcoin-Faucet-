@@ -1,4 +1,4 @@
-#include "../src/presence_proof_v1.h"
+#include "../src/presence_finality_v1.h"
 #include <openssl/crypto.h>
 #include <stdio.h>
 
@@ -29,6 +29,19 @@ int main(void)
     address[0]^=1;
     if (btcn_presence_proof_verify(chain,7,device,address,pk,pkn,sig,sn)) return 5;
     address[0]^=1;
+    btcn_epoch_entry entry = {{2}, BTCN_EPOCH_REWARD, {3}};
+    btcn_registered_device registered = {{2}, {3}, pk, pkn, true};
+    btcn_signed_presence proof = {sig, sn};
+    uint64_t next = 0;
+    if (!btcn_admitted_epoch_validate(chain,7,0,&entry,&proof,1,&registered,1,&next) || next != BTCN_EPOCH_REWARD) return 7;
+    registered.active = false;
+    if (btcn_admitted_epoch_validate(chain,7,0,&entry,&proof,1,&registered,1,&next)) return 8;
+    registered.active = true;
+    uint8_t prev[32]={0}, first[32], second[32];
+    if (!btcn_presence_commitment(chain,prev,7,&entry,1,first)) return 9;
+    entry.reward_address[0]^=1;
+    if (btcn_admitted_epoch_validate(chain,7,0,&entry,&proof,1,&registered,1,&next)) return 10;
+    if (!btcn_presence_commitment(chain,prev,7,&entry,1,second) || !memcmp(first,second,32)) return 11;
     sig[0]^=1;
     if (btcn_presence_proof_verify(chain,7,device,address,pk,pkn,sig,sn)) return 6;
     return 0;
