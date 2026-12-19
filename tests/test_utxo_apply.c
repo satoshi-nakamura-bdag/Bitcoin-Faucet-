@@ -55,10 +55,18 @@ int main(void)
     assert(amount == UINT64_C(500000000));
 
     authorized = true;
+    /* An implicit fee is forbidden by BTCN v1 zero-fee policy. */
+    assert(!btcF_utxo_ledger_apply_transaction(ledger, &tx, allow_input,
+                                                 &authorized, &fee));
+    assert(btcF_utxo_ledger_count(ledger) == 1u);
+    assert(btcF_utxo_ledger_get(ledger, previous_id, 3u, &amount));
+    assert(amount == UINT64_C(500000000));
+
+    output.amount = UINT64_C(500000000);
     assert(btcF_transaction_id(&tx, result_id));
     assert(btcF_utxo_ledger_apply_transaction(ledger, &tx, allow_input,
                                                &authorized, &fee));
-    assert(fee == UINT64_C(50000000));
+    assert(fee == 0u);
     assert(!btcF_utxo_ledger_get(ledger, previous_id, 3u, &amount));
     assert(btcF_utxo_ledger_get(ledger, result_id, 0u, &amount));
     assert(amount == output.amount);
