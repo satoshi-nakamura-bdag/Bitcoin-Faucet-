@@ -13,7 +13,7 @@ int main(void) {
     }
     assert(btcn_presence_reward(BTCN_CAP-3,2,0)==2);
     assert(btcn_presence_reward(BTCN_CAP-3,2,1)==1);
-    btcn_epoch_entry entries[2] = {{{0}, BTCN_EPOCH_REWARD/2}, {{1}, BTCN_EPOCH_REWARD/2}};
+    btcn_epoch_entry entries[2] = {{{0}, BTCN_EPOCH_REWARD/2, {2}}, {{1}, BTCN_EPOCH_REWARD/2, {3}}};
     uint64_t next = 0;
     assert(btcn_epoch_validate(0, entries, 2, &next));
     assert(next == BTCN_EPOCH_REWARD);
