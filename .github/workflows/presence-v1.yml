@@ -4,21 +4,39 @@ jobs:
   presence:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.ref }}
-          persist-credentials: false
-      - run: git rev-parse HEAD
+      - name: Checkout exact commit with matching object format
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          format=sha1
+          if [ "${#GITHUB_SHA}" -eq 64 ]; then format=sha256; fi
+          git init --object-format="$format" .
+          git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
+          auth=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)
+          echo "::add-mask::$auth"
+          git -c http.extraheader="AUTHORIZATION: basic $auth" fetch --depth=1 origin "$GITHUB_SHA"
+          git checkout --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
       - run: cc -std=c11 -Wall -Wextra -Werror -fsanitize=undefined tests/presence_reward_v1_test.c -o /tmp/presence-test
       - run: /tmp/presence-test
   core:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.ref }}
-          persist-credentials: false
-      - run: git rev-parse HEAD
+      - name: Checkout exact commit with matching object format
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          format=sha1
+          if [ "${#GITHUB_SHA}" -eq 64 ]; then format=sha256; fi
+          git init --object-format="$format" .
+          git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
+          auth=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)
+          echo "::add-mask::$auth"
+          git -c http.extraheader="AUTHORIZATION: basic $auth" fetch --depth=1 origin "$GITHUB_SHA"
+          git checkout --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
       - run: sudo apt-get update && sudo apt-get install -y libssl-dev
       - run: cmake -S . -B build
       - run: cmake --build build --parallel
