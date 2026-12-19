@@ -1,27 +1,24 @@
-name: BTCN Presence V1
+name: BTCN Extended Verification
 on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
 jobs:
-  presence:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout exact commit with matching object format
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -eu
-          format=sha1
-          if [ "${#GITHUB_SHA}" -eq 64 ]; then format=sha256; fi
-          git init --object-format="$format" .
-          git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
-          auth=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)
-          echo "::add-mask::$auth"
-          git -c http.extraheader="AUTHORIZATION: basic $auth" fetch --depth=1 origin "$GITHUB_SHA"
-          git checkout --detach FETCH_HEAD
-          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-      - run: cc -std=c11 -Wall -Wextra -Werror -fsanitize=undefined tests/presence_reward_v1_test.c -o /tmp/presence-test
-      - run: /tmp/presence-test
   core:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - compiler: gcc
+            mode: Debug
+            flags: "-fsanitize=address,undefined -fno-omit-frame-pointer"
+          - compiler: clang
+            mode: Debug
+            flags: "-fsanitize=undefined -fno-omit-frame-pointer"
+          - compiler: gcc
+            mode: Release
+            flags: ""
     steps:
       - name: Checkout exact commit with matching object format
         env:
@@ -37,7 +34,34 @@ jobs:
           git -c http.extraheader="AUTHORIZATION: basic $auth" fetch --depth=1 origin "$GITHUB_SHA"
           git checkout --detach FETCH_HEAD
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-      - run: sudo apt-get update && sudo apt-get install -y libssl-dev
-      - run: cmake -S . -B build
-      - run: cmake --build build --parallel
-      - run: ctest --test-dir build --output-on-failure --no-tests=error
+      - name: Install build dependencies
+        run: sudo apt-get update && sudo apt-get install -y build-essential clang perl cmake curl
+      - name: Build ML-DSA capable OpenSSL
+        run: |
+          set -eu
+          curl --fail --location --retry 3 https://github.com/openssl/openssl/releases/download/openssl-3.5.4/openssl-3.5.4.tar.gz -o /tmp/openssl.tar.gz
+          tar -xzf /tmp/openssl.tar.gz -C /tmp
+          cd /tmp/openssl-3.5.4
+          ./Configure --prefix="$HOME/openssl-btcn" --libdir=lib no-shared
+          make -j2
+          make install_sw
+          "$HOME/openssl-btcn/bin/openssl" list -signature-algorithms | grep -i ML-DSA-65
+      - name: Compile core
+        env:
+          CC: ${{ matrix.compiler }}
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=${{ matrix.mode }} -DOPENSSL_ROOT_DIR="$HOME/openssl-btcn" -DOPENSSL_USE_STATIC_LIBS=TRUE -DCMAKE_C_FLAGS="${{ matrix.flags }}"
+          cmake --build build --parallel 2
+      - name: Mandatory cryptography and admission
+        run: ctest --test-dir build -R presence_ml_dsa_65_required --output-on-failure --no-tests=error
+      - name: Full regression suite
+        run: ctest --test-dir build --output-on-failure --no-tests=error --timeout 120
+      - name: Repeated ledger and protocol stress checks
+        run: ctest --test-dir build -R 'presence|utxo|bft|p2p' --repeat until-fail:30 --output-on-failure --no-tests=error --timeout 120
+      - name: Upload test diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: diagnostics-${{ matrix.compiler }}-${{ matrix.mode }}
+          path: build/Testing/Temporary/
+          if-no-files-found: warn
