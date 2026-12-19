@@ -6,6 +6,7 @@
 #include <stdint.h>
 #include <string.h>
 #include <openssl/sha.h>
+#include <openssl/crypto.h>
 
 /* BTCN v1 addresses: Bech32m, HRP "btcn", 32-byte SHA-256 key identifier. */
 #define BTCN_ADDRESS_HRP "btcn"
@@ -101,9 +102,9 @@ static inline bool btcn_address_validate(const char *address)
         if (!p) return false;
         data[n++] = (uint8_t)(p - charset);
     }
-    values[0]=3; values[1]=3; values[2]=0; values[3]=2; values[4]=3;
-    memcpy(values + 5, data, n);
-    if (btcn_bech32_polymod(values, n + 5) != 0x2bc830a3u || n < 6)
+    values[0]=3; values[1]=3; values[2]=3; values[3]=3; values[4]=0;\n    values[5]=2; values[6]=20; values[7]=3; values[8]=14;
+    memcpy(values + 9, data, n);
+    if (btcn_bech32_polymod(values, n + 9) != 0x2bc830a3u || n < 6)
         return false;
     if (!btcn_convert_bits(decoded, sizeof(decoded), &dlen, 8, data, n - 6, 5, false))
         return false;
