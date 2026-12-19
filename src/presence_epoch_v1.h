@@ -29,4 +29,22 @@ static inline bool btcn_epoch_validate(uint64_t issued,
     *next_issued = total;
     return true;
 }
+/* Settlement state must be persisted atomically with the finalized ledger.
+ * The caller authenticates the certificate and eligible set first. */
+typedef struct {
+    uint64_t next_epoch;
+    uint64_t issued;
+} btcn_epoch_state;
+
+static inline bool btcn_epoch_apply(btcn_epoch_state *state, uint64_t epoch,
+    const btcn_epoch_entry *entries, size_t count)
+{
+    uint64_t next;
+    if (!state || epoch != state->next_epoch || epoch == UINT64_MAX ||
+        !btcn_epoch_validate(state->issued, entries, count, &next))
+        return false;
+    state->issued = next;
+    state->next_epoch = epoch + 1;
+    return true;
+}
 #endif
