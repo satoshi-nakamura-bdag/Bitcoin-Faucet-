@@ -102,7 +102,7 @@ static inline bool btcn_address_validate(const char *address)
         if (!p) return false;
         data[n++] = (uint8_t)(p - charset);
     }
-    values[0]=3; values[1]=3; values[2]=3; values[3]=3; values[4]=0;\n    values[5]=2; values[6]=20; values[7]=3; values[8]=14;
+    values[0] = 3; values[1] = 3; values[2] = 3; values[3] = 3; values[4] = 0;\n    values[5] = 2; values[6] = 20; values[7] = 3; values[8] = 14;
     memcpy(values + 9, data, n);
     if (btcn_bech32_polymod(values, n + 9) != 0x2bc830a3u || n < 6)
         return false;
